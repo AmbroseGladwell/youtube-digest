@@ -23,7 +23,7 @@ In order, each with the value its row shows:
 | Personalisation | `/settings/personalisation` | "Every section", "3 of 4 sections", or "Summary and key points only" | always (`personalisation.md`) |
 | Appearance | `/settings/appearance` | theme · accent, e.g. "System · Orange" | always (`appearance.md`) |
 | Milestones | `/settings/milestones` | the time saved · how many of the ten milestones are reached, e.g. "9h 47m saved · 3 of 10" | always |
-| YouTube playlists | `/settings/playlists` | "Following 3" or "None" | there is a server to read playlists through (`playlists.md`) |
+| Following | `/settings/following` (`/settings/playlists` redirects here) | "Following 3" or "None", feeds and playlists together | there is a server to read feeds and playlists through (`followed-feeds.md`, `playlists.md`) |
 | Shared links | `/settings/shared` | "3 shared", or "None" | there is an account to share under (`docs/features/sharing.md`) |
 | Privacy | `/settings/privacy` | "Not chosen", "On" or "Off" | there is a server to send to (`analytics-consent.md`) |
 | About | `/settings/about` | the version | the shell knows its build |

@@ -217,7 +217,7 @@ test("Settings shows each playlist's pace and changes it, saying what the change
   seedQueuedWithTranscripts(backendSimulator, [queued(0), queued(1), queued(2)]);
   await launcher.launch(SIGNED_IN_WITHOUT_A_KEY);
   const settings = await launcher.appShell.openSettings();
-  await settings.openSection("playlists");
+  await settings.openSection("following");
 
   await settings.playlists.verifyFacts(0, "As they come · oldest first · 3 waiting");
   await settings.playlists.choosePace("Psychology", "Up to 1 a day", "3 waiting at 1 a day: about 3 days");
@@ -225,16 +225,9 @@ test("Settings shows each playlist's pace and changes it, saying what the change
   await settings.playlists.verifySaid("Now up to 1 a day. 2 of the 3 wait for tomorrow.");
   await settings.playlists.verifyFacts(0, "Up to 1 a day · oldest first · 3 waiting");
   await expect.poll(async () => (await backendSimulator.playlists.listFollowed())[0]?.pace).toBe("oneADay");
-
-  await settings.playlists.choosePace("new playlists", "Only when I choose");
-
-  await expect.poll(async () => (await backendSimulator.settingsStore.get()).defaultPlaylistPace).toBe("whenChosen");
   await expect
     .poll(() => backendSimulator.analytics.events().filter(({ name }) => name.startsWith("playlists.settings.")))
-    .toEqual([
-      { name: "playlists.settings.paceChanged", props: { pace: "oneADay", waiting: 3 } },
-      { name: "playlists.settings.defaultPaceChanged", props: { pace: "whenChosen" } },
-    ]);
+    .toEqual([{ name: "playlists.settings.paceChanged", props: { pace: "oneADay", waiting: 3 } }]);
 });
 
 test("the preview follows at the reader's default pace unless they change it, and says what each pace would do", async ({

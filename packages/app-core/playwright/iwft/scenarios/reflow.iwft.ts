@@ -5,7 +5,7 @@ import type { BackendSimulator } from "../../network/BackendSimulator.testHelper
 import type { AxeAllowance, PageObject } from "../../pageObjects/PageObject.testHelper.js";
 import { libraryPageTestIds } from "../../../src/features/library/LibraryPage/LibraryPageTestIds.js";
 import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
-import { makeFeedEntry, makeFeedSnapshot } from "../../../src/features/feeds/types/FeedFactory.testHelper.js";
+import { makeFeedEntry, makeFeedSnapshot, makeFollowedFeed } from "../../../src/features/feeds/types/FeedFactory.testHelper.js";
 import { Routes } from "../../../src/app/Routes.js";
 import { makeTopic } from "../../../src/features/overviews/types/TopicFactory.testHelper.js";
 import { makeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
@@ -269,6 +269,23 @@ const screens: Screen[] = [
       return launcher.savedItem;
     },
     verify: (savedItem) => savedItem.verifyReflows(),
+  }),
+  screen({
+    name: "Settings › Following",
+    open: async (launcher, backendSimulator) => {
+      backendSimulator.feeds.seedFollowed(
+        makeFollowedFeed({
+          title: "The Long and Winding History of Absolutely Everything, With Friends",
+          siteUrl: "https://the-long-and-winding-history-of-absolutely-everything.example.org",
+        }),
+      );
+      await launcher.launch({ ...SIGNED_IN, syncConnection: { ...SIGNED_IN.syncConnection, accountId: SIMULATED_ACCOUNT_ID } });
+      const settings = await launcher.appShell.openSettings();
+      await settings.openSection("following");
+      await settings.following.verifyFeeds(["The Long and Winding History of Absolutely Everything, With Friends"]);
+      return settings.following;
+    },
+    verify: (following) => following.verifyReflows(),
   }),
   screen({
     name: "Settings",

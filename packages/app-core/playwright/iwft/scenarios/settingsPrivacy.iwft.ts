@@ -35,7 +35,7 @@ test.describe("signed out", () => {
       "personalisation",
       "appearance",
       "milestones",
-      "playlists",
+      "following",
       "privacy",
       "about",
     ]);

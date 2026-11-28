@@ -15,6 +15,7 @@ import { settingsSectionListTestIds } from "../../src/features/settings/componen
 import { PageObject } from "./PageObject.testHelper.js";
 import { ConnectionsSectionPageObject } from "./ConnectionsSectionPageObject.testHelper.js";
 import { ModelPickerDialogPageObject } from "./ModelPickerDialogPageObject.testHelper.js";
+import { FollowingSectionPageObject } from "./FollowingSectionPageObject.testHelper.js";
 import { PlaylistsSectionPageObject } from "./PlaylistsSectionPageObject.testHelper.js";
 import { ApiKeysPanelPageObject } from "./ApiKeysPanelPageObject.testHelper.js";
 import { NarrationVoicePickerPageObject } from "./NarrationVoicePickerPageObject.testHelper.js";
@@ -32,6 +33,10 @@ export class SettingsPageObject extends PageObject {
 
   get modelPicker(): ModelPickerDialogPageObject {
     return new ModelPickerDialogPageObject(this.testContext);
+  }
+
+  get following(): FollowingSectionPageObject {
+    return new FollowingSectionPageObject(this.testContext);
   }
 
   get playlists(): PlaylistsSectionPageObject {

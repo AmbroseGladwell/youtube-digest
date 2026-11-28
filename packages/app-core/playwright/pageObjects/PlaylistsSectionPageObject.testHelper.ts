@@ -1,6 +1,6 @@
 import { expect } from "@playwright/experimental-ct-react";
 import { followedPlaylistRowTestIds } from "../../src/features/playlists/components/FollowedPlaylistRow/FollowedPlaylistRowTestIds.js";
-import { playlistsSectionTestIds } from "../../src/features/playlists/components/PlaylistsSection/PlaylistsSectionTestIds.js";
+import { followingSectionTestIds } from "../../src/features/feeds/components/FollowingSection/FollowingSectionTestIds.js";
 import { PageObject } from "./PageObject.testHelper.js";
 import { PlaylistFollowFlowPageObject } from "./PlaylistFollowFlowPageObject.testHelper.js";
 
@@ -9,11 +9,13 @@ export class PlaylistsSectionPageObject extends PageObject {
     return new PlaylistFollowFlowPageObject(this.testContext);
   }
 
-  verifyEmpty = () => this.step("verifyEmpty", () => this.expectToBeVisible(playlistsSectionTestIds.empty));
+  verifyEmpty = () => this.step("verifyEmpty", () => this.expectToBeVisible(followingSectionTestIds.empty));
 
   verifyFollowing = (titles: string[]) =>
     this.step(`verifyFollowing ${titles.join(", ")}`, async () => {
-      await expect(this.get(playlistsSectionTestIds.followedLabel)).toHaveText(`Following ${titles.length}`);
+      await expect(this.get(followingSectionTestIds.section("playlists")).getByRole("heading")).toHaveText(
+        `YouTube playlists · ${titles.length}`,
+      );
       await expect(this.get(followedPlaylistRowTestIds.title)).toHaveText(titles);
     });
 
@@ -25,12 +27,12 @@ export class PlaylistsSectionPageObject extends PageObject {
 
   lookUp = (url: string) =>
     this.step(`lookUp ${url}`, async () => {
-      await this.get(playlistsSectionTestIds.linkInput).fill(url);
-      await this.click(playlistsSectionTestIds.lookUpButton);
+      await this.get(followingSectionTestIds.linkInput).fill(url);
+      await this.click(followingSectionTestIds.follow);
     });
 
   verifyLinkError = (text: string) =>
-    this.step(`verifyLinkError ${text}`, () => expect(this.get(playlistsSectionTestIds.linkError)).toHaveText(text));
+    this.step(`verifyLinkError ${text}`, () => expect(this.get(followingSectionTestIds.linkError)).toHaveText(text));
 
   unfollow = (title: string, confirmText: string) =>
     this.step(`unfollow ${title}`, async () => {

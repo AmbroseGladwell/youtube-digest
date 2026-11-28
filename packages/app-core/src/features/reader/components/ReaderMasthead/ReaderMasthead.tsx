@@ -1,3 +1,4 @@
+import { FeedFromLine } from "../../../feeds/components/FeedFromLine/FeedFromLine.js";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { isClipSource, NOVELTY_LABEL, type Overview, sourceName, sourceUrl, articleReadMinutes, type WebSource } from "@overview/domain";
 import { Routes } from "../../../../app/Routes.js";
@@ -330,6 +331,7 @@ export const ReaderMasthead = ({
         </p>
 
         <PlaylistFromLine overview={overview} />
+        <FeedFromLine overview={overview} />
         {projects?.line}
         <MadeOnLine overview={overview} />
       </div>

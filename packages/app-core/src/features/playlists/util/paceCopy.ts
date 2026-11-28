@@ -1,6 +1,8 @@
 import { paceDailyLimit, type PlaylistPace } from "@overview/domain";
 import { formatCount } from "./tokenEstimate.js";
 import { resetDate } from "../../newOverview/util/usageLine.js";
+import { FEED_KIND_NOUN } from "../../feeds/util/feedKindCopy.js";
+import { paceMenuLine } from "../../feeds/util/feedPaceCopy.js";
 
 export const PACE_LABEL: Record<PlaylistPace, string> = {
   asTheyCome: "As they come",
@@ -51,7 +53,7 @@ export const paceConsequence = (pace: PlaylistPace, toMake: number, backfill: bo
 
 export const paceWaitEffect = (pace: PlaylistPace, waiting: number): string => {
   if (waiting === 0) {
-    return paceConsequence(pace, 0, false);
+    return paceMenuLine(pace, FEED_KIND_NOUN.youTubeChannel);
   }
   const limit = paceDailyLimit(pace);
   if (limit === 0) {

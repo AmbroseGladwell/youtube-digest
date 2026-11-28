@@ -1,5 +1,7 @@
 import { useNewOverviewRunController } from "../../NewOverviewRunContext.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
+import { Routes } from "../../../../app/Routes.js";
 import type { Overview, OverviewId } from "@overview/domain";
 import { useActiveVideoUrl } from "../../../../app/ActiveVideoContext.js";
 import { BottomSheet, type SheetDismissal } from "../../../../components/shared/BottomSheet/BottomSheet.js";
@@ -66,6 +68,7 @@ export const NewOverviewDialog = ({
   const [feed, setFeed] = useState<{ link: string; from: FeedFollowEntry; fromJustNow: boolean } | null>(null);
   const feedsAvailable = useFeedApi() !== null;
   const phone = useIsPhone();
+  const navigate = useNavigate();
 
   const [shownOpen, setShownOpen] = useState(false);
   if (shownOpen !== open) {
@@ -205,7 +208,12 @@ export const NewOverviewDialog = ({
           setFeed(null);
           handleSubmit(link);
         }}
-        onOpenSettings={null}
+        onOpenSettings={() => {
+          setFeed(null);
+          setUrl("");
+          onDismiss();
+          void navigate(Routes.settingsSection("following"));
+        }}
       />
     );
   }

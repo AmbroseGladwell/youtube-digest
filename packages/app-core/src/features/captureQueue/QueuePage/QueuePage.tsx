@@ -419,7 +419,7 @@ export const QueuePage = () => {
           <p className={styles.emptyTitle}>Nothing is waiting</p>
           <p className={styles.emptyBody}>
             New videos in the playlists you follow are queued each time you open The Overview.{" "}
-            <PageLink to={Routes.settingsSection("playlists")}>Your playlists</PageLink>
+            <PageLink to={Routes.settingsSection("following")}>Your playlists</PageLink>
           </p>
         </div>
       )}

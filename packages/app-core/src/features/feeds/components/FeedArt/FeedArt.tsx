@@ -7,17 +7,17 @@ import styles from "./FeedArt.module.scss";
 export interface FeedArtProps {
   kind: FeedKind;
   imageUrl: string | null;
-  size: "head" | "entry";
+  size: "head" | "row" | "entry";
 }
 
 // A channel's artwork is round (219a); a missing or broken image shows the kind's icon on a tile.
 export const FeedArt = ({ kind, imageUrl, size }: FeedArtProps) => {
   const [broken, setBroken] = useState(false);
-  const shape = `${styles.art} ${size === "head" ? styles.head : styles.entry} ${kind === "youTubeChannel" && size === "head" ? styles.round : ""}`;
+  const shape = `${styles.art} ${styles[size]} ${kind === "youTubeChannel" && size !== "entry" ? styles.round : ""}`;
   if (imageUrl === null || broken) {
     return (
       <span className={`${shape} ${styles.tile}`} aria-hidden="true">
-        <StrokeIcon name={FEED_KIND_ICON[kind]} size={size === "head" ? 20 : 15} />
+        <StrokeIcon name={FEED_KIND_ICON[kind]} size={size === "entry" ? 15 : 20} />
       </span>
     );
   }

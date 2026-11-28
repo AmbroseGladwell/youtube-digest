@@ -49,6 +49,8 @@ export class FeedFollowFlowPageObject extends PageObject {
   verifyHasAction = (name: string, present: boolean) =>
     this.step(`verifyHasAction ${name} ${present}`, () => this.expectToHaveCount(feedFollowFlowTestIds.action(name), present ? 1 : 0));
 
+  chooseAction = (name: string) => this.step(`chooseAction ${name}`, () => this.click(feedFollowFlowTestIds.action(name)));
+
   verifyPreviewCanBeUsed = () =>
     this.step("verifyPreviewCanBeUsed", () => this.verifyControlsCanBeReached(this.get(feedFollowFlowTestIds.sheet)));
 

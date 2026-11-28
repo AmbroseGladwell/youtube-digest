@@ -3,6 +3,7 @@
 .root {
   position: relative;
   display: inline-flex;
+  max-width: 100%;
 }
 
 .trigger {
@@ -13,6 +14,21 @@
   min-height: 2.125rem;
   font-size: 0.8125rem;
   white-space: nowrap;
+}
+
+.triggerTinted {
+  background: var(--stone-tint);
+  color: var(--on-stone-tint);
+  padding: 0.4375rem 0.625rem 0.4375rem 0.6875rem;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+
+  &:hover {
+    background: color-mix(in srgb, var(--stone-tint) 88%, var(--ink));
+  }
 }
 
 .triggerOpen {

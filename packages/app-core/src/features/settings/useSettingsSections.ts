@@ -33,6 +33,7 @@ import { useKnownApiUrl } from "../sync/useKnownApiUrl.js";
 import { useSyncConnection } from "../sync/useSyncConnection.js";
 import { useSettingsQuery } from "./queries/settingsQuery.js";
 import { useCanLearn } from "./useCanLearn.js";
+import { useFollowedFeedsQuery } from "../feeds/queries/followedFeedsQuery.js";
 import { useFollowedPlaylistsQuery } from "../playlists/queries/followedPlaylistsQuery.js";
 import { followingRowValue } from "../playlists/util/followedPlaylistLines.js";
 import type { SettingsSectionId } from "./SettingsSectionId.js";
@@ -76,6 +77,7 @@ export const useSettingsSections = (): SettingsSectionSummary[] => {
   const knownApiUrl = useKnownApiUrl();
   const shareUsage = useShareUsageState();
   const followed = useFollowedPlaylistsQuery();
+  const feeds = useFollowedFeedsQuery();
   const appearance = useAppearance();
   const planValue = (): string => {
     if (planStatus === "known") {
@@ -159,9 +161,9 @@ export const useSettingsSections = (): SettingsSectionSummary[] => {
     ...(knownApiUrl !== null
       ? [
           {
-            id: "playlists" as const,
-            title: "YouTube playlists",
-            value: followed.isSuccess ? followingRowValue(followed.data.length) : CHECKING_ROW_VALUE,
+            id: "following" as const,
+            title: "Following",
+            value: followed.isSuccess && feeds.isSuccess ? followingRowValue(followed.data.length + feeds.data.length) : CHECKING_ROW_VALUE,
           },
         ]
       : []),

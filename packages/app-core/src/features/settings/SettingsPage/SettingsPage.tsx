@@ -7,7 +7,7 @@ import { StrokeIcon } from "../../../components/shared/StrokeIcon/StrokeIcon.js"
 import { useIsPhone } from "../../../util/useIsPhone.js";
 import { APPEARANCE_STANDFIRST, AppearanceSection } from "../../appearance/components/AppearanceSection/AppearanceSection.js";
 import { ConnectionsSection } from "../../connections/components/ConnectionsSection/ConnectionsSection.js";
-import { PlaylistsSection } from "../../playlists/components/PlaylistsSection/PlaylistsSection.js";
+import { FollowingSection } from "../../feeds/components/FollowingSection/FollowingSection.js";
 import { PlusPlanPanel } from "../../plus/components/PlusPlanPanel/PlusPlanPanel.js";
 import { UsagePanel } from "../../plus/components/UsagePanel/UsagePanel.js";
 import { SHARED_LINKS_STANDFIRST, SharedLinksPanel } from "../../shares/components/SharedLinksPanel/SharedLinksPanel.js";
@@ -43,7 +43,7 @@ const INTROS: Record<SettingsSectionId, string | null> = {
   // The note sits at the panel's foot instead, so the list and choice land above the fold.
   keys: null,
   connections: null,
-  playlists: null,
+  following: null,
   milestones: MILESTONES_STANDFIRST,
   shared: SHARED_LINKS_STANDFIRST,
   plan: null,
@@ -73,8 +73,8 @@ const SectionBody = ({ id }: { id: SettingsSectionId }) => {
       return <ApiKeysSection />;
     case "connections":
       return <ConnectionsSection />;
-    case "playlists":
-      return <PlaylistsSection />;
+    case "following":
+      return <FollowingSection />;
     case "milestones":
       return <MilestonesSection />;
     case "shared":
