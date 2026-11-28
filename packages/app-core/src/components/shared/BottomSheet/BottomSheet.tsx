@@ -16,6 +16,8 @@ export interface BottomSheetProps {
   describedBy?: string;
   closeLabel?: string;
   onBack?: () => void;
+  // Where back goes, when that isn't the sheet's own title.
+  backLabel?: string;
   // Replaces the title's heading with the sheet's own; the title still names the dialog. Null leaves the head to the body.
   head?: ReactNode;
   // The id of a heading in the body that names the dialog, for a sheet whose heading changes with its steps.
@@ -62,6 +64,7 @@ export const BottomSheet = ({
   describedBy,
   closeLabel = "Close",
   onBack,
+  backLabel,
   head,
   labelledBy,
   dismissible = true,
@@ -233,7 +236,7 @@ export const BottomSheet = ({
                 type="button"
                 className={styles.round}
                 onClick={onBack}
-                aria-label={`Back to ${title}`}
+                aria-label={`Back to ${backLabel ?? title}`}
                 data-testid={bottomSheetTestIds.back}
               >
                 <StrokeIcon name="arrowLeft" size={18} />

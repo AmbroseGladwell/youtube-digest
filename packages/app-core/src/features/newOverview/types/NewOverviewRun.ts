@@ -16,6 +16,8 @@ export interface ArticleRun {
   recipe: { ingredients: number; steps: number } | null;
   regenerating: boolean;
   failure: ArticleFailure | null;
+  // The feed the page names, when our server read it: docs/features/followed-feeds.md, "The quiet offers".
+  feedUrl?: string | null;
 }
 
 export interface PodcastRun {
@@ -26,6 +28,7 @@ export interface PodcastRun {
   imageUrl: string | null;
   words: number | null;
   transcription: EpisodeTranscription | null;
+  feedUrl?: string;
 }
 
 export interface TikTokRun {

@@ -3,6 +3,7 @@ import { feedChoicesTestIds } from "../../src/features/feeds/components/FeedChoi
 import { feedFollowFlowTestIds } from "../../src/features/feeds/components/FeedFollowFlow/FeedFollowFlowTestIds.js";
 import { feedMessageTestIds } from "../../src/features/feeds/components/FeedMessage/FeedMessageTestIds.js";
 import { feedPreviewTestIds } from "../../src/features/feeds/components/FeedPreview/FeedPreviewTestIds.js";
+import { followOfferTestIds } from "../../src/features/feeds/components/FollowOffer/FollowOfferTestIds.js";
 import { PageObject } from "./PageObject.testHelper.js";
 
 export class FeedFollowFlowPageObject extends PageObject {
@@ -50,6 +51,15 @@ export class FeedFollowFlowPageObject extends PageObject {
 
   verifyPreviewCanBeUsed = () =>
     this.step("verifyPreviewCanBeUsed", () => this.verifyControlsCanBeReached(this.get(feedFollowFlowTestIds.sheet)));
+
+  openOffer = (text: string) =>
+    this.step(`openOffer ${text}`, async () => {
+      await expect(this.get(followOfferTestIds.offer)).toHaveText(text);
+      await this.click(followOfferTestIds.offer);
+    });
+
+  verifyFollowingLine = (text: string) =>
+    this.step(`verifyFollowingLine ${text}`, () => expect(this.get(followOfferTestIds.following)).toHaveText(text));
 
   verifyIsHidden = () => this.step("verifyIsHidden", () => expect(this.get(feedFollowFlowTestIds.sheet)).toBeHidden());
 }

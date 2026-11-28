@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { apiLogLines, type ArticleRead } from "@overview/domain";
 import { fetchedArticle } from "../articles/fetchedArticle.js";
+import { feedLinksInPage } from "../feeds/feedLinksInPage.js";
 import type { FetchedPage } from "../articles/fetchArticlePage.js";
 import { parseOrThrow } from "../http/parseOrThrow.js";
 import { rateLimitHook } from "../rateLimit/rateLimitHook.js";
@@ -17,6 +18,11 @@ export interface ArticleRoutesOptions {
   clock: () => Date;
 }
 
+const withFeedOf = (read: ArticleRead, page: FetchedPage): ArticleRead =>
+  read.status === "read" && page.status === "page"
+    ? { ...read, article: { ...read.article, feedUrl: feedLinksInPage(page.html, page.url)[0]?.url ?? null } }
+    : read;
+
 // Why the link never reaches a log: docs/features/pasted-article-links.md, "Being an honest visitor".
 export const articleRoutes = (app: FastifyInstance, { fetchPage, trials, clock }: ArticleRoutesOptions): void => {
   app.post(
@@ -29,7 +35,8 @@ export const articleRoutes = (app: FastifyInstance, { fetchPage, trials, clock }
       const { url } = parseOrThrow(Body, request.body, "The article link");
       await reserveTrialRead(request, reply, { trials, clock });
       const startedAt = clock().getTime();
-      const read = await fetchedArticle(await fetchPage(url));
+      const page = await fetchPage(url);
+      const read = withFeedOf(await fetchedArticle(page), page);
       request.log.info(
         apiLogLines.articles.read({
           outcome: read.status === "read" ? "read" : read.reason,
