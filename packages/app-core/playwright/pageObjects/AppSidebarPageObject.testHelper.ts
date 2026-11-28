@@ -52,6 +52,9 @@ export class AppSidebarPageObject extends PageObject {
 
   openQueue = () => this.step("openQueue", () => this.click(appSidebarTestIds.queue));
 
+  verifyQueueForYou = (text: string) =>
+    this.step(`verifyQueueForYou ${text}`, () => expect(this.get(appSidebarTestIds.queueForYou)).toHaveText(text));
+
   verifyListsProjects = (names: string[]) =>
     this.step(`verifyListsProjects ${names.join(", ")}`, () =>
       names.length === 0

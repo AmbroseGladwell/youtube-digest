@@ -3,6 +3,7 @@ import { queuePageTestIds } from "../../src/features/captureQueue/QueuePage/Queu
 import { attentionRowTestIds } from "../../src/features/captureQueue/components/AttentionRow/AttentionRowTestIds.js";
 import { pacedQueueGroupTestIds } from "../../src/features/captureQueue/components/PacedQueueGroup/PacedQueueGroupTestIds.js";
 import { queueRowTestIds } from "../../src/features/captureQueue/components/QueueRow/QueueRowTestIds.js";
+import { waitingForYouTestIds } from "../../src/features/captureQueue/components/WaitingForYou/WaitingForYouTestIds.js";
 import { keptLinksSectionTestIds } from "../../src/features/captures/components/KeptLinksSection/KeptLinksSectionTestIds.js";
 import { toastTestIds } from "../../src/components/shared/Toast/ToastTestIds.js";
 import { PageObject } from "./PageObject.testHelper.js";
@@ -97,14 +98,48 @@ export class QueuePageObject extends PageObject {
 
   verifyWaitingForYou = (label: string, titles: string[]) =>
     this.step(`verifyWaitingForYou ${label}`, async () => {
-      await expect(this.get(queuePageTestIds.forYouLabel)).toHaveText(label);
-      await expect(this.get(queuePageTestIds.forYou).getByTestId(queueRowTestIds.title)).toHaveText(titles);
+      await expect(this.get(waitingForYouTestIds.label)).toHaveText(label);
+      await expect(this.get(waitingForYouTestIds.entryTitle)).toHaveText(titles);
     });
 
   verifyPacedGroupMeta = (metas: string[]) =>
     this.step(`verifyPacedGroupMeta ${metas.join(", ")}`, () => expect(this.get(pacedQueueGroupTestIds.meta)).toHaveText(metas));
 
-  makeNow = (title: string) => this.step(`makeNow ${title}`, () => this.page.getByRole("button", { name: `Make “${title}” now` }).click());
+  makeNow = (title: string) =>
+    this.step(`makeNow ${title}`, () =>
+      this.page
+        .getByRole("button", { name: `Make “${title}” now` })
+        .or(this.page.getByRole("button", { name: `Make now: ${title}` }))
+        .click(),
+    );
+
+  verifySources = (open: boolean[]) =>
+    this.step(`verifySources ${open.join(", ")}`, () =>
+      expect
+        .poll(() =>
+          this.get(waitingForYouTestIds.sourceHeading).evaluateAll((buttons) =>
+            buttons.map((button) => button.getAttribute("aria-expanded") === "true"),
+          ),
+        )
+        .toEqual(open),
+    );
+
+  toggleSource = (index: number) =>
+    this.step(`toggleSource ${index}`, () => this.get(waitingForYouTestIds.sourceHeading).nth(index).click());
+
+  verifyNewSince = (titles: string[]) =>
+    this.step(`verifyNewSince ${titles.join(", ")}`, async () => {
+      await this.expectToBeVisible(waitingForYouTestIds.newSince);
+      await expect(this.get(waitingForYouTestIds.newChip).first()).toHaveText(`${titles.length} new`);
+    });
+
+  verifyCapLine = (text: string) => this.step(`verifyCapLine ${text}`, () => expect(this.get(waitingForYouTestIds.cap)).toHaveText(text));
+
+  verifyCheckedLine = (text: string) =>
+    this.step(`verifyCheckedLine ${text}`, () => expect(this.get(waitingForYouTestIds.checked)).toHaveText(text));
+
+  verifySourceHeading = (index: number, meta: string) =>
+    this.step(`verifySourceHeading ${index} ${meta}`, () => expect(this.get(waitingForYouTestIds.sourceMeta).nth(index)).toHaveText(meta));
 
   verifyMadeNowNotice = (text: string) =>
     this.step(`verifyMadeNowNotice ${text}`, () => expect(this.get(queuePageTestIds.madeNowNotice)).toHaveText(text));

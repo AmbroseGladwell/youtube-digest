@@ -233,6 +233,43 @@ Make now and Choose → Make N now work across playlists and feeds. "Made today"
 overviews by the feed (`madeTodayByPlaylist`, `Overview.fromFeed`). Clear queue clears a feed's
 waiting entries too.
 
+## Waiting for you
+
+Design: "OV-219 2 Waiting in the Queue" (219e–219h).
+
+On the Queue page, what waits for the reader (*Only when I choose*, a feed's or a playlist's)
+is one group, `WaitingForYou`: "Waiting for you · N", "Made only when you choose them. They use
+none of your allowance until then.", and a line on when feeds were checked
+(`feedsCheckedLine`): "Feeds checked when you opened the app, 2 minutes ago.", or, when any feed
+was answered from our stored copy, "Feeds last read 25 minutes ago, from our copy. Newer ones may
+be waiting." Then one heading per source (`waitingSources`):
+
+- **A button that folds** (`aria-expanded`), with the artwork (round for a channel; the kind's
+  icon on a tile when there's none or it won't load), the title, and "Podcast · Only when I
+  choose · 7 waiting" with a "2 new" chip. Its name says the kind, the count, how many are new and
+  whether it's gone. With three or more sources they start folded; with one or two, open. Which
+  are open is this device's own (`waitingForYouStorage`, in `localStorage` per account).
+- **New since you last looked**, then **Earlier**, as labelled rules. What's new is what was
+  queued since this device last showed that source, which it notes on leaving the page. Three
+  show, then "Show N more".
+- **Each entry**: its thumbnail, its title (two lines, then cut), "Episode · 24 Nov · 58 min ·
+  Waiting for you", **Make now** ("Make now: title") and × ("Remove title"). On a phone Make now
+  drops under the text.
+- **The cap**, once this device's checks have dropped any: "Keeps its newest 20. N older ones
+  dropped off." (`FollowedFeedCheck.dropped`).
+- **A gone feed**, in warning ink: "Blog · gone: the site removed its feed. These can still be
+  made."
+- **Choosing** works across sources: a checkbox on every entry, and "Choose all N" on each
+  heading.
+
+The per-entry "Needs transcribing: uses about …" line waits for a way to know an episode has no
+transcript before anything runs; today an episode only learns that when it's made.
+
+**The nav's Queue item** (219h) counts only what will be made, plus what needs attention
+(`useQueueCount`): what waits for the reader isn't counted. While anything waits for them, a muted
+line under the item says "23 waiting for you", and the item's name includes it; with only waiting
+entries, the line alone. On a phone, the line under the search row says the same.
+
 ## Making an entry
 
 `useQueuedMaker` makes each entry its own way (`queuedKindOf`):

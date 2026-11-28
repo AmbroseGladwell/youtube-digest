@@ -18,6 +18,7 @@ import { useLeftThisMonth } from "../../newOverview/useNextQuota.js";
 import { monthHoldNote, monthHoldWays, monthResumeDate } from "../util/monthHoldCopy.js";
 import { chosenBarLine, madeNowNotice, madeNowOf, makeChosenLabel } from "../util/chooseCopy.js";
 import { pacedGroups, waitingRows } from "../util/queueRows.js";
+import { WaitingForYou } from "../components/WaitingForYou/WaitingForYou.js";
 import styles from "./QueuePage.module.scss";
 import { queuePageTestIds } from "./QueuePageTestIds.js";
 import { PageLink } from "../../../components/shared/PageLink/PageLink.js";
@@ -26,9 +27,10 @@ const introFor = (isPanel: boolean, isPhone: boolean): string => {
   if (isPanel) {
     return "Made while this panel or the extension is open. Continues next time.";
   }
+  // Design 219e, without its "oldest first": each playlist and feed keeps its own order.
   return isPhone
-    ? "Made in each playlist’s order while The Overview is open on this phone. Continues next time you open it."
-    : "Videos from playlists you follow, made one at a time, each playlist in the order you chose for it, while The Overview is open on this computer. A playlist with a pace makes up to its number a day. Close The Overview and the queue waits; it continues next time you open it.";
+    ? "Made one at a time while The Overview is open on any of your devices. What you follow waits below until you choose it."
+    : "Made one at a time, each in the order you chose for it, while The Overview is open on any of your devices. What you follow waits below until you choose it.";
 };
 
 export const QueuePage = () => {
@@ -47,7 +49,6 @@ export const QueuePage = () => {
   const waitingCount = queue.waiting.length;
   const monthHeld = queue.hold?.reason === "monthSpent" && !queue.needsKey;
   const tomorrowGroups = monthHeld ? [] : pacedGroups(queue.tomorrow, queue);
-  const forYouGroups = pacedGroups(queue.forYou, queue);
   const canMakeNow = !queue.needsKey && queue.hold === null;
   const chosenCaptures = chosen === null ? [] : [...queue.tomorrow, ...queue.forYou].filter((capture) => chosen.has(capture.videoId));
   const leftThisMonth = useLeftThisMonth();
@@ -365,7 +366,26 @@ export const QueuePage = () => {
       )}
 
       {tomorrowGroups.length > 0 && pacedSection(tomorrowGroups, "tomorrow")}
-      {forYouGroups.length > 0 && pacedSection(forYouGroups, "you")}
+      {queue.forYou.length > 0 && (
+        <WaitingForYou
+          forYou={queue.forYou}
+          paceOf={queue.paceOf}
+          stacked={stacked}
+          canMakeNow={canMakeNow}
+          chosen={chosen}
+          chooseControl={monthHeld ? null : chooseControl}
+          onToggle={toggle}
+          onChooseAll={chooseAll}
+          onMakeNow={(capture, source) => {
+            analytics.queue.item.madeNow({ pace: source.pace });
+            makeNow([capture]);
+          }}
+          onRemove={(capture) => {
+            analytics.queue.item.removed();
+            queue.remove(capture.videoId);
+          }}
+        />
+      )}
 
       {queue.attention.length > 0 && (
         <div className={styles.group} id="needs-attention">

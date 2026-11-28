@@ -124,11 +124,19 @@ export const AppSidebar = ({ onHide }: AppSidebarProps) => {
           >
             <StrokeIcon name="clock" size={17} />
             Queue
-            <small className={queue.attention > 0 ? styles.attention : styles.count}>
-              {queue.attention > 0 ? `${queue.attention.toLocaleString("en-GB")} needs you · ` : ""}
-              {queue.queued.toLocaleString("en-GB")}
-            </small>
+            {queue.queued + queue.attention > 0 && (
+              <small className={queue.attention > 0 ? styles.attention : styles.count}>
+                {queue.attention > 0 ? `${queue.attention.toLocaleString("en-GB")} needs you · ` : ""}
+                {queue.queued.toLocaleString("en-GB")}
+              </small>
+            )}
+            {queue.forYou > 0 && <span className={styles.hidden}>, {queue.forYou.toLocaleString("en-GB")} waiting for you</span>}
           </PageLink>
+        )}
+        {queue !== null && queue.forYou > 0 && (
+          <span className={styles.forYou} aria-hidden="true" data-testid={appSidebarTestIds.queueForYou}>
+            {queue.forYou.toLocaleString("en-GB")} waiting for you
+          </span>
         )}
       </nav>
 
