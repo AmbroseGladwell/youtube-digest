@@ -29,6 +29,9 @@ export interface FeedCheckDependencies {
 export interface FeedCheckOutcome {
   arrived: number;
   dropped: number;
+  fromOurCopy: number;
+  gone: number;
+  failed: number;
 }
 
 const refreshed = (feed: FollowedFeed, snapshot: FeedSnapshot): FollowedFeed => ({
@@ -52,7 +55,7 @@ const waitingFrom = (captures: readonly KeptCapture[], feed: FollowedFeed): Kept
 
 // Every followed feed once per opening: docs/features/followed-feeds.md, "Checking on opening".
 export const checkFollowedFeeds = async (feeds: readonly FollowedFeed[], deps: FeedCheckDependencies): Promise<FeedCheckOutcome> => {
-  const outcome = { arrived: 0, dropped: 0 };
+  const outcome = { arrived: 0, dropped: 0, fromOurCopy: 0, gone: 0, failed: 0 };
   if (feeds.length === 0) {
     return outcome;
   }
@@ -66,7 +69,7 @@ export const checkFollowedFeeds = async (feeds: readonly FollowedFeed[], deps: F
       ...(isSyncRequestError(error) && error.requestId !== undefined ? { requestId: error.requestId } : {}),
       ...(isSyncRequestError(error) ? { apiErrorCode: error.code } : {}),
     });
-    return outcome;
+    return { ...outcome, failed: feeds.length };
   }
   const captures = (await deps.captureStore.listCaptures()).filter((capture): capture is KeptCapture => capture.stage === "kept");
   const known = new Set<string>([...(await libraryVideoIds(deps.overviewStore)), ...captures.map(({ sourceKey }) => sourceKey)]);
@@ -79,6 +82,7 @@ export const checkFollowedFeeds = async (feeds: readonly FollowedFeed[], deps: F
     }
     if (read.status === "failed") {
       deps.warn({ name: "feedCheckFailed", outcome: read.reason });
+      outcome.failed += 1;
       continue;
     }
     const after = refreshed(feed, read.feed);
@@ -107,6 +111,8 @@ export const checkFollowedFeeds = async (feeds: readonly FollowedFeed[], deps: F
     });
     outcome.arrived += arriving.length;
     outcome.dropped += droppedHere;
+    outcome.fromOurCopy += read.feed.freshness === "read" ? 0 : 1;
+    outcome.gone += after.unavailable === "gone" ? 1 : 0;
   }
   if (outcome.dropped > 0) {
     deps.warn({ name: "feedEntriesDropped", dropped: outcome.dropped });

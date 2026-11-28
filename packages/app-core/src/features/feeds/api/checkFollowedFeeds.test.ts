@@ -62,7 +62,7 @@ describe("checking followed feeds on opening", () => {
     const outcome = await checkFollowedFeeds([feed], deps);
 
     expect(asked).toEqual([[FEED_URL]]);
-    expect(outcome).toEqual({ arrived: 1, dropped: 0 });
+    expect(outcome).toEqual({ arrived: 1, dropped: 0, fromOurCopy: 0, gone: 0, failed: 0 });
     const [capture] = await kept();
     expect(capture).toMatchObject({
       keptFrom: "feed",
@@ -106,7 +106,7 @@ describe("checking followed feeds on opening", () => {
 
     const outcome = await checkFollowedFeeds([feed], deps);
 
-    expect(outcome).toEqual({ arrived: 20, dropped: 5 });
+    expect(outcome).toEqual({ arrived: 20, dropped: 5, fromOurCopy: 0, gone: 0, failed: 0 });
     expect((await kept()).map(({ title }) => title)).not.toContain("Episode ep-24");
     expect(warnings).toEqual([{ name: "feedEntriesDropped", dropped: 5 }]);
     expect(await deps.followedFeedStore.getCheck(feed.id)).toMatchObject({
@@ -140,7 +140,7 @@ describe("checking followed feeds on opening", () => {
 
   it("asks for nothing when no feed is followed", async () => {
     const { deps, asked } = setUp({ status: "failed", reason: "busy" });
-    expect(await checkFollowedFeeds([], deps)).toEqual({ arrived: 0, dropped: 0 });
+    expect(await checkFollowedFeeds([], deps)).toEqual({ arrived: 0, dropped: 0, fromOurCopy: 0, gone: 0, failed: 0 });
     expect(asked).toEqual([]);
   });
 });

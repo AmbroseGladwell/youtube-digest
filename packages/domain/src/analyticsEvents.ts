@@ -1313,6 +1313,31 @@ export const analyticsEvents = {
     fromLine: {
       manageChosen: event("The reader opens Settings › Following from an overview's From line naming a feed", { plan: Plan }),
     },
+    check: {
+      finished: event(
+        "A device's check of the feeds it hadn't checked since opening: how many, what arrived, what the cap of 20 dropped, how many our stored copy answered, how many are gone and how many couldn't be read",
+        {
+          plan: Plan,
+          feeds: z.number().int().positive(),
+          arrived: z.number().int().nonnegative(),
+          dropped: z.number().int().nonnegative(),
+          fromOurCopy: z.number().int().nonnegative(),
+          gone: z.number().int().nonnegative(),
+          failed: z.number().int().nonnegative(),
+        },
+      ),
+    },
+    entry: {
+      made: event("A feed's entry becomes an overview: its kind, whether the reader chose it or a pace did, and how long it waited", {
+        plan: Plan,
+        kind: FeedKind,
+        chosen: z.boolean(),
+        waitedHours: z.number().int().nonnegative(),
+        overviewId: OverviewId,
+      }),
+      failed: event("A feed's entry couldn't be made, and why", { plan: Plan, kind: FeedKind, problem: QueuedCaptureProblem }),
+      removed: event("The reader takes a feed's entry out of the queue unmade", { plan: Plan, kind: FeedKind }),
+    },
   },
   keptLinks: {
     queue: {
