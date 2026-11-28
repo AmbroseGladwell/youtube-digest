@@ -15,6 +15,8 @@ import { keyPromptDetail } from "../../../transcripts/transcriptSourceNote.js";
 import { KeyPromptNote } from "../../../apiKeys/components/KeyPromptNote/KeyPromptNote.js";
 import { useGenerationReadiness } from "../../useGenerationReadiness.js";
 import { useWatchedTranscriptQuery } from "../../../transcripts/queries/watchedTranscriptQuery.js";
+import { useFeedApi } from "../../../feeds/useFeedApi.js";
+import { followLinkOf } from "../../../feeds/util/followLinkOf.js";
 import { isYouTubeUrl, youTubeLink } from "../../util/parseYouTubeUrl.js";
 import { PlaylistLinkChoice } from "../../../playlists/components/PlaylistLinkChoice/PlaylistLinkChoice.js";
 import type { PlaylistTarget } from "../../../playlists/components/PlaylistFollowFlow/PlaylistFollowFlow.js";
@@ -50,6 +52,8 @@ export interface GenerateOverviewFormProps {
   onCancel: () => void;
   // docs/features/playlists.md, "Pasting a link".
   onPlaylist: (target: PlaylistTarget, pastedUrl: string) => void;
+  // A link that is clearly something to follow: docs/features/followed-feeds.md, "Following from a link".
+  onFeed: (link: string) => void;
   // So a limit message can take focus as it comes into view.
   active?: boolean;
   onReadOverview: (overview: Overview) => void;
@@ -115,6 +119,7 @@ export const GenerateOverviewForm = ({
   onSubmit,
   onCancel,
   onPlaylist,
+  onFeed,
   active = false,
   onReadOverview,
   onOpen,
@@ -123,6 +128,8 @@ export const GenerateOverviewForm = ({
   onCaptureReasonCommit,
 }: GenerateOverviewFormProps) => {
   const playlistsAvailable = usePlaylistApi() !== null;
+  const feedsAvailable = useFeedApi() !== null;
+  const followable = (value: string) => (feedsAvailable ? followLinkOf(value) : null);
   const phone = useIsPhone();
   const link = youTubeLink(url);
   const choosing = playlistsAvailable && link?.kind === "videoInPlaylist" ? link : null;
@@ -131,6 +138,11 @@ export const GenerateOverviewForm = ({
     const target = playlistsAvailable ? playlistTargetOf(value) : null;
     if (target !== null) {
       onPlaylist(target, value);
+      return;
+    }
+    const feed = followable(value);
+    if (feed !== null) {
+      onFeed(feed);
     }
   };
   const activeVideoUrl = useActiveVideoUrl();
@@ -188,6 +200,12 @@ export const GenerateOverviewForm = ({
     if (target !== null) {
       setValidationError(null);
       onPlaylist(target, url);
+      return;
+    }
+    const feed = followable(url);
+    if (feed !== null) {
+      setValidationError(null);
+      onFeed(feed);
       return;
     }
     if (walled !== null && url.trim() !== "") {
@@ -392,7 +410,7 @@ export const GenerateOverviewForm = ({
             onChange={(event) => onUrlChange(event.target.value)}
             onPaste={(event) => {
               const pasted = event.clipboardData.getData("text");
-              if (playlistsAvailable && playlistTargetOf(pasted) !== null) {
+              if ((playlistsAvailable && playlistTargetOf(pasted) !== null) || followable(pasted) !== null) {
                 event.preventDefault();
                 takeLink(pasted);
               }

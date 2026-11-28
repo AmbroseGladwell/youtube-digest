@@ -395,6 +395,7 @@ export class BackendSimulator {
   #seedFollowed: FollowedPlaylist[] = [];
   #seedChecks: PlaylistCheck[] = [];
   #feedReads = new Map<string, FeedRead>();
+  #feedLookups = new Map<string, FeedRead>();
   #seedFollowedFeeds: FollowedFeed[] = [];
   #seedFeedChecks: FollowedFeedCheck[] = [];
   #seedQueue: QueuedCapture[] = [];
@@ -902,6 +903,12 @@ export class BackendSimulator {
           body: { error: { code: "claimed_elsewhere", message: "Simulated: another device is making this", details: { until } } },
         }),
       });
+    });
+
+    await this.#page.route("**/api/feeds/lookup", (route) => {
+      const { url } = route.request().postDataJSON() as { url: string };
+      const read: FeedRead = this.#feedLookups.get(url) ?? { status: "failed", reason: "notAFeed" };
+      return fulfil(route, { status: 200, body: read });
     });
 
     await this.#page.route("**/api/feeds/check", (route) =>
@@ -2277,6 +2284,9 @@ export class BackendSimulator {
   feeds = {
     seedRead: (feedUrl: string, read: FeedRead): void => {
       this.#feedReads.set(feedUrl, read);
+    },
+    seedLookup: (link: string, read: FeedRead): void => {
+      this.#feedLookups.set(link, read);
     },
     seedFollowed: (feed: FollowedFeed): void => {
       this.#seedFollowedFeeds.push(feed);

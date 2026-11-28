@@ -4,13 +4,16 @@ import { OverviewId, SourceKey, type Chat, type KeptCapture } from "@overview/do
 import type { BackendSimulator } from "../../network/BackendSimulator.testHelper.js";
 import type { AxeAllowance, PageObject } from "../../pageObjects/PageObject.testHelper.js";
 import { libraryPageTestIds } from "../../../src/features/library/LibraryPage/LibraryPageTestIds.js";
-import { SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
+import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
+import { makeFeedEntry, makeFeedSnapshot } from "../../../src/features/feeds/types/FeedFactory.testHelper.js";
 import { Routes } from "../../../src/app/Routes.js";
 import { makeTopic } from "../../../src/features/overviews/types/TopicFactory.testHelper.js";
 import { makeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
 import { savedCaptureFrom } from "../../../src/features/captures/types/SavedCaptureFactory.testHelper.js";
 import { applyReflowCondition, reflowConditions } from "../../support/reflowConditions.testHelper.js";
 import { SUGGESTED_TEXTS, seedSuggestedQuestions } from "../../support/seedSuggestedQuestions.testHelper.js";
+
+const FEED_LINK = "https://feeds.historyshow.example/rss";
 
 const SIGNED_IN = {
   sync: true,
@@ -174,6 +177,25 @@ const screens: Screen[] = [
       return reader;
     },
     verify: (reader) => reader.verifyActionsCanBeReached(),
+  }),
+  screen({
+    name: "the follow preview",
+    open: async (launcher, backendSimulator) => {
+      backendSimulator.feeds.seedLookup(FEED_LINK, {
+        status: "read",
+        feed: makeFeedSnapshot([
+          makeFeedEntry("ep-1", "2026-11-24T09:00:00.000Z", {
+            title: "The Long and Winding History of Absolutely Everything, Part Twelve: The Calendar Reforms",
+          }),
+        ]),
+      });
+      await launcher.launch({ ...SIGNED_IN, syncConnection: { ...SIGNED_IN.syncConnection, accountId: SIMULATED_ACCOUNT_ID } });
+      const dialog = await launcher.appShell.openNewOverview();
+      await dialog.form.pasteUrl(FEED_LINK);
+      await dialog.feed.verifyPreview("Podcast", "The History Show");
+      return dialog.feed;
+    },
+    verify: (flow) => flow.verifyPreviewCanBeUsed(),
   }),
   screen({
     name: "the feedback box",

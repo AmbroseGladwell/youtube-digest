@@ -1,0 +1,56 @@
+@use "../../../playlists/playlists" as playlists;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.125rem 0;
+}
+
+.heading {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+
+  svg {
+    flex: none;
+    margin-top: 0.1875rem;
+    color: var(--muted);
+  }
+
+  span:focus {
+    outline: none;
+  }
+}
+
+.warning svg {
+  color: var(--alert);
+}
+
+.detail {
+  margin: 0 0 0 1.5rem;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.actions {
+  margin-left: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.primary {
+  @include playlists.primary;
+  min-height: 2.125rem;
+}
+
+.secondary {
+  @include playlists.secondary;
+  min-height: 2.125rem;
+}

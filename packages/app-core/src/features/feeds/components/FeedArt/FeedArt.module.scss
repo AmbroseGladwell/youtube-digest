@@ -1,0 +1,28 @@
+.art {
+  flex: none;
+  object-fit: cover;
+}
+
+.head {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 14px;
+}
+
+.entry {
+  width: 3.25rem;
+  height: 1.875rem;
+  border-radius: 7px;
+}
+
+.round {
+  border-radius: 999px;
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(140deg, var(--surface-press), var(--surface));
+  color: var(--muted);
+}

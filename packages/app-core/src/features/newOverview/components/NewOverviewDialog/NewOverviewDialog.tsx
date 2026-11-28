@@ -15,6 +15,9 @@ import { aboutYouAskTestIds } from "../AboutYouAsk/AboutYouAskTestIds.js";
 import type { AlreadyHeld } from "../../types/AlreadyHeld.js";
 import type { NewOverviewRun } from "../../types/NewOverviewRun.js";
 import { GenerateOverviewForm, playlistTargetOf } from "../GenerateOverviewForm/GenerateOverviewForm.js";
+import { FeedFollowFlow, type FeedFollowEntry } from "../../../feeds/components/FeedFollowFlow/FeedFollowFlow.js";
+import { useFeedApi } from "../../../feeds/useFeedApi.js";
+import { followLinkOf } from "../../../feeds/util/followLinkOf.js";
 import {
   PlaylistFollowFlow,
   type PlaylistFlowEntry,
@@ -60,6 +63,8 @@ export const NewOverviewDialog = ({
   const [url, setUrl] = useState("");
   const [playlist, setPlaylist] = useState<{ target: PlaylistTarget; pastedUrl: string; from: PlaylistFlowEntry } | null>(null);
   const playlistsAvailable = usePlaylistApi() !== null;
+  const [feed, setFeed] = useState<{ link: string; from: FeedFollowEntry } | null>(null);
+  const feedsAvailable = useFeedApi() !== null;
   const phone = useIsPhone();
 
   const [shownOpen, setShownOpen] = useState(false);
@@ -70,6 +75,8 @@ export const NewOverviewDialog = ({
       setUrl(handedOver);
       const target = prefill !== null && playlistsAvailable ? playlistTargetOf(prefill) : null;
       setPlaylist(target === null ? null : { target, pastedUrl: prefill!, from: "home" });
+      const followable = target === null && prefill !== null && feedsAvailable ? followLinkOf(prefill) : null;
+      setFeed(followable === null ? null : { link: followable, from: "home" });
     }
   }
 
@@ -77,6 +84,7 @@ export const NewOverviewDialog = ({
     returnFocusTo.current = open && document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!open) {
       setPlaylist(null);
+      setFeed(null);
     }
   }, [open]);
 
@@ -158,6 +166,7 @@ export const NewOverviewDialog = ({
         onSubmit={handleSubmit}
         onCancel={closeForm}
         onPlaylist={(target, pastedUrl) => setPlaylist({ target, pastedUrl, from: "dialog" })}
+        onFeed={(link) => setFeed({ link, from: "dialog" })}
         active={open}
         onReadOverview={(overview) => {
           analytics.capture.newOverviewDialog.readChosen({ overviewId: overview.id, from: "dialog" });
@@ -170,6 +179,30 @@ export const NewOverviewDialog = ({
       />
     );
   };
+
+  if (feed !== null && asking === null) {
+    return (
+      <FeedFollowFlow
+        open={open}
+        link={feed.link}
+        from={feed.from}
+        onClose={() => {
+          setFeed(null);
+          setUrl("");
+          onDismiss();
+        }}
+        onFollowed={() => {
+          setFeed(null);
+          onDismiss();
+        }}
+        onMakeOverview={(link) => {
+          setFeed(null);
+          handleSubmit(link);
+        }}
+        onOpenSettings={null}
+      />
+    );
+  }
 
   if (asking !== null) {
     const foot = (
