@@ -1328,13 +1328,18 @@ export const analyticsEvents = {
       ),
     },
     entry: {
-      made: event("A feed's entry becomes an overview: its kind, whether the reader chose it or a pace did, and how long it waited", {
-        plan: Plan,
-        kind: FeedKind,
-        chosen: z.boolean(),
-        waitedHours: z.number().int().nonnegative(),
-        overviewId: OverviewId,
-      }),
+      made: event(
+        "A feed's entry becomes an overview: its kind, whether the reader chose it or a pace did, how long it waited, and on which key",
+        {
+          plan: Plan,
+          kind: FeedKind,
+          chosen: z.boolean(),
+          waitedHours: z.number().int().nonnegative(),
+          overviewId: OverviewId,
+          // Absent on an overview made before keys were recorded; "own" costs us nothing.
+          key: GenerationKey.optional(),
+        },
+      ),
       failed: event("A feed's entry couldn't be made, and why", { plan: Plan, kind: FeedKind, problem: QueuedCaptureProblem }),
       removed: event("The reader takes a feed's entry out of the queue unmade", { plan: Plan, kind: FeedKind }),
     },

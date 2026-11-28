@@ -334,7 +334,7 @@ feed URL or a title.
   the cap of 20 dropped, how many our stored copy answered, how many are gone, and how many
   couldn't be read.
 - `feeds.entry.made`: the feed's kind, whether the reader chose it or a pace made it, the hours it
-  waited, and the `overviewId`, so the overview's cost can be found.
+  waited, the key it was made on (`own` costs us nothing), and the `overviewId`.
 - `feeds.entry.failed`: the kind and the queue's problem (for example `needsTranscribing`).
 - `feeds.entry.removed`: the kind, when the reader takes a waiting entry out unmade. Unfollowing
   counts what went in `feeds.settings.unfollowed` instead.

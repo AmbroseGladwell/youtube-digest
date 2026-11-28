@@ -414,6 +414,7 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
             chosen: capture.chosenAt !== null,
             waitedHours: hoursSince(capture.queuedAt),
             overviewId: made.id,
+            ...(made.madeOn?.key === undefined ? {} : { key: made.madeOn.key }),
           });
         }
         await captureQueueStore.removeQueued(capture.videoId);

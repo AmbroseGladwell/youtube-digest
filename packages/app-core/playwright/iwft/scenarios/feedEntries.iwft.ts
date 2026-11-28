@@ -163,6 +163,7 @@ test("a chosen episode, video and post from a feed are each made their own way, 
         chosen: true,
         waitedHours: expect.any(Number),
         overviewId: expect.any(String),
+        key: "ours",
       })),
     );
 });
