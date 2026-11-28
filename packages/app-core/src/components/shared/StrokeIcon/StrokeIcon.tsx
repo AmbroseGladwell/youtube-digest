@@ -100,7 +100,11 @@ export type StrokeIconName =
   | "checkCheck"
   | "sparkle"
   | "thumbsUp"
-  | "thumbsDown";
+  | "thumbsDown"
+  | "youTube"
+  | "rss"
+  | "listPlay"
+  | "sortNewest";
 
 export interface StrokeIconProps {
   name: StrokeIconName;
@@ -693,6 +697,36 @@ const GEOMETRY: Record<StrokeIconName, ReactNode> = {
     <>
       <path d="M17 14V2" />
       <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
+    </>
+  ),
+  youTube: (
+    <>
+      <rect width="20" height="15" x="2" y="4.5" rx="4" />
+      <path d="m10 9 5 3-5 3z" />
+    </>
+  ),
+  rss: (
+    <>
+      <path d="M4 11a9 9 0 0 1 9 9" />
+      <path d="M4 4a16 16 0 0 1 16 16" />
+      <circle cx="5" cy="19" r="1" />
+    </>
+  ),
+  listPlay: (
+    <>
+      <path d="M3 5h12" />
+      <path d="M3 12h12" />
+      <path d="M3 19h8" />
+      <path d="M17 15v6l4-3z" />
+    </>
+  ),
+  sortNewest: (
+    <>
+      <path d="m3 16 4 4 4-4" />
+      <path d="M7 20V4" />
+      <path d="M11 4h10" />
+      <path d="M11 8h7" />
+      <path d="M11 12h4" />
     </>
   ),
 };

@@ -6,11 +6,16 @@ import { PageObject } from "./PageObject.testHelper.js";
 import { justNowListTestIds } from "../../src/features/newOverview/components/JustNowList/JustNowListTestIds.js";
 import { generateOverviewFormTestIds } from "../../src/features/newOverview/components/GenerateOverviewForm/GenerateOverviewFormTestIds.js";
 import { GenerateOverviewFormPageObject } from "./GenerateOverviewFormPageObject.testHelper.js";
+import { FeedFollowFlowPageObject } from "./FeedFollowFlowPageObject.testHelper.js";
 import { GenerationStepsPageObject } from "./GenerationStepsPageObject.testHelper.js";
 
 export class NewOverviewDialogPageObject extends PageObject {
   get form(): GenerateOverviewFormPageObject {
     return new GenerateOverviewFormPageObject(this.testContext);
+  }
+
+  get feed(): FeedFollowFlowPageObject {
+    return new FeedFollowFlowPageObject(this.testContext);
   }
 
   get steps(): GenerationStepsPageObject {

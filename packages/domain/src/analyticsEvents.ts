@@ -17,6 +17,8 @@ import { QueuedCaptureProblem } from "./QueuedCapture.js";
 import { CaptureSurface, CaptureWait } from "./Capture.js";
 import { PlaylistOrder } from "./PlaylistOrder.js";
 import { PlaylistPace } from "./PlaylistPace.js";
+import { FeedKind, FeedReadFailure } from "./FeedSnapshot.js";
+import { FeedOrder } from "./FollowedFeed.js";
 import { SectionsEnabled } from "./Settings.js";
 import { ChosenAssistant, FollowUpAssistant } from "./FollowUpAssistant.js";
 import { OnboardingStep } from "./OnboardingStep.js";
@@ -64,6 +66,10 @@ const DeleteAccountRefusal = z.enum(["notVerified", "limited", "failed"]);
 // docs/features/library-row-images.md: below 30rem, to 48rem, and up.
 export const LibraryRowLayout = z.enum(["banner", "narrowRow", "row"]);
 export type LibraryRowLayout = z.infer<typeof LibraryRowLayout>;
+
+// docs/features/followed-feeds.md, "Following from a link".
+const FeedFollowEntryPoint = z.enum(["dialog", "home", "settings"]);
+const FeedFollowRefusal = z.enum([...FeedReadFailure.options, "gone", "atTheLimit", "lookupFailed"]);
 
 const event = <P extends AnalyticsProps = {}>(description: string, props?: P): AnalyticsEventDefinition<NoInfer<P>> => ({
   description,
@@ -1263,6 +1269,29 @@ export const analyticsEvents = {
       }),
       removed: event("The reader takes the waiting videos they chose out of the queue, and how many", {
         videos: z.number().int().positive(),
+      }),
+    },
+  },
+  feeds: {
+    preview: {
+      followed: event(
+        "The reader follows a podcast, YouTube channel or blog from its preview, with or without its latest entries; the counts are the app's",
+        {
+          plan: Plan,
+          from: FeedFollowEntryPoint,
+          kind: FeedKind,
+          backfill: z.boolean(),
+          queued: z.number().int().nonnegative(),
+          pace: PlaylistPace,
+          paceIsDefault: z.boolean(),
+          order: FeedOrder,
+        },
+      ),
+      closed: event("The reader closes a feed's preview without following it", { plan: Plan, from: FeedFollowEntryPoint }),
+      refused: event("A pasted link couldn't be followed, and the reader was told why", {
+        plan: Plan,
+        from: FeedFollowEntryPoint,
+        reason: FeedFollowRefusal,
       }),
     },
   },

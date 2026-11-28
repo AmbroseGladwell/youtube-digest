@@ -252,6 +252,63 @@ transcribe it.") and waits for the reader. Made because the reader chose it, it'
 schema 20, `CLIENT_VERSION` 34), for the From line, as `fromPlaylist` names a playlist. It
 survives unfollowing and a regeneration, and a shared copy never carries it.
 
+## Following from a link
+
+Design: "OV-219 1 Following From a Link" (219a–219d), hand-off
+`design_handoff_ov219_following_feeds/`.
+
+**What Create follows** (`followLinkOf`): only a link that is clearly something to follow, and
+only signed in (`useFeedApi`):
+
+- a YouTube channel link: `/@handle`, `/channel/UC…`, `/c/…` or `/user/…` (with `/videos` and
+  the like), or a channel's own feed;
+- an Apple or Spotify show link with no episode in it;
+- a feed address: a host starting `feed.`, `feeds.` or `rss.`, or a path ending `/feed`, `/rss`,
+  `/atom` or in `.rss`, `.atom` or `.xml`.
+
+Anything else, a home page included, is made as an overview as today, and YouTube playlists are
+unchanged. Pasting one, pressing Generate on one, or a link handed over from the home page opens
+the follow preview in Create's place (`FeedFollowFlow`), which looks the link up
+(`POST /api/feeds/lookup`).
+
+**The preview** (219a): the kind in words with its icon, the artwork (round for a channel), the
+title, the site as a link; a card with what's counted in code (`feedPreview`): how many entries
+the feed holds ("latest" for a channel, or a full stored copy of 50), and how many are already in
+the library or queue, then the pace and order lines with Change; the latest three, each with its
+kind, date and length (`feedEntryLine`); and the summary line (`paceSummary`), which follows the
+pace and order in a polite live region. **Add the latest N to my queue** queues the newest ten not
+already held; **Only new ones from now on** queues nothing. There is no Cancel: ×, Escape, the
+backdrop and dragging the sheet close it. On a phone the summary and actions are fixed at the
+sheet's foot.
+
+**Pace and order** (219b) is a step of its own, both as radio groups, each pace saying what it
+makes in the source's own noun (`paceMenuLine`): *Only when I choose* (the default for feeds), *Up
+to 1 a day*, *Up to 5 a day*, *As they come*; *Newest first* (the default) or *Oldest first*.
+
+**Following** (`useFollowFeedMutation`) writes the `followedFeed` record, marks every entry this
+device has seen, and queues the backfill asked for as entries from the feed.
+
+**The states** (219c), each under the pasted link with the heading focused:
+
+| The lookup | Says | Offers |
+|---|---|---|
+| already followed | "You already follow …" with its pace, order and how many wait | the backfill, Done |
+| nothing new | "Nothing new to add: the latest are already in your library." | Only new ones |
+| 50 followed | "You follow 50 feeds, the most there can be." | Cancel (Open Settings comes with Settings › Following) |
+| `unreachable`, or the request failed | "We couldn't reach … just now." | Try again, Cancel |
+| `gone`, `closed`, `missing` | "This feed has gone." (warning) | Cancel |
+| `busy`, or our rate limit | "We're reading a lot of feeds right now." | OK |
+| `noFeedOnPage` | "This site doesn't name a feed, so there's nothing to follow." | Make an overview of it, Cancel |
+| `notAFeed` | "That link isn't something we can follow." | Make an overview of it, Cancel |
+| `noPublicFeed` | "This show has no public feed, so there's nothing to follow." | Cancel |
+
+**Events** (`feeds.preview.*`, each with `plan` and where it was opened from): `followed` with the
+kind, the backfill, how many were queued, the pace and whether it was the default, and the
+order; `closed`; and `refused` with why.
+
+**Not built yet:** the quiet *Follow the show* and *Follow this site* offers on Just now rows
+(219d), which need the article read to say whether a page names a feed.
+
 ## Finding a site's feed
 
 `feedLinksInPage` reads a page's head for `<link rel="alternate">` of type

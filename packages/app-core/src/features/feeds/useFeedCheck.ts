@@ -1,29 +1,23 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { createFetchFeedApi } from "@overview/sync";
 import { useStores } from "../../stores/StoresContext.js";
 import { captureKeys } from "../captures/captureKeys.js";
 import { useErrorReporter } from "../errors/ErrorReporterContext.js";
-import { useKnownApiUrl } from "../sync/useKnownApiUrl.js";
-import { useSyncConnection } from "../sync/useSyncConnection.js";
 import { checkFollowedFeeds } from "./api/checkFollowedFeeds.js";
 import { feedKeys } from "./feedKeys.js";
 import { useFollowedFeedsQuery } from "./queries/followedFeedsQuery.js";
+import { useFeedApi } from "./useFeedApi.js";
 
 // Each feed once per opening, signed in only: docs/features/followed-feeds.md, "Checking on opening".
 export const useFeedCheck = (): void => {
   const { followedFeedStore, captureStore, overviewStore } = useStores();
   const queryClient = useQueryClient();
   const reporter = useErrorReporter();
-  const apiUrl = useKnownApiUrl();
-  const { connection } = useSyncConnection();
+  const access = useFeedApi();
   const followed = useFollowedFeedsQuery();
   const checked = useRef<{ library: string; feeds: Set<string> }>({ library: "", feeds: new Set() });
-  const api = useMemo(
-    () => (apiUrl === null || connection.accountId === null ? null : createFetchFeedApi({ baseUrl: apiUrl, token: connection.token })),
-    [apiUrl, connection.accountId, connection.token],
-  );
-  const library = `${connection.accountId ?? ""}|${apiUrl ?? ""}`;
+  const api = access?.api ?? null;
+  const library = access?.library ?? "";
 
   useEffect(() => {
     if (api === null || !followed.isSuccess) {

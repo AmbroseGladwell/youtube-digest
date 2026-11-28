@@ -11,11 +11,9 @@ import {
 } from "@overview/domain";
 import { isSyncRequestError, type FeedApi } from "@overview/sync";
 import { libraryVideoIds } from "../../playlists/util/knownVideoIds.js";
-import type { KeyedFeedEntry } from "../types/KeyedFeedEntry.js";
 import { feedEntryCapture } from "../util/feedEntryCapture.js";
-import { feedEntrySourceKey } from "../util/feedEntrySourceKey.js";
-import { feedEntryUrl } from "../util/feedEntryUrl.js";
 import { keptNewest } from "../util/keptNewest.js";
+import { keyedFeedEntries } from "../util/keyedFeedEntries.js";
 import { newFeedEntries } from "../util/newFeedEntries.js";
 
 export interface FeedCheckDependencies {
@@ -32,16 +30,6 @@ export interface FeedCheckOutcome {
   arrived: number;
   dropped: number;
 }
-
-const keyed = async (snapshot: FeedSnapshot): Promise<KeyedFeedEntry[]> => {
-  const all = await Promise.all(
-    snapshot.entries.map(async (entry) => {
-      const [sourceKey, url] = [await feedEntrySourceKey(snapshot.feedUrl, entry), feedEntryUrl(entry)];
-      return sourceKey === null || url === null ? [] : [{ entry, sourceKey, url }];
-    }),
-  );
-  return all.flat();
-};
 
 const refreshed = (feed: FollowedFeed, snapshot: FeedSnapshot): FollowedFeed => ({
   ...feed,
@@ -98,7 +86,7 @@ export const checkFollowedFeeds = async (feeds: readonly FollowedFeed[], deps: F
       await deps.followedFeedStore.saveFollowed(after);
     }
     const now = deps.now();
-    const { fresh, seen } = newFeedEntries(await keyed(read.feed), feed, await deps.followedFeedStore.getCheck(feed.id), known);
+    const { fresh, seen } = newFeedEntries(await keyedFeedEntries(read.feed), feed, await deps.followedFeedStore.getCheck(feed.id), known);
     const { arriving, dropped } = keptNewest(waitingFrom(captures, feed), fresh, now, MOST_WAITING_PER_FEED);
     for (const [index, entry] of arriving.entries()) {
       await deps.captureStore.saveCapture(feedEntryCapture(entry, after, OverviewId.parse(deps.newId()), new Date(now.getTime() + index)));
