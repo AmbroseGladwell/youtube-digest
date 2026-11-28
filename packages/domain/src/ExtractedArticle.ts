@@ -26,5 +26,7 @@ export const ExtractedArticle = z.object({
   wordCount: z.number().int().positive(),
   // Defaulted for devices that predate recipes (docs/features/recipe-notes.md).
   recipe: Recipe.nullable().default(null),
+  // The feed its page names, read by our server only: docs/features/followed-feeds.md, "The quiet offers".
+  feedUrl: z.url().nullish(),
 });
 export type ExtractedArticle = z.infer<typeof ExtractedArticle>;
