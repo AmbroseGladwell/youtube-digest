@@ -35,6 +35,7 @@ import { DeleteOverviewDialogPageObject } from "./DeleteOverviewDialogPageObject
 import { DubiousReasonsPanelPageObject } from "./DubiousReasonsPanelPageObject.testHelper.js";
 import { ShareOverviewDialogPageObject } from "./ShareOverviewDialogPageObject.testHelper.js";
 import { SettingsPageObject } from "./SettingsPageObject.testHelper.js";
+import { feedFromLineTestIds } from "../../src/features/feeds/components/FeedFromLine/FeedFromLineTestIds.js";
 import { playlistFromLineTestIds } from "../../src/features/playlists/components/PlaylistFromLine/PlaylistFromLineTestIds.js";
 import { HeadImagePageObject } from "./HeadImagePageObject.testHelper.js";
 import { overviewThumbnailTestIds } from "../../src/components/shared/OverviewThumbnail/OverviewThumbnailTestIds.js";
@@ -92,6 +93,12 @@ export class ReaderPageObject extends PageObject {
       } else {
         await this.expectToHaveCount(playlistFromLineTestIds.manageLink, 0);
       }
+    });
+
+  verifyFeedFromLine = (text: string, manage: boolean) =>
+    this.step(`verifyFeedFromLine ${text} ${manage}`, async () => {
+      await expect(this.get(feedFromLineTestIds.root)).toHaveText(manage ? `${text}·Manage` : text);
+      await this.expectToHaveCount(feedFromLineTestIds.manageLink, manage ? 1 : 0);
     });
 
   verifyMadeOnLine = (text: string | null) =>

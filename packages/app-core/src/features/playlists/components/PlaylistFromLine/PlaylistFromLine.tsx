@@ -57,7 +57,7 @@ const FromLine = ({ overview, origin }: FromLineProps) => {
           <span aria-hidden="true">·</span>
           <PageLink
             className={styles.manage}
-            to={Routes.settingsSection("playlists")}
+            to={Routes.settingsSection("following")}
             aria-label="Manage followed playlists"
             onClick={() => analytics.playlists.fromLine.manageChosen({ overviewId: overview.id })}
             data-testid={playlistFromLineTestIds.manageLink}

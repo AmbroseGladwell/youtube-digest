@@ -1,0 +1,167 @@
+@use "../../../../theme/controls.scss" as controls;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  max-width: 54rem;
+}
+
+.intro {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.paste {
+  @include controls.field-pill;
+  padding: 0.375rem 0.375rem 0.375rem 1rem;
+  color: var(--muted);
+
+  svg {
+    flex: none;
+  }
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.input {
+  @include controls.field-input;
+}
+
+.followButton {
+  @include controls.action-pill;
+  @include controls.pill-sm;
+  flex: none;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--alert);
+}
+
+.count {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  small {
+    font-size: inherit;
+    font-weight: 500;
+    color: var(--muted);
+  }
+}
+
+.section {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  h3 {
+    margin: 0 0.125rem 0.125rem;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: flex;
+    gap: 0.4375rem;
+    align-items: center;
+
+    small {
+      font-size: inherit;
+      font-weight: 500;
+      color: var(--muted);
+    }
+  }
+}
+
+.list {
+  container: followed / inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.empty {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 1.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: 1.5rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.84375rem;
+    font-weight: 500;
+
+    svg {
+      flex: none;
+    }
+  }
+}
+
+.inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.inlineBack {
+  @include controls.quiet-control;
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}

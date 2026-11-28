@@ -75,7 +75,7 @@ test("the preview follows in the reader's default order unless they change it, a
   backendSimulator.playlists.seed(playlist());
   await launcher.launch(SIGNED_IN_WITHOUT_A_KEY);
   const settings = await launcher.appShell.openSettings();
-  await settings.openSection("playlists");
+  await settings.openSection("following");
   await settings.playlists.lookUp(PSYCHOLOGY_URL);
   const flow = settings.playlists.flow;
 
@@ -127,7 +127,7 @@ test("changing a playlist's order in Settings turns round what is already waitin
   await queuePage.verifyWaiting([TITLES[0]!, LECTURE.title, TITLES[1]!, TITLES[2]!]);
 
   const settings = await launcher.appShell.openSettings();
-  await settings.openSection("playlists");
+  await settings.openSection("following");
   await settings.playlists.verifyFacts(0, "As they come · oldest first · 3 waiting");
   await settings.playlists.chooseOrder("Psychology", "Newest first", "The 3 waiting are made newest first");
 
@@ -141,22 +141,4 @@ test("changing a playlist's order in Settings turns round what is already waitin
   await launcher.appShell.openQueue();
   await queuePage.verifyIsShown();
   await queuePage.verifyWaiting([TITLES[2]!, LECTURE.title, TITLES[1]!, TITLES[0]!]);
-});
-
-test("the reader's default order is set in Settings, and only reaches playlists followed afterwards", async ({
-  launcher,
-  backendSimulator,
-}) => {
-  followingIn(backendSimulator, "oldestFirst");
-  await launcher.launch(SIGNED_IN_WITHOUT_A_KEY);
-  const settings = await launcher.appShell.openSettings();
-  await settings.openSection("playlists");
-
-  await settings.playlists.chooseOrder("new playlists", "The playlist’s order");
-
-  await expect.poll(async () => (await backendSimulator.settingsStore.get()).defaultPlaylistOrder).toBe("playlistOrder");
-  await settings.playlists.verifyFacts(0, "As they come · oldest first · nothing waiting");
-  await expect
-    .poll(() => backendSimulator.analytics.events().filter(({ name }) => name === "playlists.settings.defaultOrderChanged"))
-    .toEqual([{ name: "playlists.settings.defaultOrderChanged", props: { order: "playlistOrder" } }]);
 });

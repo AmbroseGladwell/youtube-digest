@@ -40,6 +40,11 @@ describe("paceWaitEffect", () => {
     expect(paceWaitEffect("fiveADay", 4)).toBe("The 4 waiting are made today");
     expect(paceWaitEffect("whenChosen", 7)).toBe("The 7 waiting stay until you choose them");
   });
+
+  it("with nothing waiting, reads as the pace menu does for every source kind (219l)", () => {
+    expect(paceWaitEffect("fiveADay", 0)).toBe("Up to 5 new videos a day become overviews.");
+    expect(paceWaitEffect("whenChosen", 0)).toBe("New videos wait in your queue and only become overviews when you choose them.");
+  });
 });
 
 describe("paceChangedLine", () => {

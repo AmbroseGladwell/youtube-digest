@@ -1,3 +1,4 @@
+import { SettingsPageObject } from "../../pageObjects/SettingsPageObject.testHelper.js";
 import { FeedId, type FeedRead, type KeptCapture } from "@overview/domain";
 import { test, expect } from "../../support/fixtures.testHelper.js";
 import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
@@ -102,8 +103,10 @@ test("a feed already followed says so, and at the limit of 50 nothing more is fo
   const again = await launcher.appShell.openNewOverview();
   await again.form.pasteUrl("https://feeds.other.example/rss");
   await again.feed.verifyMessage("You follow 50 feeds, the most there can be.");
-  await again.feed.verifyHasAction("openSettings", false);
   expect(await backendSimulator.feeds.listFollowed()).toHaveLength(50);
+  await again.feed.chooseAction("openSettings");
+  await again.feed.verifyIsHidden();
+  await new SettingsPageObject(launcher.appShell.testContext).verifySectionIsShown("following");
 });
 
 test("when our server is busy, or a site names no feed, the preview says so and follows nothing", async ({

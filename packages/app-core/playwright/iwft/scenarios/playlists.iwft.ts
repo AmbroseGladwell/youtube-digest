@@ -211,8 +211,8 @@ test("Settings lists followed playlists, and unfollowing takes their waiting vid
   });
   await launcher.launch({});
   const settings = await launcher.appShell.openSettings();
-  await settings.verifyRowReads("playlists", "Following 1");
-  await settings.openSection("playlists");
+  await settings.verifyRowReads("following", "Following 1");
+  await settings.openSection("following");
 
   await settings.playlists.verifyFollowing(["Psychology"]);
   await settings.playlists.verifyMeta(0, "Veritasium · Public · 2 videos · 0 overviews");
@@ -227,11 +227,13 @@ test("Settings looks a pasted playlist up and follows it", async ({ launcher, ba
   backendSimulator.playlists.seed(psychologyPlaylist());
   await launcher.launch({});
   const settings = await launcher.appShell.openSettings();
-  await settings.openSection("playlists");
+  await settings.openSection("following");
   await settings.playlists.verifyEmpty();
 
   await settings.playlists.lookUp("https://www.youtube.com/watch?v=x");
-  await settings.playlists.verifyLinkError("That doesn’t look like a YouTube playlist link.");
+  await settings.playlists.verifyLinkError(
+    "That link isn’t something we can follow. Paste a podcast, a YouTube channel, a blog’s address or its feed.",
+  );
   await settings.playlists.lookUp(PSYCHOLOGY_URL);
   await settings.playlists.flow.followNewOnly();
 

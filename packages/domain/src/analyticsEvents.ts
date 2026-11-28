@@ -273,7 +273,9 @@ export const SettingsSection = z.enum([
   "appearance",
   "keys",
   "connections",
+  // Settings › YouTube playlists, until it became Following (OV-219); older builds still send it.
   "playlists",
+  "following",
   "milestones",
   "shared",
   "plan",
@@ -1293,6 +1295,23 @@ export const analyticsEvents = {
         from: FeedFollowEntryPoint,
         reason: FeedFollowRefusal,
       }),
+    },
+    settings: {
+      paceChanged: event("The reader changes a followed feed's pace, and how many of its entries were waiting then", {
+        plan: Plan,
+        kind: FeedKind,
+        pace: PlaylistPace,
+        waiting: z.number().int().nonnegative(),
+      }),
+      orderChanged: event("The reader changes the order a followed feed is made in", { plan: Plan, kind: FeedKind, order: FeedOrder }),
+      unfollowed: event("The reader unfollows a feed, and how many of its waiting entries went with it", {
+        plan: Plan,
+        kind: FeedKind,
+        waitingRemoved: z.number().int().nonnegative(),
+      }),
+    },
+    fromLine: {
+      manageChosen: event("The reader opens Settings › Following from an overview's From line naming a feed", { plan: Plan }),
     },
   },
   keptLinks: {

@@ -289,6 +289,42 @@ transcribe it.") and waits for the reader. Made because the reader chose it, it'
 schema 20, `CLIENT_VERSION` 34), for the From line, as `fromPlaylist` names a playlist. It
 survives unfollowing and a regeneration, and a shared copy never carries it.
 
+## Settings › Following
+
+Design: "OV-219 3 Settings and the From Line" (219i–219k). One page for everything followed,
+`FollowingSection` at `/settings/following`; `/settings/playlists` redirects to it.
+
+- **The field** takes any link. A playlist link opens the playlist preview; any other link
+  opens the feed preview (`FeedFollowFlow`, "‹ Following" on the panel), which says when it
+  can't be followed, and offers *Make an overview of it* when a page names no feed. Text that
+  isn't a link, or a single video, is refused in place: "That link isn't something we can
+  follow. Paste a podcast, a YouTube channel, a blog's address or its feed."
+- **The count**: "Following 12 of 50 feeds · playlists don't count".
+- **Sections** Podcasts, YouTube channels, Blogs, then YouTube playlists, each "Podcasts · 5",
+  shown only when not empty.
+- **A feed's row** (`FollowedFeedRow`): artwork, the title linked to the site, "Podcast ·
+  historyshow.example · 4 made", "7 waiting · checked 4 minutes ago on this device", the pace
+  and order pills (the menu's lines are `paceMenuLine`), and Unfollow. Wide enough, one line;
+  narrower than 40rem (a container query on the list, so the Settings column, a phone and 400%
+  zoom alike), the pills drop under the text.
+- **Unfollow asks once, inline**: "Unfollow The History Show? The 7 waiting go. Overviews you
+  made stay." Its waiting entries leave the queue; overviews keep their From line.
+- **Gone**, in warning ink: "Gone: slowmoney.example no longer has a feed, so nothing new will
+  arrive.", with only Unfollow.
+- **Empty**: "Follow what you never quite get to.", and a line per kind on what to paste.
+
+The 50-feed refusal in Create now offers **Open Settings**, which opens this page.
+
+**The overview's From line** (`FeedFromLine`, 219k): the kind's icon, "From **The History
+Show** podcast · Manage" (blog, YouTube channel). Manage only while the feed is followed.
+
+**The pace menu's copy** (219l) is one set for every kind, in the source's own noun
+(`paceMenuLine`), and a playlist's pace menu uses it too when nothing waits; with videos waiting,
+it still says what the change does to them.
+
+Events: `feeds.settings.paceChanged` / `orderChanged` / `unfollowed` and
+`feeds.fromLine.manageChosen`, each with `plan`; never a feed URL or title.
+
 ## Following from a link
 
 Design: "OV-219 1 Following From a Link" (219a–219d), hand-off

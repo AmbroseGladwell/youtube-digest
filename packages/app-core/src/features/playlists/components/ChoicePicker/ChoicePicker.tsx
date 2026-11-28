@@ -20,6 +20,8 @@ export interface ChoicePickerProps<Choice extends string> {
   sheetLine?: string;
   sheetFoot: string;
   stacked: boolean;
+  // Design 219i: a tinted pill where it sits on a surface of its own colour.
+  tinted?: boolean;
   onChange: (choice: Choice) => void;
 }
 
@@ -37,6 +39,7 @@ export const ChoicePicker = <Choice extends string>({
   sheetLine,
   sheetFoot,
   stacked,
+  tinted = false,
   onChange,
 }: ChoicePickerProps<Choice>) => {
   const [open, setOpen] = useState(false);
@@ -86,7 +89,7 @@ export const ChoicePicker = <Choice extends string>({
       <button
         type="button"
         ref={trigger}
-        className={`${styles.trigger} ${open ? styles.triggerOpen : ""} ${stacked ? styles.triggerStacked : ""}`}
+        className={`${styles.trigger} ${open ? styles.triggerOpen : ""} ${stacked ? styles.triggerStacked : ""} ${tinted ? styles.triggerTinted : ""}`}
         onClick={() => setOpen(!open)}
         aria-label={`${label}: ${labelOf(choice)}`}
         aria-haspopup={asSheet ? "dialog" : "menu"}

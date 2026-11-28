@@ -110,12 +110,12 @@ for (const provider of ["anthropic", "openai", "gemini", "deepseek", "xai", "mis
   });
 }
 
-test("the playlist link field is a link field", async ({ launcher }) => {
+test("the Following link field is a link field", async ({ launcher }) => {
   await launcher.launch();
-  const settings = await (await launcher.appShell.openSettings()).openSection("playlists");
+  const settings = await (await launcher.appShell.openSettings()).openSection("following");
 
   await settings.verifyFieldsIdentifyThemselves();
-  await settings.verifyFieldAttributes("playlist-url", LINK_FIELD);
+  await settings.verifyFieldAttributes("follow-url", LINK_FIELD);
 });
 
 test("the library's search and the new topic dialog name their fields", async ({ launcher, backendSimulator }) => {

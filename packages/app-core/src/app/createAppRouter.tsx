@@ -1,3 +1,4 @@
+import { Navigate } from "react-router";
 import type { createBrowserRouter } from "react-router";
 import { AppShell } from "../shell/AppShell/AppShell.js";
 import { HomePage } from "../features/home/HomePage/HomePage.js";
@@ -49,6 +50,7 @@ export const createAppRouter = (createRouter: RouterFactory): AppRouter => {
           path: Routes.settingsSection(section),
           element: <SettingsPage section={section} />,
         })),
+        { path: "/settings/playlists", element: <Navigate to={Routes.settingsSection("following")} replace /> },
         { path: Routes.signIn(), element: <SignInPage /> },
         { path: Routes.createAccount(), element: <CreateAccountPage /> },
         { path: Routes.connectExtension(), element: <ConnectExtensionPage /> },

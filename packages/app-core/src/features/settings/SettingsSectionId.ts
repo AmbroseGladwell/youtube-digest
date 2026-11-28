@@ -9,7 +9,7 @@ export const SETTINGS_SECTION_IDS = [
   "personalisation",
   "appearance",
   "milestones",
-  "playlists",
+  "following",
   "shared",
   "privacy",
   "about",
