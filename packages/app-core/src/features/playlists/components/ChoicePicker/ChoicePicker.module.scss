@@ -31,6 +31,13 @@
   }
 }
 
+// On a phone the two pills share a line with room to spare only without their icons (219j-2).
+@container followed (width < 24rem) {
+  .triggerTinted > svg:first-child {
+    display: none;
+  }
+}
+
 .triggerOpen {
   background: var(--stone-tint);
   color: var(--on-stone-tint);
