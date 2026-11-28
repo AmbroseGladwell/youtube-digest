@@ -54,6 +54,8 @@ export interface GenerateOverviewFormProps {
   onPlaylist: (target: PlaylistTarget, pastedUrl: string) => void;
   // A link that is clearly something to follow: docs/features/followed-feeds.md, "Following from a link".
   onFeed: (link: string) => void;
+  // From a Just now row, so closing the preview comes back here (219d).
+  onFollowFromRun: (feedUrl: string) => void;
   // So a limit message can take focus as it comes into view.
   active?: boolean;
   onReadOverview: (overview: Overview) => void;
@@ -120,6 +122,7 @@ export const GenerateOverviewForm = ({
   onCancel,
   onPlaylist,
   onFeed,
+  onFollowFromRun,
   active = false,
   onReadOverview,
   onOpen,
@@ -542,6 +545,7 @@ export const GenerateOverviewForm = ({
           />
         )}
         onReadOverview={onReadOverview}
+        {...(feedsAvailable ? { onFollow: onFollowFromRun } : {})}
         onOpenSaved={(capture) => onOpen(capture.id)}
         onCaptureReasonChange={onCaptureReasonChange}
         onCaptureReasonCommit={onCaptureReasonCommit}

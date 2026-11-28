@@ -45,6 +45,23 @@ test("a pasted link comes back as the article, read without running the page's s
   await testApp.close();
 });
 
+test("an article comes back with the feed its page names, so Create can offer to follow the site, and none when it names none", async () => {
+  const named = HTML.replace("<title>", '<link rel="alternate" type="application/rss+xml" href="/feed.xml"><title>');
+  const withFeed = await appServing({ status: "page", url: URL_OF_PAGE, html: named });
+  const without = await appServing({ status: "page", url: URL_OF_PAGE, html: HTML });
+
+  const [offered, none] = await Promise.all(
+    [withFeed, without].map(async (testApp) =>
+      (await (await makeAccount(testApp)).inject({ method: "POST", url: "/api/articles/read", body: { url: URL_OF_PAGE } })).json(),
+    ),
+  );
+
+  assert.equal(offered.article.feedUrl, "https://news.example.com/feed.xml");
+  assert.equal(none.article.feedUrl, null);
+  await withFeed.close();
+  await without.close();
+});
+
 test("a page that couldn't be fetched answers with why, not an error", async () => {
   const testApp = await appServing({ status: "failed", reason: "blocked" });
   const account = await makeAccount(testApp);

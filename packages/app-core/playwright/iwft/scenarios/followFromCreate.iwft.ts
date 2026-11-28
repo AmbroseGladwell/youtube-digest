@@ -3,6 +3,9 @@ import { test, expect } from "../../support/fixtures.testHelper.js";
 import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
 import { makeFeedEntry, makeFeedSnapshot, makeFollowedFeed } from "../../../src/features/feeds/types/FeedFactory.testHelper.js";
 import { ANTHROPIC_KEY } from "../../support/apiKeysSeed.testHelper.js";
+import { followOfferTestIds } from "../../../src/features/feeds/components/FollowOffer/FollowOfferTestIds.js";
+import { generateOverviewFormTestIds } from "../../../src/features/newOverview/components/GenerateOverviewForm/GenerateOverviewFormTestIds.js";
+import { podcastLinkStatusTestIds } from "../../../src/features/newOverview/components/PodcastLinkStatus/PodcastLinkStatusTestIds.js";
 
 const SIGNED_IN = {
   apiKeys: ANTHROPIC_KEY,
@@ -122,6 +125,70 @@ test("when our server is busy, or a site names no feed, the preview says so and 
   await again.feed.verifyMessage("This site doesn’t name a feed, so there’s nothing to follow.");
   await again.feed.verifyHasAction("makeOverview", true);
   expect(await backendSimulator.feeds.listFollowed()).toEqual([]);
+});
+
+const EPISODE_LINK = "https://podcasts.apple.com/gb/podcast/the-history-show/id42?i=1001";
+
+test("while an episode is made, Follow the show opens its preview inside Create and comes back to Just now, followed", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.ourKey.isAvailable();
+  backendSimulator.podcasts.answerWith({
+    status: "read",
+    episode: {
+      feedUrl: SHOW.feed.feedUrl,
+      guid: "ep-3",
+      title: "The Fall of Constantinople",
+      showName: "The History Show",
+      publishedAt: "2026-11-24T09:00:00.000Z",
+      durationSeconds: 3480,
+      audioUrl: "https://cdn.show.example/ep-3.mp3",
+      pageUrl: null,
+      imageUrl: null,
+      notes: "This week, a city falls.",
+      notesKeywords: [],
+      transcripts: [],
+      chaptersUrl: null,
+      linkFrom: "apple",
+    },
+  });
+  backendSimulator.podcasts.wordsAre({
+    videoId: "podcast:episode" as never,
+    segments: Array.from({ length: 12 }, (_, index) => ({
+      startMs: index * 4_000,
+      endMs: (index + 1) * 4_000,
+      text: "The city fell in the spring of 1453, after a siege that changed how walls were built.",
+    })),
+    generated: true,
+    fetchedAt: "2026-11-28T09:00:00.000Z",
+  });
+  backendSimulator.feeds.seedLookup(SHOW.feed.feedUrl, SHOW);
+
+  const { apiKeys: _ownKeys, ...onUs } = SIGNED_IN;
+  await launcher.launch(onUs);
+  const dialog = await launcher.appShell.openNewOverview();
+  await dialog.form.fillUrl(EPISODE_LINK);
+  await expect(page.getByTestId(podcastLinkStatusTestIds.found)).toBeVisible();
+  await page.getByTestId(generateOverviewFormTestIds.generateButton).click();
+
+  await expect(page.getByTestId(followOfferTestIds.offer)).toBeVisible();
+  if (process.env.IWFT_SHOTS) {
+    await page.screenshot({ path: `${process.env.IWFT_SHOTS}/219d-offer.png` });
+  }
+  await dialog.feed.openOffer("Follow the show");
+  await dialog.feed.verifyPreview("Podcast", "The History Show");
+  await expect(page.getByRole("button", { name: "Back to Just now" })).toBeVisible();
+  await dialog.feed.followOnlyNew();
+
+  await dialog.feed.verifyFollowingLine("Following The History Show · Podcast · Only when I choose");
+  await dialog.verifyIsShown();
+  if (process.env.IWFT_SHOTS) {
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${process.env.IWFT_SHOTS}/219d-following.png` });
+  }
+  expect((await backendSimulator.feeds.listFollowed()).map(({ feedUrl }) => feedUrl)).toEqual([SHOW.feed.feedUrl]);
 });
 
 const SHOTS = process.env.IWFT_SHOTS;

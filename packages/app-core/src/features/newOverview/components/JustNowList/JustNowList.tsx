@@ -10,6 +10,7 @@ import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.
 import { useIsPhone } from "../../../../util/useIsPhone.js";
 import type { WaitingLinkView } from "../../useNewOverviewRun.js";
 import type { NewOverviewRun } from "../../types/NewOverviewRun.js";
+import { FollowOffer } from "../../../feeds/components/FollowOffer/FollowOffer.js";
 import { CaptureReasonField } from "../CaptureReasonField/CaptureReasonField.js";
 import { justNowRowOf, type JustNowRow } from "./justNowRowOf.js";
 import styles from "./JustNowList.module.scss";
@@ -26,6 +27,8 @@ export interface JustNowListProps {
   onCaptureReasonChange: (reason: string) => void;
   onCaptureReasonCommit: () => void;
   onKeep: (run: NewOverviewRun) => void;
+  // Absent signed out, where nothing can be followed.
+  onFollow?: (feedUrl: string) => void;
 }
 
 interface KeepNoticeProps {
@@ -150,6 +153,7 @@ export const JustNowList = ({
   onCaptureReasonChange,
   onCaptureReasonCommit,
   onKeep,
+  onFollow,
 }: JustNowListProps) => {
   const phone = useIsPhone();
   const surface = useSurface();
@@ -253,6 +257,7 @@ export const JustNowList = ({
             </span>
           </div>
         )}
+        {onFollow !== undefined && (inProgress || row.stage === "done") && <FollowOffer run={run} onFollow={onFollow} />}
         {row.stage === "failed" && (run.keepable == null ? failure(run) : <KeepNotice run={run} onKeep={onKeep} />)}
         {(inProgress || row.stage === "done") &&
           run.startedAt === current?.startedAt &&

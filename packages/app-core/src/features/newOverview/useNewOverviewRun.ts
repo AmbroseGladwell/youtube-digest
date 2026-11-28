@@ -344,6 +344,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
                 platform: podcastPlatform(podcastRequest.sharedFrom),
                 durationSeconds: podcastRequest.episode.durationSeconds,
                 imageUrl: podcastRequest.episode.imageUrl,
+                feedUrl: podcastRequest.episode.feedUrl,
                 words: null,
                 transcription: podcastRequest.transcribe !== undefined ? { state: "starting" } : null,
               },
@@ -458,6 +459,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
                         title: article.title,
                         site: article.siteName ?? current.article.site,
                         words: article.wordCount,
+                        feedUrl: article.feedUrl ?? null,
                         recipe:
                           article.recipe === null
                             ? null

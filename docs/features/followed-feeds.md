@@ -306,8 +306,14 @@ device has seen, and queues the backfill asked for as entries from the feed.
 kind, the backfill, how many were queued, the pace and whether it was the default, and the
 order; `closed`; and `refused` with why.
 
-**Not built yet:** the quiet *Follow the show* and *Follow this site* offers on Just now rows
-(219d), which need the article read to say whether a page names a feed.
+**The quiet offers** (219d). On a Just now row, *Follow the show* sits under an episode being made
+or made, and *Follow this site* under an article whose page names a feed: our server's article
+read returns the first feed link in the page's head as `ExtractedArticle.feedUrl`, and an
+episode carries its feed already. Only signed in, and not for a page the extension read. It's an
+underlined link-like button with the kind's icon that never takes focus by itself (`FollowOffer`),
+and it opens the same preview inside Create with a back button, "Back to Just now", that returns
+there; once followed, the row says "✓ Following **The History Show** · Podcast · Only when I
+choose".
 
 ## Finding a site's feed
 

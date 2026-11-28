@@ -36,6 +36,8 @@ export interface FeedFollowFlowProps {
   open: boolean;
   link: string;
   from: FeedFollowEntry;
+  // Opened from a Just now row: back returns there, labelled with it (219d).
+  backTo: string | null;
   onClose: () => void;
   onFollowed: () => void;
   // Absent where there's no overview to make from here.
@@ -101,7 +103,7 @@ const refusalCopy = (refusal: FeedRefusal, host: string): Copy => {
   }
 };
 
-export const FeedFollowFlow = ({ open, link, from, onClose, onFollowed, onMakeOverview, onOpenSettings }: FeedFollowFlowProps) => {
+export const FeedFollowFlow = ({ open, link, from, backTo, onClose, onFollowed, onMakeOverview, onOpenSettings }: FeedFollowFlowProps) => {
   const phone = useIsPhone();
   const analytics = useAnalytics();
   const { plan } = usePlan();
@@ -212,7 +214,7 @@ export const FeedFollowFlow = ({ open, link, from, onClose, onFollowed, onMakeOv
     const toOverview = (refusal === "noFeedOnPage" || refusal === "notAFeed") && onMakeOverview !== null;
     body = (
       <>
-        {from !== "settings" && (
+        {from !== "settings" && backTo === null && (
           <>
             <p className={styles.createHeading} aria-hidden="true">
               Make an overview
@@ -293,7 +295,10 @@ export const FeedFollowFlow = ({ open, link, from, onClose, onFollowed, onMakeOv
       head={null}
       labelledBy={TITLE_ID}
       onClose={close}
-      {...(choosing ? { onBack: () => setChoosing(false), onEscape: () => setChoosing(false) } : {})}
+      {...(choosing
+        ? { onBack: () => setChoosing(false), onEscape: () => setChoosing(false), backLabel: snapshot?.title ?? "the preview" }
+        : {})}
+      {...(!choosing && backTo !== null ? { onBack: close, backLabel: backTo } : {})}
       {...(phone && foot !== null ? { foot } : {})}
       wide="dialog"
       width="35rem"

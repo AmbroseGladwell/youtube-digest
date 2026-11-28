@@ -63,7 +63,7 @@ export const NewOverviewDialog = ({
   const [url, setUrl] = useState("");
   const [playlist, setPlaylist] = useState<{ target: PlaylistTarget; pastedUrl: string; from: PlaylistFlowEntry } | null>(null);
   const playlistsAvailable = usePlaylistApi() !== null;
-  const [feed, setFeed] = useState<{ link: string; from: FeedFollowEntry } | null>(null);
+  const [feed, setFeed] = useState<{ link: string; from: FeedFollowEntry; fromJustNow: boolean } | null>(null);
   const feedsAvailable = useFeedApi() !== null;
   const phone = useIsPhone();
 
@@ -76,7 +76,7 @@ export const NewOverviewDialog = ({
       const target = prefill !== null && playlistsAvailable ? playlistTargetOf(prefill) : null;
       setPlaylist(target === null ? null : { target, pastedUrl: prefill!, from: "home" });
       const followable = target === null && prefill !== null && feedsAvailable ? followLinkOf(prefill) : null;
-      setFeed(followable === null ? null : { link: followable, from: "home" });
+      setFeed(followable === null ? null : { link: followable, from: "home", fromJustNow: false });
     }
   }
 
@@ -166,7 +166,8 @@ export const NewOverviewDialog = ({
         onSubmit={handleSubmit}
         onCancel={closeForm}
         onPlaylist={(target, pastedUrl) => setPlaylist({ target, pastedUrl, from: "dialog" })}
-        onFeed={(link) => setFeed({ link, from: "dialog" })}
+        onFeed={(link) => setFeed({ link, from: "dialog", fromJustNow: false })}
+        onFollowFromRun={(feedUrl) => setFeed({ link: feedUrl, from: "dialog", fromJustNow: true })}
         active={open}
         onReadOverview={(overview) => {
           analytics.capture.newOverviewDialog.readChosen({ overviewId: overview.id, from: "dialog" });
@@ -186,14 +187,19 @@ export const NewOverviewDialog = ({
         open={open}
         link={feed.link}
         from={feed.from}
+        backTo={feed.fromJustNow ? "Just now" : null}
         onClose={() => {
           setFeed(null);
-          setUrl("");
-          onDismiss();
+          if (!feed.fromJustNow) {
+            setUrl("");
+            onDismiss();
+          }
         }}
         onFollowed={() => {
           setFeed(null);
-          onDismiss();
+          if (!feed.fromJustNow) {
+            onDismiss();
+          }
         }}
         onMakeOverview={(link) => {
           setFeed(null);

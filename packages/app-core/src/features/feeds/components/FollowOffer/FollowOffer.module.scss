@@ -1,0 +1,35 @@
+.offer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  align-self: flex-start;
+  margin: -0.125rem 0 0 4.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  svg {
+    color: var(--muted);
+  }
+}
+
+.following {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: -0.125rem 0 0 4.25rem;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--muted);
+
+  b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
