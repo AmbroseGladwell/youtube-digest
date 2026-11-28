@@ -74,7 +74,7 @@ export const FollowedPlaylistRow = ({
             ? "Nothing more is queued from it."
             : `The ${overviews.toLocaleString("en-GB")} ${overviews === 1 ? "overview" : "overviews"} already made stay, with their From line.`}
         </p>
-        <span className={`${styles.confirmActions} ${stacked ? styles.confirmActionsStacked : ""}`}>
+        <span className={styles.confirmActions}>
           <button
             type="button"
             className={styles.unfollowNow}
@@ -101,7 +101,10 @@ export const FollowedPlaylistRow = ({
   }
 
   return (
-    <li className={`${styles.root} ${stacked ? styles.rootStacked : ""}`} data-testid={followedPlaylistRowTestIds.root}>
+    <li className={styles.root} data-testid={followedPlaylistRowTestIds.root}>
+      <span className={styles.art} aria-hidden="true">
+        <StrokeIcon name="listPlay" size={20} />
+      </span>
       <span className={styles.text}>
         {unavailable === null ? (
           <a
@@ -149,7 +152,7 @@ export const FollowedPlaylistRow = ({
           )}
         </span>
       </span>
-      <span className={`${styles.controls} ${stacked ? styles.controlsStacked : ""}`}>
+      <span className={styles.pills}>
         {unavailable === null && (
           <>
             <ChoicePicker
@@ -165,6 +168,7 @@ export const FollowedPlaylistRow = ({
               sheetLine={waitingLine}
               sheetFoot="Saved as soon as you choose. Videos you make by hand never count toward it."
               stacked={stacked}
+              tinted
               onChange={(pace) => {
                 analytics.playlists.settings.paceChanged({ pace, waiting });
                 setSaid(paceChangedLine(pace, waiting, madeToday));
@@ -184,6 +188,7 @@ export const FollowedPlaylistRow = ({
               sheetLine={waitingLine}
               sheetFoot="Saved as soon as you choose. The videos already waiting are put in the new order."
               stacked={stacked}
+              tinted
               onChange={(order) => {
                 analytics.playlists.settings.orderChanged({ order, waiting });
                 setSaid(orderChangedLine(order, waiting));

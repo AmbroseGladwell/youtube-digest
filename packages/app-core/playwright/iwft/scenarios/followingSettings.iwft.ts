@@ -1,9 +1,11 @@
-import { FeedId, VideoId, type QueuedCapture } from "@overview/domain";
+import { FeedId, PlaylistId, VideoId, type QueuedCapture } from "@overview/domain";
 import { test, expect } from "../../support/fixtures.testHelper.js";
 import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
 import { makeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
 import { makeFollowedFeed } from "../../../src/features/feeds/types/FeedFactory.testHelper.js";
 import { SettingsPageObject } from "../../pageObjects/SettingsPageObject.testHelper.js";
+import { makeFollowedPlaylist } from "../../../src/features/playlists/types/PlaylistFactory.testHelper.js";
+import { PSYCHOLOGY_ID, psychologyPlaylist } from "../../network/fixtures/playlistFixtures.js";
 import { ANTHROPIC_KEY } from "../../support/apiKeysSeed.testHelper.js";
 
 const SIGNED_IN = {
@@ -126,6 +128,8 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       backendSimulator.feeds.seedFollowed(SHOW);
       backendSimulator.feeds.seedFollowed(CHANNEL);
       backendSimulator.feeds.seedFollowed(BLOG);
+      backendSimulator.playlists.seed(psychologyPlaylist());
+      backendSimulator.playlists.seedFollowed(makeFollowedPlaylist({ id: PlaylistId.parse(PSYCHOLOGY_ID), pace: "whenChosen" }));
       backendSimulator.feeds.seedCheck({ feedId: SHOW.id, seenEntryIds: [], checkedAt: new Date(Date.now() - 4 * 60_000).toISOString() });
       backendSimulator.playlists.seedQueued(waiting("ep-1"));
       backendSimulator.playlists.seedQueued(waiting("ep-2"));
