@@ -6,6 +6,10 @@ export interface FollowedFeedCheck {
   feedId: FeedId;
   seenEntryIds: string[];
   checkedAt: string;
+  // For the queue's lines (219e): when our copy was last read, whether it answered from that copy, and what the cap dropped.
+  readAt?: string;
+  fromOurCopy?: boolean;
+  dropped?: number;
 }
 
 export interface FollowedFeedStore {

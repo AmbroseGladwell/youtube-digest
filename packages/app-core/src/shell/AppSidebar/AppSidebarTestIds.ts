@@ -2,6 +2,7 @@ export const appSidebarTestIds = {
   root: "AppSidebar.root",
   page: (name: string) => `AppSidebar.page.${name}`,
   queue: "AppSidebar.queue",
+  queueForYou: "AppSidebar.queueForYou",
   project: (name: string) => `AppSidebar.project.${name}`,
   allProjects: "AppSidebar.allProjects",
   newProject: "AppSidebar.newProject",

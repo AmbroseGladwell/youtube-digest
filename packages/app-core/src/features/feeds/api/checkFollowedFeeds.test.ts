@@ -109,6 +109,11 @@ describe("checking followed feeds on opening", () => {
     expect(outcome).toEqual({ arrived: 20, dropped: 5 });
     expect((await kept()).map(({ title }) => title)).not.toContain("Episode ep-24");
     expect(warnings).toEqual([{ name: "feedEntriesDropped", dropped: 5 }]);
+    expect(await deps.followedFeedStore.getCheck(feed.id)).toMatchObject({
+      dropped: 5,
+      fromOurCopy: false,
+      readAt: "2026-11-28T09:00:00.000Z",
+    });
   });
 
   it("marks a feed gone when our copy says so, and readable again when it comes back, with what it now says", async () => {

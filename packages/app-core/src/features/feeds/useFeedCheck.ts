@@ -43,7 +43,7 @@ export const useFeedCheck = (): void => {
         newId: () => globalThis.crypto.randomUUID(),
         warn: (warning) => reporter.warn(warning),
       });
-      void queryClient.invalidateQueries({ queryKey: feedKeys.followed() });
+      void queryClient.invalidateQueries({ queryKey: feedKeys.all });
       if (outcome.arrived > 0 || outcome.dropped > 0) {
         void queryClient.invalidateQueries({ queryKey: captureKeys.all });
       }

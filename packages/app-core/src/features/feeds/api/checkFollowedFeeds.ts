@@ -95,9 +95,18 @@ export const checkFollowedFeeds = async (feeds: readonly FollowedFeed[], deps: F
     for (const capture of dropped) {
       await deps.captureStore.removeCapture(capture.id);
     }
-    await deps.followedFeedStore.saveCheck({ feedId: feed.id, seenEntryIds: seen, checkedAt: now.toISOString() });
+    const droppedHere = dropped.length + fresh.length - arriving.length;
+    const before = await deps.followedFeedStore.getCheck(feed.id);
+    await deps.followedFeedStore.saveCheck({
+      feedId: feed.id,
+      seenEntryIds: seen,
+      checkedAt: now.toISOString(),
+      readAt: read.feed.fetchedAt,
+      fromOurCopy: read.feed.freshness !== "read",
+      dropped: (before?.dropped ?? 0) + droppedHere,
+    });
     outcome.arrived += arriving.length;
-    outcome.dropped += dropped.length + fresh.length - arriving.length;
+    outcome.dropped += droppedHere;
   }
   if (outcome.dropped > 0) {
     deps.warn({ name: "feedEntriesDropped", dropped: outcome.dropped });

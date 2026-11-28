@@ -19,7 +19,9 @@ export const QueueLink = () => {
       </span>
       <small className={count.attention > 0 ? styles.attention : styles.count} data-testid={queueLinkTestIds.count}>
         {count.attention > 0 ? `${count.attention.toLocaleString("en-GB")} needs attention · ` : ""}
-        {count.queued.toLocaleString("en-GB")}
+        {count.queued + count.attention > 0
+          ? count.queued.toLocaleString("en-GB")
+          : `${count.forYou.toLocaleString("en-GB")} waiting for you`}
       </small>
     </PageLink>
   );
