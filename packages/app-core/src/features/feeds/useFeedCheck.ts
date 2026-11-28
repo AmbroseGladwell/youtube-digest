@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useStores } from "../../stores/StoresContext.js";
 import { captureKeys } from "../captures/captureKeys.js";
+import { useAnalytics } from "../analytics/AnalyticsContext.js";
+import { usePlan } from "../plus/usePlan.js";
 import { useErrorReporter } from "../errors/ErrorReporterContext.js";
 import { checkFollowedFeeds } from "./api/checkFollowedFeeds.js";
 import { feedKeys } from "./feedKeys.js";
@@ -13,6 +15,8 @@ export const useFeedCheck = (): void => {
   const { followedFeedStore, captureStore, overviewStore } = useStores();
   const queryClient = useQueryClient();
   const reporter = useErrorReporter();
+  const analytics = useAnalytics();
+  const { plan } = usePlan();
   const access = useFeedApi();
   const followed = useFollowedFeedsQuery();
   const checked = useRef<{ library: string; feeds: Set<string> }>({ library: "", feeds: new Set() });
@@ -43,10 +47,23 @@ export const useFeedCheck = (): void => {
         newId: () => globalThis.crypto.randomUUID(),
         warn: (warning) => reporter.warn(warning),
       });
+      analytics.feeds.check.finished({ plan, feeds: feeds.length, ...outcome });
       void queryClient.invalidateQueries({ queryKey: feedKeys.all });
       if (outcome.arrived > 0 || outcome.dropped > 0) {
         void queryClient.invalidateQueries({ queryKey: captureKeys.all });
       }
     })();
-  }, [api, followed.isSuccess, followed.data, library, followedFeedStore, captureStore, overviewStore, queryClient, reporter]);
+  }, [
+    api,
+    followed.isSuccess,
+    followed.data,
+    library,
+    followedFeedStore,
+    captureStore,
+    overviewStore,
+    queryClient,
+    reporter,
+    analytics,
+    plan,
+  ]);
 };

@@ -10,6 +10,8 @@ import {
 } from "@overview/domain";
 import { isSyncRequestError } from "@overview/sync";
 import { useYouTubeFetch } from "../../app/YouTubeFetchContext.js";
+import { useAnalytics } from "../analytics/AnalyticsContext.js";
+import { usePlan } from "../plus/usePlan.js";
 import { useLibraryAccountId } from "../../stores/LibraryAccountContext.js";
 import { useStores } from "../../stores/StoresContext.js";
 import { providersWithKeys } from "../apiKeys/ApiKeys.js";
@@ -114,9 +116,14 @@ export interface CaptureQueueController {
   dismissStrip: () => void;
 }
 
+const HOUR_MS = 3_600_000;
+const hoursSince = (iso: string): number => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / HOUR_MS));
+
 export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean }): CaptureQueueController => {
   const { overviewStore, followedPlaylistStore, captureQueueStore } = useStores();
   const accountId = useLibraryAccountId();
+  const analytics = useAnalytics();
+  const { plan: readerPlan } = usePlan();
   const queryClient = useQueryClient();
   const reporter = useErrorReporter();
   const playlistApi = usePlaylistApi();
@@ -384,7 +391,7 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
       };
       setMaking({ capture, run });
       try {
-        await makeQueued(capture, {
+        const made = await makeQueued(capture, {
           isCancelled: () => cancelled.current === capture.videoId,
           onProgress: (progress) =>
             setMaking((current) =>
@@ -398,6 +405,16 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
             const next = { ...current, chosenToday: { day, videoIds: [...chosen, capture.videoId] } };
             writeCaptureQueuePreferences(accountId, next);
             return next;
+          });
+        }
+        if (capture.fromFeed != null) {
+          analytics.feeds.entry.made({
+            plan: readerPlan,
+            kind: capture.fromFeed.kind,
+            chosen: capture.chosenAt !== null,
+            waitedHours: hoursSince(capture.queuedAt),
+            overviewId: made.id,
+            ...(made.madeOn?.key === undefined ? {} : { key: made.madeOn.key }),
           });
         }
         await captureQueueStore.removeQueued(capture.videoId);
@@ -416,6 +433,9 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
         } else {
           await captureQueueStore.saveQueued({ ...capture, status: "failed", problem });
           reporter.warn({ name: "queuedCaptureFailed", problem });
+          if (capture.fromFeed != null) {
+            analytics.feeds.entry.failed({ plan: readerPlan, kind: capture.fromFeed.kind, problem });
+          }
         }
       } finally {
         void claimApi?.release(capture.videoId, holder).catch(() => undefined);
@@ -423,7 +443,20 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
         setMaking(null);
       }
     },
-    [overviewStore, captureQueueStore, makeQueued, queryClient, refresh, reporter, savePreferences, accountId, claimApi, holder],
+    [
+      overviewStore,
+      captureQueueStore,
+      makeQueued,
+      queryClient,
+      refresh,
+      reporter,
+      savePreferences,
+      accountId,
+      claimApi,
+      holder,
+      analytics,
+      plan,
+    ],
   );
 
   const resumedVia = useRef<ResumedVia>("reset");
@@ -556,14 +589,26 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
     [making, updateSettings],
   );
 
+  const reportRemoved = useCallback(
+    (videoIds: readonly VideoId[]) => {
+      for (const capture of items) {
+        if (capture.fromFeed != null && capture.status === "waiting" && videoIds.includes(capture.videoId)) {
+          analytics.feeds.entry.removed({ plan: readerPlan, kind: capture.fromFeed.kind });
+        }
+      }
+    },
+    [items, analytics, readerPlan],
+  );
+
   const remove = useCallback(
     (videoId: VideoId) => {
       if (making?.capture.videoId === videoId) {
         cancelled.current = videoId;
       }
+      reportRemoved([videoId]);
       void captureQueueStore.removeQueued(videoId).then(refresh);
     },
-    [making, captureQueueStore, refresh],
+    [making, captureQueueStore, refresh, reportRemoved],
   );
 
   // Why a retry keeps its place: docs/features/capture-queue.md, "Needs attention".
@@ -597,12 +642,13 @@ export const useCaptureQueue = ({ readerRunActive }: { readerRunActive: boolean 
       if (making !== null && videoIds.includes(making.capture.videoId)) {
         cancelled.current = making.capture.videoId;
       }
+      reportRemoved(videoIds);
       for (const videoId of videoIds) {
         await captureQueueStore.removeQueued(videoId);
       }
       refresh();
     },
-    [making, captureQueueStore, refresh],
+    [making, captureQueueStore, refresh, reportRemoved],
   );
 
   const clear = useCallback(async () => {

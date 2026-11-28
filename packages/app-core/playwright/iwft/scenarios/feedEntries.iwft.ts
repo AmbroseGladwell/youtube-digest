@@ -149,6 +149,23 @@ test("a chosen episode, video and post from a feed are each made their own way, 
   expect(backendSimulator.podcasts.transcriptionAsks()).toEqual([]);
   expect(backendSimulator.articles.reads()).toEqual([ARTICLE.url]);
   await expect.poll(async () => (await backendSimulator.playlists.listQueue()).length).toBe(0);
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter(({ name }) => name === "feeds.entry.made")
+        .map(({ props }) => props),
+    )
+    .toEqual(
+      made.map(() => ({
+        plan: expect.any(String),
+        kind: "podcast",
+        chosen: true,
+        waitedHours: expect.any(Number),
+        overviewId: expect.any(String),
+        key: "ours",
+      })),
+    );
 });
 
 test("a feed at up to 1 a day makes one entry by itself, and the next waits for tomorrow", async ({ page, launcher, backendSimulator }) => {
@@ -179,6 +196,24 @@ test("a feed at up to 1 a day makes one entry by itself, and the next waits for 
   const queuePage = await launcher.appShell.queuePage.verifyIsShown();
   await queuePage.verifyContinuesTomorrow("Continues tomorrow · 1", [VIDEO_ENTRY.title!]);
   expect((await overviews(backendSimulator))[0]?.fromFeed?.id).toBe(feed.id);
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter(({ name }) => name === "feeds.entry.made")
+        .map(({ props }) => props),
+    )
+    .toEqual([expect.objectContaining({ kind: "youTubeChannel", chosen: false })]);
+
+  await queuePage.remove(VIDEO_ENTRY.title!);
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter(({ name }) => name === "feeds.entry.removed")
+        .map(({ props }) => props),
+    )
+    .toEqual([{ plan: expect.any(String), kind: "youTubeChannel" }]);
 });
 
 test("an episode with no transcript of its own is never transcribed by itself: it waits until the reader chooses it", async ({
@@ -200,4 +235,12 @@ test("an episode with no transcript of its own is never transcribed by itself: i
     .toEqual([["failed", "needsTranscribing"]]);
   expect(backendSimulator.podcasts.transcriptionAsks()).toEqual([]);
   expect(await overviews(backendSimulator)).toEqual([]);
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter(({ name }) => name === "feeds.entry.failed")
+        .map(({ props }) => props),
+    )
+    .toEqual([{ plan: expect.any(String), kind: "podcast", problem: "needsTranscribing" }]);
 });

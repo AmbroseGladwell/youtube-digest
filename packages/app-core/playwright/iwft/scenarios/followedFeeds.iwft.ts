@@ -51,6 +51,14 @@ test("on opening, a followed feed's new entries wait for the reader, and nothing
   );
   expect((await backendSimulator.feeds.getCheck(feed.id))?.seenEntryIds).toEqual([episode.id, video.id, before.id]);
   expect(backendSimulator.getCallCount(EndpointKey.FEED_CHECK)).toBe(1);
+  await expect
+    .poll(() => backendSimulator.analytics.events().filter(({ name }) => name === "feeds.check.finished"))
+    .toEqual([
+      {
+        name: "feeds.check.finished",
+        props: { plan: expect.any(String), feeds: 1, arrived: 2, dropped: 0, fromOurCopy: 0, gone: 0, failed: 0 },
+      },
+    ]);
   for (const endpoint of [
     EndpointKey.ANTHROPIC_MESSAGES,
     EndpointKey.OUR_KEY_GENERATE,
@@ -73,4 +81,12 @@ test("an entry already in the library never arrives, and a feed our server says 
 
   await expect.poll(async () => (await backendSimulator.feeds.listFollowed())[0]?.unavailable).toBe("gone");
   expect(await fromFeed(backendSimulator.captureStore.list)).toEqual([]);
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter(({ name }) => name === "feeds.check.finished")
+        .map(({ props }) => props),
+    )
+    .toEqual([expect.objectContaining({ feeds: 1, arrived: 0, gone: 1 })]);
 });
