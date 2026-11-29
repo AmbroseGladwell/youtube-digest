@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_SECTIONS_ENABLED, OverviewId, SourceKey, type SocialSource, type WrittenPost } from "@overview/domain";
 import type { GenerationClient } from "../requestGeneratedOutput.js";
+import { NoSpeechError } from "../GenerationError.js";
+import { transcriptBudget } from "../sections/transcriptBudget.js";
 import { answeringKindCheck } from "../noteKind/answeringKindCheck.testHelper.js";
 import { generateOverviewOf } from "../article/generateOverviewOf.js";
 import { postAsArticle, postAsVideo, type SocialGenerationInput, type WrittenPostGenerationInput } from "./SocialGenerationInput.js";
@@ -140,4 +142,42 @@ test("a photo post is written as a short article from its description, and keeps
   assert.equal(overview.keyPoints.length, 3);
   assert.equal(overview.article?.readAnyway?.answer, "no");
   assert.ok(asked.some((message) => message.includes("stir through hot pasta")));
+});
+
+const FEW_WORDS = [{ text: "Here's how I keep mine going.", startMs: 0, endMs: 3000 }];
+const CAPTION_STEPS =
+  "Basil care, all five: water from below in a saucer, pinch the top pair of leaves weekly, keep it in the sunniest window, feed it every other week, and turn the pot a quarter each morning. #basil #herbs @windowsillgarden";
+
+test("a reel saying little passes on its caption's words, and its caption is written in as content", async () => {
+  const asked: string[] = [];
+  const client: GenerationClient = async ({ systemPrompt }) => {
+    asked.push(systemPrompt);
+    return { ...answer, keyPoints: answer.keyPoints.map((point) => ({ ...point, startSegmentIndex: 0, endSegmentIndex: 0 })) };
+  };
+  const input = { ...inputOf(), video: postAsVideo(reel, CAPTION_STEPS), transcript: FEW_WORDS };
+  await generateOverviewOf(answeringKindCheck(client), input, { id: OverviewId.parse(randomUUID()), savedAt: "2026-11-29T09:00:00.000Z" });
+  const notePrompt = asked.at(-1)!;
+  assert.ok(notePrompt.includes("from its transcript and its caption"));
+  assert.ok(notePrompt.includes("## The caption"));
+});
+
+test("a reel whose caption is only tags and mentions still stops on its few words", async () => {
+  const input = { ...inputOf(), video: postAsVideo(reel, "#basil #herbs #plants @windowsillgarden 🌿🌿"), transcript: FEW_WORDS };
+  await assert.rejects(
+    generateOverviewOf(
+      answeringKindCheck(async () => answer),
+      input,
+      { id: OverviewId.parse(randomUUID()), savedAt: "2026-11-29T09:00:00.000Z" },
+    ),
+    (error) => error instanceof NoSpeechError && error.reason === "too-few-words",
+  );
+});
+
+test("a long caption adds key points to a short reel but no chapters, since chapters point into the transcript", () => {
+  const short = { ...inputOf(), video: postAsVideo(reel, LONG_DESCRIPTION) };
+  const budget = transcriptBudget(short);
+  assert.equal(budget.mostChapters, 0);
+  assert.equal(budget.long, false);
+  assert.equal(budget.keyPoints, 5);
+  assert.equal(transcriptBudget({ ...short, video: postAsVideo(reel, "") }).keyPoints, 3);
 });

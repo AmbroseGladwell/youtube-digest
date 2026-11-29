@@ -730,7 +730,9 @@ the point. The simulated model in the IWFT harness obeys a short clip's prompt a
 (`fittedToTheAsk`).
 
 **No speech.** A transcript under 30 words (`NO_SPEECH_WORDS`, counted in code) stops before any
-model is asked, as `NoSpeechError` with `too-few-words`. Over that, the kind check of a spoken
+model is asked, as `NoSpeechError` with `too-few-words`. For a TikTok, Instagram or Facebook
+video, the caption's words count too, once cleaned (OV-434, `social-posts.md`, "Counting the
+caption"). Over that, the kind check of a spoken
 source can also answer `nothing`, for song lyrics, chanting or noise over pictures, and the note
 is never asked for (`nothing-to-summarise`). That answer is the model's judgment of what the words
 are, never a count. The error never moves to another key, and our server answers it as `no_speech`

@@ -22,6 +22,7 @@ import {
   OverviewId,
   articleSourceId,
   parseTikTokLink,
+  captionWords,
   podcastSource,
   podcastSourceId,
   sourceKey,
@@ -51,6 +52,7 @@ import type { GenerationAttempt } from "./api/makeOverviewOnKeys.js";
 import { captureFailureOf } from "./util/captureFailureOf.js";
 import { madeWithProps } from "./util/madeWithProps.js";
 import { noteBudgetProps } from "./util/noteBudgetProps.js";
+import { clipWordProps } from "./util/clipWordProps.js";
 import { runErrorOf } from "./util/runErrorOf.js";
 import { extractYouTubeVideoId, isYouTubeUrl } from "./util/parseYouTubeUrl.js";
 import type { AlreadyHeld } from "./types/AlreadyHeld.js";
@@ -298,6 +300,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
       let transcriptSource: CaptureTranscriptSource | null = null;
       let sourceWords: number | null = null;
       let sourceHeadings = 0;
+      const clipCaption = socialRequest?.post.description ?? tiktokRequest?.video.description ?? null;
       let articleLinks: number | undefined;
       let tagging = { reused: 0, added: 0 };
       let personalised = false;
@@ -532,7 +535,8 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
                 recipeIngredients: saved.recipe?.ingredientsSaid === undefined ? undefined : saved.recipe.ingredients.length,
                 recipeIngredientsSaid: saved.recipe?.ingredientsSaid?.length,
                 noteKind: noteKindOf(saved),
-                ...noteBudgetProps(saved, sourceWords, sourceHeadings),
+                ...noteBudgetProps(saved, sourceWords, sourceHeadings, clipCaption === null ? 0 : captionWords(clipCaption)),
+                ...clipWordProps(saved, clipCaption),
                 articleLinks,
                 articleResources: articleLinks === undefined ? undefined : (saved.article?.resources?.length ?? 0),
                 followUpQuestions: saved.followUpQuestions?.length ?? 0,

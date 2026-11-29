@@ -131,6 +131,8 @@ export * from "./dubiousBasisLabel.js";
 export * from "./sellingLabel.js";
 export * from "./watchAnywayLabel.js";
 export * from "./wordCount.js";
+export * from "./captionWords.js";
+export * from "./WordSource.js";
 export * from "./NoteLine.js";
 export * from "./overviewNoteCaptions.js";
 export * from "./overviewNoteLines.js";

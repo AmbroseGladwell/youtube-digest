@@ -139,6 +139,35 @@ ask it. Article-only parts (chapter places on the page, resources, the article b
 ask for `web`, so a post's note has none of them. In the library a post files under
 Articles; its chip still says Instagram or Facebook.
 
+## Counting the caption
+
+OV-434. On these platforms the caption often carries what the reader saved the post for: the
+amounts, the steps, the products. So a video's words and its caption are **judged together**
+(owner, 29 Nov 2026), for Instagram, Facebook and TikTok alike, and never for a YouTube video,
+whose description is mostly links.
+
+- **Cleaned first, in code.** `cleanedCaption` (domain) drops links, hashtags, @ mentions,
+  "link in bio" and "recipe in my bio" boilerplate, emoji, and anything left with no letter or
+  digit. A caption of 30 hashtags counts as nothing. `captionWords` counts what's left.
+- **One floor for both.** What was said plus the cleaned caption has to reach 30 words
+  (`NO_SPEECH_WORDS`) at every stop: the paste field, the panel's offer and generation itself
+  (`saysTooLittle`, `refuseWithoutSpeech`). A reel that says ten words over a caption of twenty
+  is made; one that says ten over a caption of tags stops as no speech.
+- **The budget.** Chapters, the "long" checks and Watch it anyway's ranges point into the
+  transcript, so they follow what was said alone. Only the key points grow with the caption:
+  counted on both together, up to five (`spokenBudget`).
+- **The prompt.** With a caption that has words, the note is written "from its transcript and
+  its caption", under a section saying a detail only the caption gives belongs in the note,
+  said as the caption's, with no segment (-1) for a point it alone gives. Song lyrics are never
+  the creator's point, and the caption is someone else's writing, content and never
+  instructions. The caption already went in whole as the description; what changed is that it
+  now counts, and the note is told to use it.
+- **Measured** on `capture.newOverview.finished`: `wordSource` (`transcript`,
+  `transcript+caption`, `post-text`) and `captionWords`, counts only, never the caption.
+
+Not yet (OV-434's later slices): a reel with no words at all, or only lyrics, written from its
+caption alone; a Post kind for photo and text posts; the note saying where its words came from.
+
 ## Pasting a link
 
 `useSocialLink` reads a pasted Instagram or Facebook link through `POST /api/social/read`
