@@ -229,8 +229,8 @@ is rewritten for every device. A playlist refused as private or gone is marked
 Followed playlists are the last section of Settings › Following (`/settings/following`,
 OV-219; `followed-feeds.md`, "Settings › Following"), which replaced Settings › YouTube
 playlists; `/settings/playlists` redirects there. The page's paste field follows a playlist
-as well as a feed. The old page's *Pace and order for new playlists* card went with it,
-since design 219i has none: the follow preview still starts from the stored defaults.
+as well as a feed. The section opens with the old page's defaults, as a line: "New playlists start at", then
+the pace and order pills. Design 219i dropped it, and the owner asked for it back (29 Nov 2026).
 
 Each followed playlist shows its title, linked to it on YouTube; its owner, privacy, the
 number of videos this device last saw in it, and how many overviews it has given; then,
