@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { DEFAULT_PLAYLIST_ORDER, DEFAULT_PLAYLIST_PACE, PLAYLIST_ORDERS, PLAYLIST_PACES } from "@overview/domain";
 import { useIsPanel } from "../../../../app/LayoutContext.js";
 import { useIsPhone } from "../../../../util/useIsPhone.js";
 import { useAnalytics } from "../../../analytics/AnalyticsContext.js";
@@ -10,6 +11,11 @@ import { useSetPlaylistOrderMutation } from "../../mutations/useSetPlaylistOrder
 import { useSetPlaylistPaceMutation } from "../../mutations/useSetPlaylistPaceMutation.js";
 import { useUnfollowPlaylistMutation } from "../../mutations/useUnfollowPlaylistMutation.js";
 import { useFollowedPlaylistsQuery } from "../../queries/followedPlaylistsQuery.js";
+import { useUpdateSettingsMutation } from "../../../settings/mutations/useUpdateSettingsMutation.js";
+import { useSettingsQuery } from "../../../settings/queries/settingsQuery.js";
+import { ORDER_LABEL } from "../../util/orderCopy.js";
+import { PACE_LABEL } from "../../util/paceCopy.js";
+import { ChoicePicker } from "../ChoicePicker/ChoicePicker.js";
 import { FollowedPlaylistRow } from "../FollowedPlaylistRow/FollowedPlaylistRow.js";
 import styles from "./FollowedPlaylistRows.module.scss";
 import { followedPlaylistRowsTestIds } from "./FollowedPlaylistRowsTestIds.js";
@@ -26,7 +32,12 @@ export const FollowedPlaylistRows = ({ onUnfollowed }: { onUnfollowed: () => voi
   const unfollow = useUnfollowPlaylistMutation();
   const setPace = useSetPlaylistPaceMutation();
   const setOrder = useSetPlaylistOrderMutation();
+  const updateSettings = useUpdateSettingsMutation();
+  const settings = useSettingsQuery().data;
   const now = new Date();
+  const stacked = isPanel || isPhone;
+  const asSheet = isPhone && !isPanel;
+  const defaultsFoot = "Saved as soon as you choose. Playlists you already follow keep their own.";
 
   const overviewCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -43,6 +54,45 @@ export const FollowedPlaylistRows = ({ onUnfollowed }: { onUnfollowed: () => voi
 
   return (
     <>
+      <div className={styles.defaults} data-testid={followedPlaylistRowsTestIds.defaults}>
+        <span className={styles.defaultsText}>New playlists start at</span>
+        <span className={styles.defaultsPills}>
+          <ChoicePicker
+            choice={settings?.defaultPlaylistPace ?? DEFAULT_PLAYLIST_PACE}
+            choices={PLAYLIST_PACES}
+            labelOf={(pace) => PACE_LABEL[pace]}
+            name="pace"
+            title="Pace"
+            subject="new playlists"
+            icon="gauge"
+            asSheet={asSheet}
+            sheetFoot={defaultsFoot}
+            stacked={stacked}
+            tinted
+            onChange={(pace) => {
+              analytics.playlists.settings.defaultPaceChanged({ pace });
+              updateSettings.mutate({ defaultPlaylistPace: pace });
+            }}
+          />
+          <ChoicePicker
+            choice={settings?.defaultPlaylistOrder ?? DEFAULT_PLAYLIST_ORDER}
+            choices={PLAYLIST_ORDERS}
+            labelOf={(order) => ORDER_LABEL[order]}
+            name="order"
+            title="Order"
+            subject="new playlists"
+            icon="sort"
+            asSheet={asSheet}
+            sheetFoot={defaultsFoot}
+            stacked={stacked}
+            tinted
+            onChange={(order) => {
+              analytics.playlists.settings.defaultOrderChanged({ order });
+              updateSettings.mutate({ defaultPlaylistOrder: order });
+            }}
+          />
+        </span>
+      </div>
       {unfollow.isError && (
         <p className={styles.error} role="alert" data-testid={followedPlaylistRowsTestIds.unfollowError}>
           That playlist couldn’t be unfollowed. Try again.
@@ -57,8 +107,8 @@ export const FollowedPlaylistRows = ({ onUnfollowed }: { onUnfollowed: () => voi
             overviews={overviewCounts.get(playlist.id) ?? 0}
             waiting={waitingFrom(playlist.id)}
             madeToday={queueController.madeToday(playlist.id)}
-            stacked={isPanel || isPhone}
-            asSheet={isPhone && !isPanel}
+            stacked={stacked}
+            asSheet={asSheet}
             now={now}
             onPaceChange={(pace) => setPace.mutate({ playlist, pace })}
             onOrderChange={(order) => setOrder.mutate({ playlist, order })}

@@ -225,9 +225,16 @@ test("Settings shows each playlist's pace and changes it, saying what the change
   await settings.playlists.verifySaid("Now up to 1 a day. 2 of the 3 wait for tomorrow.");
   await settings.playlists.verifyFacts(0, "Up to 1 a day · oldest first · 3 waiting");
   await expect.poll(async () => (await backendSimulator.playlists.listFollowed())[0]?.pace).toBe("oneADay");
+
+  await settings.playlists.choosePace("new playlists", "Only when I choose");
+
+  await expect.poll(async () => (await backendSimulator.settingsStore.get()).defaultPlaylistPace).toBe("whenChosen");
   await expect
     .poll(() => backendSimulator.analytics.events().filter(({ name }) => name.startsWith("playlists.settings.")))
-    .toEqual([{ name: "playlists.settings.paceChanged", props: { pace: "oneADay", waiting: 3 } }]);
+    .toEqual([
+      { name: "playlists.settings.paceChanged", props: { pace: "oneADay", waiting: 3 } },
+      { name: "playlists.settings.defaultPaceChanged", props: { pace: "whenChosen" } },
+    ]);
 });
 
 test("the preview follows at the reader's default pace unless they change it, and says what each pace would do", async ({
