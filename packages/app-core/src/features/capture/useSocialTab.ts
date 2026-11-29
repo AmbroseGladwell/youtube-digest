@@ -12,11 +12,10 @@ import {
   type TranscribeChoice,
   type TranscriptionOffer,
 } from "@overview/domain";
-import { NO_SPEECH_WORDS } from "@overview/generation";
+import { saysTooLittle } from "@overview/generation";
 import { createFetchSocialApi } from "@overview/sync";
 import { useActivePage } from "../../app/ArticlePagesContext.js";
 import { useStores } from "../../stores/StoresContext.js";
-import { countWords } from "../../util/countWords.js";
 import { libraryAccountIdOf } from "../sync/types/SyncConnection.js";
 import { useKnownApiUrl } from "../sync/useKnownApiUrl.js";
 import { useSyncConnection } from "../sync/useSyncConnection.js";
@@ -64,8 +63,7 @@ const stoppedCopy = (read: SocialRead): ArticleFailureCopy | null => {
   if (words === null) {
     return isTranscribable(read.transcription ?? null) ? null : quiet(socialStopCopy("no-words"));
   }
-  const said = words.transcript.segments.reduce((total, segment) => total + countWords(segment.text), 0);
-  return said < NO_SPEECH_WORDS ? quiet(socialStopCopy("no-speech")) : null;
+  return saysTooLittle(words.transcript.segments, post.description) ? quiet(socialStopCopy("no-speech")) : null;
 };
 
 // "On this tab" for an Instagram or Facebook post's tab in the panel, as TikTok's (130i), read only through our server.

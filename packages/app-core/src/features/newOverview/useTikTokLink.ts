@@ -9,11 +9,10 @@ import {
   type TikTokVideo,
   type TranscriptionOffer,
 } from "@overview/domain";
-import { NO_SPEECH_WORDS } from "@overview/generation";
+import { saysTooLittle } from "@overview/generation";
 import { createFetchTikTokApi } from "@overview/sync";
 import { useTikTokPages } from "../../app/TikTokPagesContext.js";
 import { useStores } from "../../stores/StoresContext.js";
-import { countWords } from "../../util/countWords.js";
 import { libraryAccountIdOf } from "../sync/types/SyncConnection.js";
 import { useKnownApiUrl } from "../sync/useKnownApiUrl.js";
 import { useSyncConnection } from "../sync/useSyncConnection.js";
@@ -48,12 +47,11 @@ const TRANSCRIBABLE = new Set<TranscriptionOffer["status"]>(["needed", "free", "
 export const isTranscribable = (transcription: TranscriptionOffer | null): transcription is TranscriptionOffer =>
   transcription !== null && TRANSCRIBABLE.has(transcription.status);
 
-const stopOf = (words: TikTokWords | null, transcription: TranscriptionOffer | null): TikTokStop | null => {
+const stopOf = (caption: string, words: TikTokWords | null, transcription: TranscriptionOffer | null): TikTokStop | null => {
   if (words === null) {
     return isTranscribable(transcription) ? null : "no-captions";
   }
-  const said = words.transcript.segments.reduce((total, segment) => total + countWords(segment.text), 0);
-  return said < NO_SPEECH_WORDS ? "no-speech" : null;
+  return saysTooLittle(words.transcript.segments, caption) ? "no-speech" : null;
 };
 
 // Read as soon as it settles, the reader's own browser first: docs/features/tiktok-links.md, "Pasting a link".
@@ -92,7 +90,7 @@ export const useTikTokLink = (url: string) => {
           video: read.video,
           words: read.words,
           transcription: read.transcription,
-          stop: stopOf(read.words, read.transcription),
+          stop: stopOf(read.video.description, read.words, read.transcription),
         };
       }
       const overviews = await overviewStore.listOverviews();

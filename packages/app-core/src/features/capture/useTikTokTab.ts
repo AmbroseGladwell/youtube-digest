@@ -20,8 +20,7 @@ import type { TikTokWords } from "../newOverview/api/generationPipeline.js";
 import type { ArticleFailureCopy } from "../newOverview/util/articleFailureCopy.js";
 import { tiktokLinkFailureCopy, tiktokStopCopy } from "../newOverview/util/tiktokLinkFailureCopy.js";
 import { isTranscribable } from "../newOverview/useTikTokLink.js";
-import { countWords } from "../../util/countWords.js";
-import { NO_SPEECH_WORDS } from "@overview/generation";
+import { saysTooLittle } from "@overview/generation";
 
 export type TikTokTabState =
   // Read in the reader's own browser only once TikTok's access is granted, so a tab looked at costs nothing.
@@ -62,8 +61,9 @@ const stoppedCopy = (read: TikTokLinkRead): ArticleFailureCopy | null => {
   if (read.words === null) {
     return isTranscribable(read.transcription) ? null : { ...tiktokStopCopy("no-captions"), way: null, wayLabel: null };
   }
-  const said = read.words.transcript.segments.reduce((total, segment) => total + countWords(segment.text), 0);
-  return said < NO_SPEECH_WORDS ? { ...tiktokStopCopy("no-speech"), way: null, wayLabel: null } : null;
+  return saysTooLittle(read.words.transcript.segments, read.video.description)
+    ? { ...tiktokStopCopy("no-speech"), way: null, wayLabel: null }
+    : null;
 };
 
 // Design 130i: "On this tab" for a TikTok video's tab in the panel.
