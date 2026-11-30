@@ -216,6 +216,10 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
   const video = useMemo(() => (overview === null ? null : timedNoteSource(overview)), [overview]);
   const webArticle =
     overview?.source.kind === "web" && overview.article !== null ? { source: overview.source, article: overview.article } : null;
+  const writtenArticle =
+    overview != null && overview.article !== null && isWrittenNote(overview)
+      ? { source: overview.source, article: overview.article }
+      : null;
   const recipe = overview?.recipe ?? null;
   const recipePage = overview?.source.kind === "web" && recipe !== null ? { source: overview.source, recipe } : null;
   const recipeNote = overview !== null && recipe !== null ? { source: overview.source, recipe } : null;
@@ -1004,7 +1008,9 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
             {tab === "Chapters" && video !== null && (
               <ChaptersPanel chapters={overview.chapters} video={video} onOpenTranscriptAt={openTranscriptAt} steps={recipe?.steps ?? []} />
             )}
-            {tab === "Chapters" && webArticle !== null && <ArticleChaptersPanel {...webArticle} onPage={onPage} />}
+            {tab === "Chapters" && writtenArticle !== null && (
+              <ArticleChaptersPanel {...writtenArticle} onPage={webArticle === null ? null : onPage} />
+            )}
           </div>
 
           {/* At the foot, not on the bar: the next note is a thing to want once this one is read. */}

@@ -136,7 +136,10 @@ TikTok's do.
 an article, or a photo or text post. Time saved, chat (answered from the note alone, as an
 article's is), "Read it anyway?", the MCP transcript tools and onboarding's expected length
 ask it. Article-only parts (chapter places on the page, resources, the article byline) still
-ask for `web`, so a post's note has none of them. In the library a post is a **Post** (see
+ask for `web`, so a post's note has none of them. A post with more than one chapter (or a reel
+written from its caption) still has a Chapters tab, which lists each chapter's number, reading
+time, title and summary with nothing to open, and its key points don't link to chapters
+(`hasChapterLinks` is for web pages only; OV-437). In the library a post is a **Post** (see
 "The Post kind" below), with an "Instagram post" or "Facebook post" chip.
 
 ## Counting the caption

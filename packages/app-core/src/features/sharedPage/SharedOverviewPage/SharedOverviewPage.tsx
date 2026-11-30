@@ -168,6 +168,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
   const { note, transcript } = payload.snapshot;
   const video = useMemo(() => timedNoteSource(note), [note]);
   const webArticle = note.source.kind === "web" && note.article != null ? { source: note.source, article: note.article } : null;
+  const writtenArticle = note.article != null && isWrittenNote(note) ? { source: note.source, article: note.article } : null;
   const recipePage = note.source.kind === "web" && note.recipe != null ? { source: note.source, recipe: note.recipe } : null;
   const recipeNote = note.recipe != null ? { source: note.source, recipe: note.recipe } : null;
   const tabsShown = tabsShownFor(
@@ -620,7 +621,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
                 steps={note.recipe?.steps ?? []}
               />
             )}
-            {tab === "Chapters" && webArticle !== null && <ArticleChaptersPanel onPage={null} {...webArticle} />}
+            {tab === "Chapters" && writtenArticle !== null && <ArticleChaptersPanel onPage={null} {...writtenArticle} />}
           </div>
         </main>
 
