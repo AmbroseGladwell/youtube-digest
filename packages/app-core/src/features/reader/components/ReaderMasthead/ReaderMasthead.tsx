@@ -25,6 +25,7 @@ import { useCitedOverviewPart } from "../../../chats/CitedOverviewPartContext.js
 import { DUBIOUS_REASONS_PANEL_ID, DubiousReasonsPanel } from "../DubiousReasonsPanel/DubiousReasonsPanel.js";
 import { OverviewActionsMenu, type OverviewActionsMenuProps } from "../OverviewActionsMenu/OverviewActionsMenu.js";
 import { MadeOnLine } from "../MadeOnLine/MadeOnLine.js";
+import { WordsCameFromLine } from "../WordsCameFromLine/WordsCameFromLine.js";
 import { TopicLine } from "../TopicLine/TopicLine.js";
 import { HeadImage } from "../HeadImage/HeadImage.js";
 import { EpisodeArt } from "../EpisodeArt/EpisodeArt.js";
@@ -344,6 +345,7 @@ export const ReaderMasthead = ({
           )}
         </p>
 
+        <WordsCameFromLine note={overview} />
         <PlaylistFromLine overview={overview} />
         <FeedFromLine overview={overview} />
         {projects?.line}

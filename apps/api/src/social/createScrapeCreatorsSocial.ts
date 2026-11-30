@@ -35,6 +35,7 @@ const InstagramMedia = z.object({
   taken_at_timestamp: z.number().nullish(),
   owner: z.object({ username: z.string().min(1), full_name: z.string().nullish() }),
   edge_media_to_caption: Caption.optional(),
+  edge_sidecar_to_children: z.object({ edges: z.array(z.unknown()) }).nullish(),
 });
 
 const InstagramAnswer = z.object({ data: z.object({ xdt_shortcode_media: z.unknown() }) });
@@ -77,6 +78,8 @@ interface Found {
   mediaUrl: string | null;
 }
 
+const carouselCount = (images: number | undefined) => (images !== undefined && images > 1 ? { imageCount: images } : {});
+
 const instagramPostOf = (body: unknown): Found | null => {
   const media = InstagramMedia.safeParse(InstagramAnswer.safeParse(body).data?.data.xdt_shortcode_media);
   if (!media.success) {
@@ -95,6 +98,7 @@ const instagramPostOf = (body: unknown): Found | null => {
     durationSeconds: isVideo ? wholeSeconds(video_duration) : null,
     coverUrl: httpsOrNull(thumbnail_src ?? display_url),
     postedAt: taken_at_timestamp !== null && taken_at_timestamp !== undefined ? new Date(taken_at_timestamp * 1000).toISOString() : null,
+    ...(isVideo ? {} : carouselCount(media.data.edge_sidecar_to_children?.edges.length)),
   });
   return parsed.success ? { post: parsed.data, srt: null, mediaUrl: isVideo ? httpsOrNull(video_url) : null } : null;
 };

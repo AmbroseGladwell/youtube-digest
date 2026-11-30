@@ -164,6 +164,11 @@ const version20 = {
   schemaVersion: 20,
 };
 
+const version21 = {
+  ...version20,
+  schemaVersion: 21,
+};
+
 // Curated, not harvested, so every field at each version is exercised (docs/features/record-migrations.md).
 export const OVERVIEW_CORPUS: ReadonlyMap<number, unknown> = new Map<number, unknown>([
   [1, version1],
@@ -186,4 +191,5 @@ export const OVERVIEW_CORPUS: ReadonlyMap<number, unknown> = new Map<number, unk
   [18, version18],
   [19, version19],
   [20, version20],
+  [21, version21],
 ]);

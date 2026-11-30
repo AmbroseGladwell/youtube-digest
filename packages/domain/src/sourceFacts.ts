@@ -2,7 +2,7 @@ import { formatClock } from "./formatClock.js";
 import { parsePodcastLink } from "./parsePodcastLink.js";
 import type { RecipeNote } from "./RecipeNote.js";
 import { recipeMinutes } from "./recipeFacts.js";
-import { clipKindName, clipPlatformName, isClipSource, isSocialSource, isWrittenPost, type Source } from "./Source.js";
+import { clipKindName, clipPlatformName, isClipSource, isSocialSource, isWrittenNote, isWrittenPost, type Source } from "./Source.js";
 import { SOCIAL_PLATFORM_NAME } from "./SocialPost.js";
 
 const ARTICLE_WORDS_PER_MINUTE = 230;
@@ -111,7 +111,8 @@ const capitalised = (word: string): string => word.charAt(0).toUpperCase() + wor
 export const sourceLength = (source: Source): string => {
   const kind = sourceKindWord(source);
   const length = knownLength(source);
-  return length === null ? capitalised(kind) : `${length} ${kind}`;
+  const measured = length === null ? capitalised(kind) : `${length} ${kind}`;
+  return isSocialSource(source) && source.imageCount !== undefined ? `${source.imageCount} images · ${measured}` : measured;
 };
 
 export interface SourcedNote {
@@ -157,4 +158,21 @@ export const noteLengthBadge = (note: SourcedNote): string | null => {
     return note.recipe.totalMinutes === null ? null : recipeMinutes(note.recipe.totalMinutes);
   }
   return knownLength(note.source);
+};
+
+export interface WrittenFromNote {
+  source: Source;
+  article?: unknown;
+}
+
+// Only when the caption mattered; a video-only reel and a post say nothing (design 434c).
+export const wordsCameFrom = (note: WrittenFromNote): string | null => {
+  const { source } = note;
+  if (!isClipSource(source) || isWrittenPost(source)) {
+    return null;
+  }
+  if (isWrittenNote(note)) {
+    return "From the post’s caption";
+  }
+  return (source.captionWords ?? 0) > 0 ? "From the video and its caption" : null;
 };

@@ -4,7 +4,8 @@ import {
   makeRecipeOverview,
   makeSocialOverview,
 } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
-import { OverviewId, VideoId, type Overview, type SocialSource } from "@overview/domain";
+import { OverviewId, ShareToken, VideoId, shareSnapshot, type Overview, type SocialSource } from "@overview/domain";
+import { Routes } from "../../../src/app/Routes.js";
 
 const SHOTS = process.env.IWFT_SHOTS;
 
@@ -33,6 +34,12 @@ const post = (id: string, source: Partial<SocialSource>, overrides: Partial<Over
 const rows = (): Overview[] => [
   makeSocialOverview({ source: { ...reelSource, title: "Three mistakes that slow down your 5k", imageUrl: cover(270, 480, "#3d4a3a") } }),
   post("1", { title: "How I grow tomatoes on a balcony all summer", imageUrl: cover(400, 400, "#6e5a3a") }),
+  post("4", {
+    title: "5 pension facts nobody tells you in your thirties",
+    imageUrl: cover(400, 400, "#3b4d5c"),
+    imageCount: 6,
+    wordCount: 690,
+  }),
   post("2", { kind: "facebook", title: "Planting dates for this winter at the allotment", media: "text", imageUrl: null, handle: null }),
   post(
     "3",
@@ -61,6 +68,8 @@ test("a reel and a post read as a pair: their chips, a square post, a quote mark
   const square = await row("How I grow tomatoes").getByTestId("OverviewThumbnail.image").boundingBox();
   expect(square!.width / square!.height).toBeCloseTo(1, 1);
   await expect(row("Planting dates").getByTestId("OverviewThumbnail.quoteTile")).toHaveText("“");
+  await expect(row("5 pension facts").getByTestId("OverviewThumbnail.imageCount")).toHaveText("6");
+  await expect(row("5 pension facts").getByTestId("LibraryOverviewCard.metaLength")).toHaveText("· 6 images · 3 min post");
 
   if (SHOTS) {
     await page.screenshot({ path: `${SHOTS}/434a-rows.png`, fullPage: true });
@@ -72,7 +81,7 @@ test("a post's note names its kind in the byline row, and a recipe post in its s
   launcher,
   backendSimulator,
 }) => {
-  const [, photo, , recipe] = rows();
+  const [, photo, , , recipe] = rows();
   backendSimulator.overviews.seed(photo!);
   backendSimulator.overviews.seed(recipe!);
   await launcher.launchExpectingLibrary();
@@ -82,4 +91,82 @@ test("a post's note names its kind in the byline row, and a recipe post in its s
   await page.goBack();
   await page.getByRole("link", { name: "Weeknight ragù with whatever’s in the fridge" }).click();
   await expect(page.getByTestId("ReaderMasthead.sourceLine")).toHaveText("Nonna Cooks · Instagram post");
+});
+
+const captionReel = (written: "both" | "caption"): Overview =>
+  makeSocialOverview({
+    source: { ...reelSource, title: "Banana oat cookies with three ingredients", imageUrl: cover(270, 480, "#7a5a3a"), captionWords: 42 },
+    ...(written === "caption"
+      ? { article: { ...article!, chapters: article!.chapters.slice(0, 1), keyPointChapters: [0, 0, 0], readAnyway: null } }
+      : {
+          keyPoints: [
+            { text: "Start slower than feels right.", range: { startMs: 6_000, endMs: 12_000 } },
+            { text: "Shorten your stride on hills.", range: { startMs: 19_000, endMs: 26_000 } },
+            { text: "The caption's warm-up: five minutes easy, then four strides.", range: null },
+          ],
+        }),
+  });
+
+test("a reel made from its speech and caption says so after the meta line, and keeps its Transcript tab", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.overviews.seed(captionReel("both"));
+  const library = await launcher.launchExpectingLibrary();
+  await library.nthCard(0).openReader();
+
+  const line = page.getByTestId("WordsCameFromLine.root");
+  await expect(line).toHaveText("From the video and its caption");
+  const meta = await page.getByTestId("ReaderMasthead.meta").boundingBox();
+  expect((await line.boundingBox())!.y).toBeGreaterThan(meta!.y);
+  await expect(page.getByRole("tab")).toHaveText(["Overview", "Transcript"]);
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/434c-head.png` });
+  }
+});
+
+test("a reel written from its caption says so, reads like a post with no Transcript tab and no timestamps", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.overviews.seed(captionReel("caption"));
+  const library = await launcher.launchExpectingLibrary();
+  await library.nthCard(0).openReader();
+
+  await expect(page.getByTestId("WordsCameFromLine.root")).toHaveText("From the post’s caption");
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^\d+:\d\d$/ })).toHaveCount(0);
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/434d-caption.png`, fullPage: true });
+  }
+});
+
+test("a reel made from the video alone, and a post, say nothing about where the words came from", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.overviews.seed(makeSocialOverview({ source: { ...reelSource, captionWords: 0 } }));
+  const library = await launcher.launchExpectingLibrary();
+  await library.nthCard(0).openReader();
+  await expect(page.getByTestId("ReaderMasthead.meta")).toBeVisible();
+  await expect(page.getByTestId("WordsCameFromLine.root")).toHaveCount(0);
+});
+
+test("a shared reel says where its words came from after its meta line", async ({ page, launcher }) => {
+  const token = ShareToken.parse("k7Qm2x9RfTcaptio");
+  await launcher.launch({ sync: true, defaultApiUrl: "https://sync.test" });
+  await launcher.inlineSharePayload({
+    state: "shared",
+    token,
+    sharedAt: "2026-11-30T11:00:00.000Z",
+    snapshot: shareSnapshot({ overview: captionReel("both"), narration: null }),
+  });
+  await launcher.openPage(Routes.sharedOverview(token));
+  await launcher.sharedOverviewPage.verifyIsShown();
+
+  await expect(page.getByTestId("SharedOverviewPage.kindChip")).toHaveText("Instagram reel");
+  await expect(page.getByTestId("WordsCameFromLine.root")).toHaveText("From the video and its caption");
 });

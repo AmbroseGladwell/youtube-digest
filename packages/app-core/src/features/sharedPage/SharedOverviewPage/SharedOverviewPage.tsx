@@ -31,6 +31,7 @@ import { useMeasuredHeight } from "../../../util/useMeasuredHeight.js";
 import { CookingMode } from "../../reader/components/CookingMode/CookingMode.js";
 import { ChaptersPanel } from "../../reader/components/ChaptersPanel/ChaptersPanel.js";
 import { HeadImage } from "../../reader/components/HeadImage/HeadImage.js";
+import { WordsCameFromLine } from "../../reader/components/WordsCameFromLine/WordsCameFromLine.js";
 import { EpisodeArt } from "../../reader/components/EpisodeArt/EpisodeArt.js";
 import { timedNoteSource } from "../../reader/util/timedSource.js";
 import { useEpisodeEngine } from "../../reader/episode/useEpisodeEngine.js";
@@ -457,6 +458,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
             <p className={styles.meta} data-testid={sharedOverviewPageTestIds.meta}>
               {sharedMetaParts(note, payload.sharedAt).join(" · ")}
             </p>
+            <WordsCameFromLine note={note} />
             {episode !== null && note.source.kind === "podcast" && <EpisodePlayer engine={episode} source={note.source} />}
           </div>
 

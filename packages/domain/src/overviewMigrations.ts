@@ -182,6 +182,9 @@ const fillFollowUpQuestionsAddedAfterTheFirstNotes: RecordMigration = {
 // Additive: an overview made from a followed feed names it (docs/features/followed-feeds.md).
 const allowFeedOrigins: RecordMigration = { newSchemaVersion: 20 };
 
+// Additive: a short post's cleaned caption count and a carousel's images (docs/features/social-posts.md).
+const allowCaptionWordsAndImageCount: RecordMigration = { newSchemaVersion: 21 };
+
 export const OVERVIEW_MIGRATIONS: readonly RecordMigration[] = [
   fillVideoFieldsAddedAfterTheFirstNotes,
   renameSavedNoteToCaptureReason,
@@ -202,6 +205,7 @@ export const OVERVIEW_MIGRATIONS: readonly RecordMigration[] = [
   allowArticleResources,
   fillFollowUpQuestionsAddedAfterTheFirstNotes,
   allowFeedOrigins,
+  allowCaptionWordsAndImageCount,
 ];
 
 export const CURRENT_OVERVIEW_SCHEMA_VERSION = currentSchemaVersion(OVERVIEW_MIGRATIONS);
