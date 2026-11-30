@@ -123,6 +123,21 @@ recipe pages"). A page with no text kept is answered from its overview alone, as
 - **Over MCP**, `get_chat` names a citation "paragraph n of the page's text", the number
   `get_transcript` takes as `paragraph`.
 - **Logs:** `api.chat.answered` and `api.chat.failed` carry `pageText: true` when it was read.
+- **Measured through the endpoint** on 30 Nov 2026 (`chatHarnessCheck.ts`, with each page's
+  `article.json` stored as its text): three articles and three recipe pages from the library, 21 to
+  155 paragraphs, 12 questions each asked twice, 144 answers on Luna.
+  - **Cited the right paragraph** (or the one beside it) 89 of 90 times, and named the expected
+    detail 90 of 90: 30 answered by the overview too, 48 only by the text, and 11 of 12 needing
+    two far-apart paragraphs. The miss cited the neighbours of one of the two.
+  - **Declines:** 12 of 12 off-subject questions declined. Of 36 fair questions the page doesn't
+    answer, 24 added general knowledge, labelled as such. The other 12 asked for a detail only the
+    page could hold (a salary, a dose, a funding round) and were declined, as the rule asks.
+  - **Amounts:** each scaling request gave the recipe's own servings and pointed to the servings
+    control, with no amount worked out. Code found no number that neither the overview, the text
+    nor the question holds, except general knowledge given as such and "eight" written as 8.
+  - **Cost:** about 7,100 prompt tokens at the median and 11,700 at most, 91% read from the
+    cache: a message cost $0.00016 at the median and $0.0015 at most, about twice an overview-only
+    answer.
 
 ## When it changes
 
