@@ -253,6 +253,12 @@ enough of it (OV-326).
 again (`rememberEpisodeRead`), and the run says where the transcribing is (`OnboardingRun.transcription`,
 as Create's run does) for the screens OV-327 designs.
 
+**Each segment's confidence (OV-434).** The worker also sends Whisper's mean log-probability
+for each segment, `confidence`. The API uses it only to mark the lines heard as music
+(`musicSegments` on the stored transcript, `social-posts.md`, "Lyrics") and never stores it.
+A worker deployed before it sends none, and then nothing is marked, so either can be deployed
+first. It is deployed by hand, `task deploy:stt`.
+
 ## The screens
 
 Designs 305a–305o (OV-305 1–4 in the Claude Design project, agreed with the owner 16 Nov 2026).

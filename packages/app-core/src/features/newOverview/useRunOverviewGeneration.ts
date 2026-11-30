@@ -56,6 +56,7 @@ import { runProfilePassIfDue } from "../settings/api/runProfilePassIfDue.js";
 import { settingsKeys } from "../settings/settingsKeys.js";
 import { keyOrderFor } from "./util/keyOrderFor.js";
 import { generationKeys } from "./generationKeys.js";
+import { musicHeardProps } from "./util/musicHeardProps.js";
 
 export const missingKeyMessage = (provider: keyof typeof PROVIDER_SHORT_LABEL): string =>
   `Add your ${PROVIDER_SHORT_LABEL[provider]} API key first.`;
@@ -159,6 +160,7 @@ const trackedTranscription = async (
       waitedMs: (startedAt ?? doneAt) - askedAt,
       transcribingMs: startedAt === null ? 0 : doneAt - startedAt,
       ...about,
+      ...musicHeardProps(words.transcript),
     });
     return words;
   } catch (error) {

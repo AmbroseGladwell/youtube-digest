@@ -5,6 +5,7 @@ import type { AccountCostsRepository, CostPayer } from "../costs/AccountCostsRep
 import { transcriptFault } from "../transcripts/transcriptFault.js";
 import type { PodcastTranscriptionJob, PodcastTranscriptionsRepository } from "./PodcastTranscriptionsRepository.js";
 import type { TranscribedAudio, Transcriber } from "./Transcriber.js";
+import { musicSegmentsOf } from "./musicSegmentsOf.js";
 
 // Why these limits: docs/features/speech-to-text.md, "The choice".
 export const START_WAIT_MS = 2 * 60 * 1000;
@@ -150,7 +151,14 @@ export class TranscriptionQueue {
     const { jobs, costs, clock, log } = this.#options;
     const now = clock();
     const key = VideoId.parse(job.sourceKey);
-    const transcript: StoredTranscript = { videoId: key, segments: result.segments, generated: true, fetchedAt: now.toISOString() };
+    const music = musicSegmentsOf(result.segments);
+    const transcript: StoredTranscript = {
+      videoId: key,
+      segments: result.segments.map(({ startMs, endMs, text }) => ({ startMs, endMs, text })),
+      generated: true,
+      fetchedAt: now.toISOString(),
+      ...(music.length === 0 ? {} : { musicSegments: music }),
+    };
     const fault = transcriptFault(transcript, key);
     if (fault !== null) {
       return this.#fail(job, "failed", fault);
@@ -172,6 +180,7 @@ export class TranscriptionQueue {
         modelLoadSeconds: result.modelLoadSeconds,
         language: result.language,
         segments: result.segments.length,
+        musicSegments: music.length,
         dollars,
         requestToReadySeconds: seconds(job.requestedAt, now),
       }),

@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { TranscriptSegment } from "@overview/domain";
 
+// Whisper's mean log-probability for the segment; absent from a worker deployed before OV-434.
+export const HeardSegment = TranscriptSegment.extend({ confidence: z.number().optional() });
+export type HeardSegment = z.infer<typeof HeardSegment>;
+
 export const TranscribedAudio = z.object({
-  segments: z.array(TranscriptSegment).min(1),
+  segments: z.array(HeardSegment).min(1),
   audioSeconds: z.number().nonnegative(),
   language: z.string().nullable(),
   gpu: z.string(),

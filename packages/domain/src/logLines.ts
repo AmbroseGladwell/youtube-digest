@@ -520,7 +520,7 @@ export const apiLogLines = coded("api", {
     finished: line(
       "info",
       "episode transcribed",
-      "An episode's words came back; `audioSeconds` measured, `workerSeconds` billed, `gpu`, `cold`, `language`, `dollars` at the host's list price and `requestToReadySeconds` end to end. The words are never logged.",
+      "An episode's words came back; `audioSeconds` measured, `workerSeconds` billed, `gpu`, `cold`, `language`, `dollars` at the host's list price, `requestToReadySeconds` end to end, and `segments` with how many of them `musicSegments` heard as music (OV-434). The words are never logged.",
     ),
     failed: line(
       "warn",

@@ -193,3 +193,26 @@ test("a video with no words and nothing to transcribe it with is written from it
   expect(input).not.toHaveProperty("video");
   expect(backendSimulator.social.transcriptionAsks()).toEqual([]);
 });
+
+test("a reel transcribed and heard only as music is written from its caption", async ({ page, launcher, backendSimulator }) => {
+  backendSimulator.ourKey.isAvailable();
+  const reel = { ...REEL, description: RECIPE };
+  backendSimulator.social.answerWith(
+    read(reel, null, { status: "needed", episodeSeconds: 59, usage: { usedSeconds: 0, limitSeconds: 5 * HOUR, episodes: 0 } }),
+  );
+  backendSimulator.podcasts.transcribesAs(
+    { status: "transcribing", id: ID, episodeSeconds: null },
+    { status: "ready", id: ID, transcript: { ...words(reel), musicSegments: [0] } },
+  );
+  await launcher.launch(SIGNED_IN);
+  await launcher.appShell.openNewOverview();
+
+  await page.getByTestId(generateOverviewFormTestIds.urlInput).fill(REEL_LINK);
+  await expect(page.getByTestId(generateOverviewFormTestIds.generateButton)).toHaveText("Transcribe and create");
+  await page.getByTestId(generateOverviewFormTestIds.generateButton).click();
+
+  await expect.poll(() => backendSimulator.ourKey.generations().length, { timeout: 20_000 }).toBe(1);
+  const input = backendSimulator.ourKey.generations()[0]?.input;
+  expect(input).toHaveProperty("article.sections.0.text", RECIPE);
+  expect(input).not.toHaveProperty("video");
+});

@@ -99,7 +99,9 @@ class Transcriber:
             raise Refused("audio_too_long")
         segments, info = self.pipeline.transcribe(audio, beam_size=1, batch_size=BATCH_SIZE)
         kept = [
-            {"startMs": round(s.start * 1000), "endMs": round(s.end * 1000), "text": s.text.strip()} for s in segments if s.text.strip()
+            {"startMs": round(s.start * 1000), "endMs": round(s.end * 1000), "text": s.text.strip(), "confidence": round(s.avg_logprob, 3)}
+            for s in segments
+            if s.text.strip()
         ]
         if not kept:
             raise Refused("no_speech")
