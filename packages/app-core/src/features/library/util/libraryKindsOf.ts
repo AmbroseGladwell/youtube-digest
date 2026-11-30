@@ -10,8 +10,8 @@ const BY_SOURCE_KIND = {
   facebook: "video",
 } as const;
 
-// A recipe is also its medium, and a photo or text post is read: docs/features/library-filters.md, "Kind".
+// A recipe is also its medium, and a photo or text post is a Post: docs/features/library-filters.md, "Kind".
 export const libraryKindsOf = ({ source, recipe }: Pick<Overview, "source" | "recipe">): LibraryKind[] => {
-  const medium = isWrittenPost(source) ? "article" : BY_SOURCE_KIND[source.kind];
+  const medium = isWrittenPost(source) ? "post" : BY_SOURCE_KIND[source.kind];
   return recipe === null ? [medium] : [medium, "recipe"];
 };

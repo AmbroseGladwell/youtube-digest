@@ -1,18 +1,23 @@
 import type { Overview } from "./Overview.js";
-import { isWrittenNote } from "./Source.js";
+import { isSocialSource, isWrittenNote } from "./Source.js";
 
 // docs/features/chats.md, "Articles and recipe pages".
-export type ChatSourceKind = "video" | "episode" | "article" | "recipe";
+export type ChatSourceKind = "video" | "episode" | "article" | "post" | "recipe";
 
 export const chatSourceKind = (note: Pick<Overview, "source" | "recipe"> & { article?: Overview["article"] }): ChatSourceKind => {
   const { source, recipe } = note;
   if (source.kind === "podcast") {
     return "episode";
   }
-  if (isWrittenNote(note)) {
-    return recipe === null ? "article" : "recipe";
+  if (!isWrittenNote(note)) {
+    return "video";
   }
-  return "video";
+  if (recipe !== null) {
+    return "recipe";
+  }
+  return isSocialSource(source) ? "post" : "article";
 };
 
-export const answeredFromOverviewAlone = (kind: ChatSourceKind): kind is "article" | "recipe" => kind === "article" || kind === "recipe";
+export type OverviewAloneKind = Exclude<ChatSourceKind, "video" | "episode">;
+
+export const answeredFromOverviewAlone = (kind: ChatSourceKind): kind is OverviewAloneKind => kind !== "video" && kind !== "episode";

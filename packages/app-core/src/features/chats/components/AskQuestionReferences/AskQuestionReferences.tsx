@@ -22,6 +22,7 @@ const KIND_NAMES: Record<ChatSourceKind, string> = {
   video: "Video",
   episode: "Podcast episode",
   article: "Article",
+  post: "Post",
   recipe: "Recipe",
 };
 

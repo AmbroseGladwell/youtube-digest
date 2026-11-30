@@ -503,8 +503,9 @@ OV-320. The server keeps no text from a web page (OV-295), so `{ paragraph }` ci
 wait, but the overview is kept, and for many questions it is enough: an article's key points,
 its chapters and Read it anyway?, a recipe page's ingredients and method.
 
-- **What a chat is about.** `chatSourceKind` says `video`, `episode`, `article` or `recipe`
-  (a web overview with a recipe). `answeredFromOverviewAlone` is true for the last two.
+- **What a chat is about.** `chatSourceKind` says `video`, `episode`, `article`, `post` (an
+  Instagram or Facebook note written from words on the page, OV-434) or `recipe` (a written
+  note with a recipe). `answeredFromOverviewAlone` is true for the last three.
 - **The prompt** for them (`overviewOnlyPrompt` in `chatPrompt.ts`) has the overview and no
   transcript. It asks the answer to cite the items it rests on, never to set `inSource`, to
   name the section rather than speak of the overview, and to say plainly when "the overview of

@@ -1,7 +1,9 @@
-import { answeredFromOverviewAlone, formatClock, type ChatSourceKind } from "@overview/domain";
+import { answeredFromOverviewAlone, formatClock, type ChatSourceKind, type OverviewAloneKind } from "@overview/domain";
 import { ANSWER_SHAPE_RULES } from "./ChatReply.js";
 import type { OtherChatsInPrompt } from "./otherChatsInPrompt.js";
 import type { Passage } from "./transcriptPassages.js";
+
+const CITED_AS = "the sources";
 
 const passageBlock = (passage: Passage): string => `[${passage.id} ${formatClock(passage.startMs / 1000)}] ${passage.text}`;
 
@@ -54,7 +56,7 @@ Answer from the material below: the overview and the transcript. Answer from gen
 - How to apply suggests what the reader might do, and may go beyond the ${kind}. When you answer from it, give the suggestion and add a short clause such as "That goes beyond the ${kind}, which doesn't cover how to try it." when the ${kind} doesn't.
 - Never speak of the overview as a third party ("the overview suggests", "its judgement") and never in the first person. Give the answer itself, and mark a line only against the ${kind} ("the ${kind} doesn't say"). When the question is about a section, name it as the subject: "Watch it anyway says…", "Start with Step 1…", "It's marked dubious because…".
 - inSource is about the transcript alone: set it to false when the transcript doesn't back the answer, even when the overview does.
-${beyondSourceRules({ noun: kind, material: "the transcript nor the overview", decline: `the ${kind} doesn't cover it`, cited: "the sources" })}
+${beyondSourceRules({ noun: kind, material: "the transcript nor the overview", decline: `the ${kind} doesn't cover it`, cited: CITED_AS })}
 - Cite only ids that appear in the material. The premise, big picture and core claim have no ids: for those, cite the transcript.
 ${recipe ? `${AMOUNTS_RULE}\n` : ""}
 ${ANSWER_SHAPE_RULES}
@@ -105,29 +107,35 @@ You are the chat inside The Overview, the app where the reader saved this ${NOUN
 - What The Overview knows about the reader comes from the About you sentence they write in onboarding or in Settings › Personalisation, and from what it notices in the overviews they save. They change it, and which sections an overview has, in Settings › Personalisation.`;
 };
 
-const NOUN: Record<ChatSourceKind, string> = { video: "video", episode: "episode", article: "article", recipe: "recipe page" };
+const NOUN: Record<ChatSourceKind, string> = {
+  video: "video",
+  episode: "episode",
+  article: "article",
+  post: "post",
+  recipe: "recipe page",
+};
 
-const overviewOnlyPrompt = (kind: "article" | "recipe", overview: string): string => {
+const overviewOnlyPrompt = (kind: OverviewAloneKind, overview: string): string => {
   const noun = NOUN[kind];
-  const decline = kind === "recipe" ? "the recipe doesn't cover it" : "the overview of this article doesn't cover it";
-  const examples = kind === "recipe" ? "ing3 or method2" : "kp2, ch1 or apply1";
-  const judgement =
-    kind === "article"
-      ? `- The verdict, why it is dubious, what it sells and Read it anyway are the overview's own judgement of the article, not something the article says. Answer a question about them from the item.
-- How to apply suggests what the reader might do, and may go beyond the article. When you answer from it, give the suggestion and add a short clause such as "That goes beyond the article, which doesn't cover how to try it." when the article doesn't.
+  const recipe = kind === "recipe";
+  const decline = recipe ? "the recipe doesn't cover it" : `the overview of this ${noun} doesn't cover it`;
+  const examples = recipe ? "ing3 or method2" : "kp2, ch1 or apply1";
+  const judgement = !recipe
+    ? `- The verdict, why it is dubious, what it sells and Read it anyway are the overview's own judgement of the ${noun}, not something the ${noun} says. Answer a question about them from the item.
+- How to apply suggests what the reader might do, and may go beyond the ${noun}. When you answer from it, give the suggestion and add a short clause such as "That goes beyond the ${noun}, which doesn't cover how to try it." when the ${noun} doesn't.
 `
-      : `${AMOUNTS_RULE}\n`;
+    : `${AMOUNTS_RULE}\n`;
   return `You answer a reader's questions about one ${noun} they saved in The Overview, from the overview The Overview wrote of it. The page's own text isn't kept, so the overview is all there is to answer from.
 
 Answer from the overview below. Answer from general knowledge only as the rules below allow.
 - List as sources the ids (such as ${examples}) of the items the answer rests on. There is no transcript: always set inSource to false.
-${judgement}- Never speak of the overview as a third party ("the overview suggests", "its judgement") and never in the first person. Give the answer itself. When the question is about a section, name it as the subject: ${kind === "recipe" ? '"Step 2 of the method…", "The ingredients list…"' : '"Read it anyway says…", "The chapter on costs…", "It\'s marked dubious because…"'}.
-${beyondSourceRules({ noun, material: "the overview", decline, cited: "the sources" })} A question about what the full ${kind === "recipe" ? "page" : "article"} says gets that plain decline too: only the page could answer it.
+${judgement}- Never speak of the overview as a third party ("the overview suggests", "its judgement") and never in the first person. Give the answer itself. When the question is about a section, name it as the subject: ${recipe ? '"Step 2 of the method…", "The ingredients list…"' : '"Read it anyway says…", "The chapter on costs…", "It\'s marked dubious because…"'}.
+${beyondSourceRules({ noun, material: "the overview", decline, cited: CITED_AS })} A question about what the full ${recipe ? "page" : noun} says gets that plain decline too: only the page could answer it.
 - Cite only ids that appear in the overview. The premise, big picture, core claim and summary have no ids.
 
 ${ANSWER_SHAPE_RULES}
 
-${productBlock(kind, "this overview", kind === "article")}
+${productBlock(kind, "this overview", !recipe)}
 
 # The overview
 

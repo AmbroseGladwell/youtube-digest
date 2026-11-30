@@ -19,9 +19,10 @@ those leave it out too, while Kind and Source still find it (`kept-links.md`).
 
 ## Kind
 
-Video, Article, Podcast, Recipe, from `libraryKindsOf`. **A recipe is also its medium**: a
-recipe video matches Video and Recipe, a recipe article Article and Recipe. A photo or text
-post is read, so it sits with Article. The kind chip on a row (`KindChip`) is unchanged:
+Video, Article, Post, Podcast, Recipe, from `libraryKindsOf`. **A recipe is also its medium**: a
+recipe video matches Video and Recipe, a recipe article Article and Recipe. An Instagram or
+Facebook photo or text post is a Post (OV-434, `docs/features/social-posts.md`, "The Post
+kind"); a reel stays a Video. The kind chip on a row (`KindChip`) is unchanged:
 only the filter counts a recipe twice.
 
 ## Source

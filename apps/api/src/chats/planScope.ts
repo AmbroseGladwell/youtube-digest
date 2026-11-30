@@ -7,7 +7,7 @@ export const ChatPlan = z.object({
   filters: z.object({
     read: z.enum(["unread", "read", "any"]),
     favourite: z.enum(["only", "any"]),
-    kinds: z.array(z.enum(["video", "article", "recipe", "episode"])),
+    kinds: z.array(z.enum(["video", "article", "post", "recipe", "episode"])),
     topics: z.array(z.string()),
     savedFrom: z.string(),
     savedTo: z.string(),

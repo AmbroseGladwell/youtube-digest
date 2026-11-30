@@ -110,7 +110,7 @@ const FollowUpAssistantChosenFrom = z.enum(["firstTap", "change"]);
 const ChatAskedFrom = z.enum(["question", "typed"]);
 const ChatOpenedFrom = z.enum(["question", "typed", "menu", "conversationsLink", "receipt", "askDrawer"]);
 // A video, an episode, an article or a recipe page: what a chat is about (OV-320).
-const ChatAbout = z.enum(["video", "episode", "article", "recipe"]);
+const ChatAbout = z.enum(["video", "episode", "article", "post", "recipe"]);
 const ChatCitationTarget = z.enum(["source", "overview", "conversation", "deletedConversation", "otherOverview"]);
 const AskScope = z.enum(["library", "project"]);
 const ReadAloudScope = z.enum(["overview", "library", "project"]);
@@ -1410,7 +1410,7 @@ export const analyticsEvents = {
       topicCleared: event("The reader stops filtering the library by topic", { from: FilterControl }),
       noTopicChosen: event("The reader filters the library to the overviews in no topic", { from: FilterControl }),
       kindSwitched: event("The reader adds a kind to the library's filter, or takes one off", {
-        kind: z.enum(["video", "article", "podcast", "recipe"]),
+        kind: z.enum(["video", "article", "post", "podcast", "recipe"]),
         on: z.boolean(),
         from: FilterControl,
       }),
