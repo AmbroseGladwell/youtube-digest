@@ -608,3 +608,12 @@ test("with the steps switched off, a process video is written as a default note"
     composePrompt({ ...baseInput, sectionsEnabled: { ...DEFAULT_SECTIONS_ENABLED, steps: false } }).systemPrompt,
   );
 });
+
+test("a YouTube video's description is never counted or written in as a caption", () => {
+  const { systemPrompt } = composePrompt({
+    ...baseInput,
+    video: { ...baseInput.video, description: "Twenty words of description here ".repeat(10) },
+  });
+  assert.ok(systemPrompt.includes("from its transcript alone"));
+  assert.ok(!systemPrompt.includes("## The caption"));
+});

@@ -143,3 +143,30 @@ test("a Facebook video comes with its captions, and a post with too little writt
   expect(backendSimulator.ourKey.generations()[0]?.input).toHaveProperty("social.kind", "facebook");
   expect(backendSimulator.social.transcriptionAsks()).toEqual([]);
 });
+
+test("a video that says little is made once its caption makes up the words, and a caption of tags never does", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.ourKey.isAvailable();
+  const few: StoredTranscript = { ...words(FACEBOOK), segments: [{ startMs: 0, endMs: 4000, text: "Here's how I keep mine going." }] };
+  backendSimulator.social.answerWith(read({ ...FACEBOOK, description: "#basil #herbs #windowsill @windowsillgarden 🌿🌿" }, few));
+  await launcher.launch(SIGNED_IN);
+  await launcher.appShell.openNewOverview();
+
+  await page.getByTestId(generateOverviewFormTestIds.urlInput).fill(FACEBOOK_LINK);
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("There’s no speech in this to make an overview from");
+  await expect(page.getByTestId(generateOverviewFormTestIds.generateButton)).toHaveCount(0);
+
+  const steps =
+    "All five: water from below in a saucer, pinch out the top pair of leaves each week, keep it in the sunniest window, feed it every other week. #basil";
+  backendSimulator.social.answerWith(
+    read({ ...FACEBOOK, id: "1535600000000002", url: `${FACEBOOK_LINK.slice(0, -1)}2`, description: steps }, few),
+  );
+  await page.getByTestId(generateOverviewFormTestIds.urlInput).fill(`${FACEBOOK_LINK.slice(0, -1)}2`);
+  await expect(page.getByTestId(socialLinkStatusTestIds.kicker)).toHaveText("Windowsill Garden · Facebook");
+  await page.getByTestId(generateOverviewFormTestIds.generateButton).click();
+  await expect.poll(() => backendSimulator.ourKey.generations().length).toBe(1);
+  expect(backendSimulator.ourKey.generations()[0]?.input).toHaveProperty("video.description", steps);
+});

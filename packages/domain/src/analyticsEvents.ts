@@ -4,6 +4,7 @@ import { OverviewId, ProjectId, TopicId } from "./Brands.js";
 import { MilestoneId, MilestoneLineControl } from "./Milestone.js";
 import { ModelId } from "./ModelId.js";
 import { NoteKind } from "./NoteKind.js";
+import { WordSource } from "./WordSource.js";
 import { Plan } from "./Plan.js";
 import { PlanPromptOutcome, PlanPromptVariant } from "./PlanPromptVariant.js";
 import { Provider } from "./Provider.js";
@@ -1072,7 +1073,7 @@ export const analyticsEvents = {
     newOverview: {
       started: event("The reader asks for an overview of a video, and where they asked from", { from: CaptureEntry }),
       finished: event(
-        "An overview the reader asked for is made and saved, on which key, provider and model, with the novelty it came out at, whether it named what stands out, how many of its tags were already in the library, whether How to apply was written and how many actions it holds, whether anything about the reader was sent, and for a recipe video how many ingredients it gave and how many of them the video said, and the source's measured length with how many key points and chapters the note holds against the most key points its length allowed, for an article how many links it offered and how many the note names as resources, how many questions to ask next it kept, how many of the reader's projects it was filed into, and the kind of note it got; its duration measured by the app, and how much of it was writing, from the source's words in hand to the overview saved",
+        "An overview the reader asked for is made and saved, on which key, provider and model, with the novelty it came out at, whether it named what stands out, how many of its tags were already in the library, whether How to apply was written and how many actions it holds, whether anything about the reader was sent, and for a recipe video how many ingredients it gave and how many of them the video said, and the source's measured length with how many key points and chapters the note holds against the most key points its length allowed, for an article how many links it offered and how many the note names as resources, how many questions to ask next it kept, how many of the reader's projects it was filed into, and the kind of note it got, for a short platform post where its words came from and how many its caption gave once cleaned; its duration measured by the app, and how much of it was writing, from the source's words in hand to the overview saved",
         {
           overviewId: OverviewId,
           from: CaptureEntry,
@@ -1107,6 +1108,9 @@ export const analyticsEvents = {
           projectsFiled: z.number().int().nonnegative().optional(),
           // The kind of note it got, after any fallback to the default note (OV-275).
           noteKind: NoteKind.optional(),
+          // Counts only, never the caption; absent for anything but a TikTok, Instagram or Facebook post (OV-434).
+          wordSource: WordSource.optional(),
+          captionWords: z.number().int().nonnegative().optional(),
           // After any fallback; provider and model absent when our server didn't say them (OV-255).
           key: GenerationKey.optional(),
           provider: Provider.optional(),

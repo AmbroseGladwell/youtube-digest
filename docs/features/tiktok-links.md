@@ -211,8 +211,9 @@ read came with, so making only writes: "Found the video · TikTok · 0:58", "Cap
 words", then writing.
 
 **Stops, found before Create and never counted:** no captions ("This TikTok has no captions", with
-the two steps it got through) and fewer than 30 caption words ("There's no speech in this to make an
-overview from"), both counted in code. Music or sound is the kind check's answer, after Create:
+the two steps it got through) and fewer than 30 words between the captions and the TikTok's own
+caption, once its tags are cleaned out ("There's no speech in this to make an overview from"; OV-434,
+`social-posts.md`, "Counting the caption"), both counted in code. Music or sound is the kind check's answer, after Create:
 "This one is music or sound rather than talk". That run stop (`RunError` `noSpeech`) serves every
 kind, so a YouTube Short with no speech says so too.
 

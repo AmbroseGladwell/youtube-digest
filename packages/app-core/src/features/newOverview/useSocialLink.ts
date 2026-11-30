@@ -11,10 +11,9 @@ import {
   type SocialReadFailure,
   type TranscriptionOffer,
 } from "@overview/domain";
-import { NO_SPEECH_WORDS } from "@overview/generation";
+import { saysTooLittle } from "@overview/generation";
 import { createFetchSocialApi } from "@overview/sync";
 import { useStores } from "../../stores/StoresContext.js";
-import { countWords } from "../../util/countWords.js";
 import { libraryAccountIdOf } from "../sync/types/SyncConnection.js";
 import { useKnownApiUrl } from "../sync/useKnownApiUrl.js";
 import { useSyncConnection } from "../sync/useSyncConnection.js";
@@ -45,8 +44,7 @@ const stopOf = (post: SocialPost, words: SocialWords | null, transcription: Tran
   if (words === null) {
     return isTranscribable(transcription) ? null : "no-words";
   }
-  const said = words.transcript.segments.reduce((total, segment) => total + countWords(segment.text), 0);
-  return said < NO_SPEECH_WORDS ? "no-speech" : null;
+  return saysTooLittle(words.transcript.segments, post.description) ? "no-speech" : null;
 };
 
 // Read through our server as soon as it settles: docs/features/social-posts.md, "Pasting a link".
