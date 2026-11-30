@@ -3,7 +3,7 @@ import { LegalPage, type LegalSection } from "../LegalPage/LegalPage.js";
 import { LegalTable } from "../LegalTable/LegalTable.js";
 import { legalIdentity } from "../legalIdentity.js";
 
-export const PRIVACY_POLICY_UPDATED_ON = "2026-11-28";
+export const PRIVACY_POLICY_UPDATED_ON = "2026-11-29";
 
 const UNITED_STATES = "United States";
 
@@ -119,10 +119,12 @@ const sections: readonly LegalSection[] = [
         <p>
           <strong>Following a feed.</strong> When you follow a podcast, a blog or a YouTube channel, or look at one before following it, our
           server reads its feed for you, never your device. It keeps one copy of each feed, shared by everyone who follows it: the feed's
-          title, site and image, and its latest entries' titles, links, dates, lengths and short descriptions. That copy is linked to no
-          account, is read again at most every 30 minutes and only when someone who follows it opens the app, and is deleted once nobody has
-          checked it for 90 days. Who follows a feed is in your own library, as above. The publisher sees our server's address, never yours,
-          and we don't record a feed's address in our logs.
+          title, site and image, and its latest entries' titles, links, dates, lengths and short descriptions. When a newsletter's feed
+          gives only a link to each issue, the server reads that issue's page the same way. A newsletter made of short summaries of other
+          articles is kept as its separate stories, each with the link to its original. That copy is linked to no account, is read again at
+          most every 30 minutes and only when someone who follows it opens the app, and is deleted once nobody has checked it for 90 days.
+          Who follows a feed is in your own library, as above. The publisher sees our server's address, never yours, and we don't record a
+          feed's address in our logs.
         </p>
         <p>
           <strong>Searching by meaning.</strong> With an account, we send each overview's big picture, claim and key points to OpenAI in the

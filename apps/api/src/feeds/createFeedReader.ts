@@ -6,7 +6,8 @@ import type { ShowFeed } from "../podcasts/createPodcastReader.js";
 import { feedKindOf, youTubeChannelIdOfFeed } from "./feedKindOf.js";
 import { feedLinksInPage } from "./feedLinksInPage.js";
 import type { FeedsRepository, StoredFeed } from "./FeedsRepository.js";
-import { newestFirst, readFeedItems } from "./readFeedItems.js";
+import { digestStories } from "./digestStories.js";
+import { newestFirst, readFeedItems, shortDescription } from "./readFeedItems.js";
 
 type FetchPublicWeb = ReturnType<typeof createPublicWebFetch>;
 type FetchFailure = Extract<PublicWebAnswer, { status: "failed" }>;
@@ -25,6 +26,7 @@ export const FEED_LIMITS = {
   mostEntries: 50,
   mostFeedBytes: 20 * 1024 * 1024,
   mostPageBytes: 2 * 1024 * 1024,
+  mostIssuePagesPerRead: 3,
   firstBackoffMs: 30 * MINUTE_MS,
   mostBackoffMs: DAY_MS,
   goneAfterMs: 7 * DAY_MS,
@@ -34,6 +36,12 @@ export const FEED_LIMITS = {
 export type FeedLimits = typeof FEED_LIMITS;
 
 const FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.1";
+const wordCount = (html: string): number =>
+  html
+    .replace(/<[^>]*>/g, " ")
+    .split(/\s+/)
+    .filter((word) => word !== "").length;
+
 const PAGE_ACCEPT = "text/html, application/xhtml+xml;q=0.9, */*;q=0.1";
 const POLL_MS = 50;
 
@@ -188,6 +196,49 @@ export const createFeedReader = ({
     return { read: snapshotOf(updated, gone ? "gone" : "failing"), outcome: gone ? "gone" : "failing", newEntries: 0 };
   };
 
+  const issuePage = async (pageUrl: string): Promise<string | null> => {
+    const answer = await fetchPublicWeb(pageUrl, { accept: PAGE_ACCEPT });
+    return answer.status === "failed" ? null : readBodyText(answer.response, limits.mostPageBytes);
+  };
+
+  // A digest issue becomes its stories; its page is read only when the feed gave no text at all (docs/features/followed-feeds.md, "Digests").
+  const withStories = async (entries: FeedEntry[], htmlOf: Map<string, string>): Promise<FeedEntry[]> => {
+    let pagesLeft = limits.mostIssuePagesPerRead;
+    const out: FeedEntry[] = [];
+    for (const entry of newestFirst(entries)) {
+      if (entry.kind !== "article" || entry.pageUrl === null) {
+        out.push(entry);
+        continue;
+      }
+      let html = htmlOf.get(entry.id) ?? "";
+      if (wordCount(html) === 0 && pagesLeft > 0) {
+        pagesLeft -= 1;
+        html = (await issuePage(entry.pageUrl).catch(() => null)) ?? html;
+      }
+      const digest = digestStories(html, entry.pageUrl);
+      if (digest === null) {
+        out.push(entry);
+        continue;
+      }
+      out.push(
+        ...digest.stories.map((story, index): FeedEntry => ({
+          id: `${entry.id}#${index + 1}`,
+          kind: "article",
+          title: story.title,
+          pageUrl: story.url,
+          publishedAt: entry.publishedAt,
+          durationSeconds: null,
+          audioUrl: null,
+          youTubeVideoId: null,
+          imageUrl: null,
+          description: shortDescription(story.blurb),
+          fromIssue: entry.id,
+        })),
+      );
+    }
+    return out;
+  };
+
   const fetchAndStore = async (feedUrl: string, stored: StoredFeed | null): Promise<Read> => {
     const headers: Record<string, string> = {};
     if (stored?.etag) {
@@ -214,7 +265,9 @@ export const createFeedReader = ({
     if (response.body === null) {
       return stored === null ? failed("notAFeed") : recordFailure(stored, null);
     }
-    const known = new Set((stored?.entries ?? []).map((entry) => entry.id));
+    const known = new Set(
+      (stored?.entries ?? []).flatMap((entry) => [entry.id, ...(entry.fromIssue === undefined ? [] : [entry.fromIssue])]),
+    );
     const result = await readFeedItems(decodedChunks(response.body as ReadableStream<Uint8Array>, limits.mostFeedBytes), {
       feedUrl: answer.url,
       mostEntries: limits.mostEntries,
@@ -228,10 +281,11 @@ export const createFeedReader = ({
       return stored === null ? failed("notAFeed") : recordFailure(stored, null);
     }
     const { feed } = result;
-    const entries = newestFirst([
-      ...feed.entries,
-      ...(stored?.entries ?? []).filter((entry) => !feed.entries.some(({ id }) => id === entry.id)),
-    ]).slice(0, limits.mostEntries);
+    const fresh = await withStories(feed.entries, feed.htmlOf);
+    const entries = newestFirst([...fresh, ...(stored?.entries ?? []).filter((entry) => !fresh.some(({ id }) => id === entry.id))]).slice(
+      0,
+      limits.mostEntries,
+    );
     const updated: StoredFeed = {
       feedUrl,
       kind: feedKindOf(feedUrl, entries),
@@ -244,7 +298,7 @@ export const createFeedReader = ({
       ...fine,
     };
     await feeds.save(updated);
-    return { read: snapshotOf(updated, "read"), outcome: "fetched", newEntries: feed.entries.length };
+    return { read: snapshotOf(updated, "read"), outcome: "fetched", newEntries: fresh.length };
   };
 
   const readOnce = async (feedUrl: string): Promise<Read> => {

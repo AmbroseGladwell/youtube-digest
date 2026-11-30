@@ -20,6 +20,8 @@ export const FeedEntry = z.object({
   youTubeVideoId: z.string().nullable(),
   imageUrl: z.url().nullable(),
   description: z.string(),
+  // A story split out of a digest issue: the issue's own id (OV-433).
+  fromIssue: z.string().optional(),
 });
 export type FeedEntry = z.infer<typeof FeedEntry>;
 
