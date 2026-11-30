@@ -1,7 +1,7 @@
 import type { SyncedRecordKind } from "./SchemaVersions.js";
 import type { OutboxEntry, OutboxFailure, OutboxKind } from "./OutboxEntry.js";
 import type { RecordChange } from "./RecordChange.js";
-import type { StoredTranscript } from "./StoredTranscript.js";
+import type { KeptSourceText } from "./KeptSourceText.js";
 
 export type WriteAcknowledgement = { rev: number } | { tombstoned: true } | { sent: true };
 
@@ -31,7 +31,7 @@ export interface SyncStorage {
   applyChanges(changes: RecordChange[], next: number): Promise<void>;
   onJournaled(listener: () => void): () => void;
   // Read when pushed; null once no note here uses the video, so a deleted note's isn't sent.
-  transcriptToPush(videoId: string): Promise<StoredTranscript | null>;
+  transcriptToPush(videoId: string): Promise<KeptSourceText | null>;
   // A transcript fetched from the server, kept without journaling, as a pulled record is.
-  keepTranscript(transcript: StoredTranscript): Promise<void>;
+  keepTranscript(transcript: KeptSourceText): Promise<void>;
 }

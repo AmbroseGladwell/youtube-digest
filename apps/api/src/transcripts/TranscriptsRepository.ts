@@ -1,4 +1,4 @@
-import type { StoredTranscript, VideoId } from "@overview/domain";
+import { isArticleText, type KeptSourceText, type VideoId } from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import type { SqlClient } from "../db/SqlClient.js";
 import { TranscriptPassagesRepository } from "./TranscriptPassagesRepository.js";
@@ -28,7 +28,7 @@ export class TranscriptsRepository {
   }
 
   // Takes the account row lock every note write takes, so an upload can't interleave with its note's delete.
-  async putIfNoted(accountId: AccountId, transcript: StoredTranscript): Promise<Kept> {
+  async putIfNoted(accountId: AccountId, transcript: KeptSourceText): Promise<Kept> {
     const now = this.#clock().toISOString();
     return this.#sql.transaction(async (tx) => {
       await tx.query("select id from accounts where id = $1 for update", [accountId]);
@@ -42,7 +42,9 @@ export class TranscriptsRepository {
          on conflict (account_id, video_id) do update set body = excluded.body, stored_at = excluded.stored_at`,
         [accountId, transcript.videoId, JSON.stringify(transcript), now],
       );
-      await TranscriptPassagesRepository.index(tx, accountId, transcript.videoId, transcript);
+      if (!isArticleText(transcript)) {
+        await TranscriptPassagesRepository.index(tx, accountId, transcript.videoId, transcript);
+      }
       return "kept";
     });
   }

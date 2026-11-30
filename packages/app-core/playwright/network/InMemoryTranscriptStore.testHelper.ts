@@ -1,21 +1,43 @@
-import type { StoredTranscript, TranscriptStore, VideoId } from "@overview/domain";
+import {
+  isArticleText,
+  type ArticleTextStore,
+  type KeptSourceText,
+  type StoredArticleText,
+  type StoredTranscript,
+  type TranscriptStore,
+  type VideoId,
+} from "@overview/domain";
 
-export class InMemoryTranscriptStore implements TranscriptStore {
-  #transcripts = new Map<VideoId, StoredTranscript>();
+export class InMemoryTranscriptStore implements TranscriptStore, ArticleTextStore {
+  #rows = new Map<VideoId, KeptSourceText>();
 
   async getTranscript(videoId: VideoId) {
-    return this.#transcripts.get(videoId) ?? null;
+    const row = this.#rows.get(videoId);
+    return row === undefined || isArticleText(row) ? null : row;
   }
 
   async saveTranscript(transcript: StoredTranscript) {
-    this.#transcripts.set(transcript.videoId, transcript);
+    this.#rows.set(transcript.videoId, transcript);
+  }
+
+  async getArticleText(key: VideoId) {
+    const row = this.#rows.get(key);
+    return row !== undefined && isArticleText(row) ? row : null;
+  }
+
+  async saveArticleText(text: StoredArticleText) {
+    this.#rows.set(text.videoId, text);
   }
 
   async deleteTranscript(videoId: VideoId) {
-    this.#transcripts.delete(videoId);
+    this.#rows.delete(videoId);
   }
 
-  seedTranscript(transcript: StoredTranscript): void {
-    this.#transcripts.set(transcript.videoId, transcript);
+  seedTranscript(transcript: KeptSourceText): void {
+    this.#rows.set(transcript.videoId, transcript);
+  }
+
+  rowFor(key: VideoId): KeptSourceText | null {
+    return this.#rows.get(key) ?? null;
   }
 }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CLIENT_VERSION_HEADER, VideoId, type StoredTranscript, youTubeSource } from "@overview/domain";
-import { makeStoredTranscript } from "@overview/store-conformance";
+import { ARTICLE_TEXT_KEY, ARTICLE_TEXT_SOURCE, makeStoredArticleText, makeStoredTranscript } from "@overview/store-conformance";
 import { makeSession } from "../auth/SessionFactory.testHelper.js";
 import { createTestApp, type TestApp } from "../testing/createTestApp.testHelper.js";
 import { letInOverview, makeAccount, type TestAccount } from "../testing/TestAccount.testHelper.js";
@@ -384,5 +384,84 @@ test("a TikTok with no kept copy is not read again, since a read costs a credit"
   const response = await account.inject({ method: "GET", url: `/api/transcripts/${encodeURIComponent(`tiktok:${id}`)}` });
 
   assert.equal(response.statusCode, 404);
+  await testApp.close();
+});
+
+const PAGE = ARTICLE_TEXT_SOURCE;
+
+const articleUrl = `/api/transcripts/${encodeURIComponent(ARTICLE_TEXT_KEY)}`;
+
+test("an article's text one device keeps with its note is read back exactly by another device", async () => {
+  const testApp = await createTestApp();
+  const account = await makeAccount(testApp);
+  const text = makeStoredArticleText();
+  await account.inject({ method: "POST", url: "/api/overviews", body: storedOverview({ source: PAGE }) });
+
+  const stored = await account.inject({ method: "PUT", url: articleUrl, body: text });
+  const read = await account.inject({ method: "GET", url: articleUrl });
+
+  assert.equal(stored.statusCode, 204);
+  assert.deepEqual(read.json(), text);
+  await testApp.close();
+});
+
+test("an article's text is never fetched afresh, so with no kept copy there is none, and no podcast is looked for", async () => {
+  const testApp = await createTestApp();
+  const account = await makeAccount(testApp);
+  await account.inject({ method: "POST", url: "/api/overviews", body: storedOverview({ source: PAGE }) });
+
+  const read = await account.inject({ method: "GET", url: articleUrl });
+
+  assert.equal(read.statusCode, 404);
+  await testApp.close();
+});
+
+test("an article's text is kept only beside a live note of the account's on that page", async () => {
+  const testApp = await createTestApp();
+  const account = await makeAccount(testApp);
+
+  await account.inject({ method: "PUT", url: articleUrl, body: makeStoredArticleText() });
+
+  assert.equal(await keptTranscriptOf(account, encodeURIComponent(ARTICLE_TEXT_KEY)), 404);
+  await testApp.close();
+});
+
+test("article text filed under another key than its own is refused", async () => {
+  const testApp = await createTestApp();
+  const account = await makeAccount(testApp);
+  const youTubeKeyed = makeStoredArticleText({ videoId: VideoId.parse("tL9Lw250spc") });
+
+  const response = await account.inject({ method: "PUT", url: "/api/transcripts/tL9Lw250spc", body: youTubeKeyed });
+
+  assert.equal(response.statusCode, 204);
+  assert.equal(await keptTranscriptOf(account, "tL9Lw250spc"), 404);
+  await testApp.close();
+});
+
+test("article text numbered out of order is refused as not a transcript", async () => {
+  const testApp = await createTestApp();
+  const account = await makeAccount(testApp);
+  const text = makeStoredArticleText();
+  text.sections[1]!.paragraphs[0]!.number = 7;
+
+  const response = await account.inject({ method: "PUT", url: articleUrl, body: text });
+
+  assert.equal(response.json().error.code, "invalid_request");
+  await testApp.close();
+});
+
+test("deleting an article's note forgets its text, and another reader's copy of the same page stays", async () => {
+  const testApp = await createTestApp();
+  const [deleter, keeper] = [await makeAccount(testApp), await makeAccount(testApp)];
+  const mine = storedOverview({ source: PAGE });
+  await deleter.inject({ method: "POST", url: "/api/overviews", body: mine });
+  await keeper.inject({ method: "POST", url: "/api/overviews", body: storedOverview({ source: PAGE }) });
+  await deleter.inject({ method: "PUT", url: articleUrl, body: makeStoredArticleText() });
+  await keeper.inject({ method: "PUT", url: articleUrl, body: makeStoredArticleText() });
+
+  await deleter.inject({ method: "DELETE", url: `/api/overviews/${mine.id}`, ifMatch: 1 });
+
+  assert.equal(await keptTranscriptOf(deleter, encodeURIComponent(ARTICLE_TEXT_KEY)), 404);
+  assert.equal(await keptTranscriptOf(keeper, encodeURIComponent(ARTICLE_TEXT_KEY)), 200);
   await testApp.close();
 });

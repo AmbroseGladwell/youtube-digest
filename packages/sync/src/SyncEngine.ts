@@ -5,7 +5,7 @@ import {
   type OutboxKind,
   type OverviewFold,
   type RecordChange,
-  type StoredTranscript,
+  type KeptSourceText,
   type SyncStorage,
 } from "@overview/domain";
 import { pushPendingWrite } from "./pushPendingWrite.js";
@@ -90,7 +90,7 @@ export class SyncEngine {
   }
 
   // Asked for when the reader opens it, not pulled with the feed (docs/features/transcript-storage.md).
-  async fetchTranscript(videoId: string): Promise<StoredTranscript | null> {
+  async fetchTranscript(videoId: string): Promise<KeptSourceText | null> {
     const transcript = await this.#api.getTranscript(videoId);
     if (transcript !== null) {
       await this.#storage.keepTranscript(transcript);

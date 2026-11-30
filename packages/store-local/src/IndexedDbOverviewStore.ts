@@ -130,8 +130,7 @@ export class IndexedDbOverviewStore implements OverviewStore {
       change: { op: "replace", record },
     });
     const key = sourceKey(overview.source);
-    // A page has no transcript: docs/features/transcript-storage.md, "Following the reader across devices".
-    if (journaled && key !== null && overview.source.kind !== "web") {
+    if (journaled && key !== null) {
       await appendPendingWrite(transaction, {
         kind: "transcript",
         id: key,

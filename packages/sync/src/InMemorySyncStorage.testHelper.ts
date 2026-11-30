@@ -13,7 +13,7 @@ import {
   type OutboxKind,
   type PendingWrite,
   type RecordChange,
-  type StoredTranscript,
+  type KeptSourceText,
   type SyncStorage,
   type SyncedRecordKind,
   type WriteAcknowledgement,
@@ -27,7 +27,7 @@ export class InMemorySyncStorage implements SyncStorage {
   outbox: OutboxEntry[] = [];
   records = new Map<string, Record<string, unknown>>();
   revisions = new Map<string, number>();
-  transcripts = new Map<string, StoredTranscript>();
+  transcripts = new Map<string, KeptSourceText>();
   applied: RecordChange[][] = [];
   #nextKey = 1;
   #listeners = new Set<() => void>();
@@ -171,7 +171,7 @@ export class InMemorySyncStorage implements SyncStorage {
     return this.notedVideoIds.has(videoId) ? (this.transcripts.get(videoId) ?? null) : null;
   }
 
-  async keepTranscript(transcript: StoredTranscript) {
+  async keepTranscript(transcript: KeptSourceText) {
     this.transcripts.set(transcript.videoId, transcript);
   }
 }

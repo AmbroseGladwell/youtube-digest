@@ -1,0 +1,74 @@
+# Article text
+
+OV-432. From 30 Nov 2026 every new article overview keeps the text of the page it was made
+from, as the reader's own copy, under the same rule as a transcript: it belongs to one
+account, never reaches a shared copy, and goes with the overview and with the account.
+Before this, `article-notes.md` ("No article text is kept", 2 Nov) threw the text away once
+the overview was written. Nothing in that decision rested on more than not needing it yet:
+privacy was already settled by OV-295's per-account transcripts, so the same rule covers it.
+
+What it unlocks comes on its own cards: highlights on the article (Notes), the article in the
+library export, an assistant checking a claim against it, chat citing `{ paragraph }`, and
+regenerating without the live page.
+
+## What is kept
+
+`StoredArticleText` (`packages/domain`): the page's key, `kind: "article"`, its sections and
+when it was read.
+
+- **Sections** are the extractor's: a heading (null before the first), its level and its id
+  on the page.
+- **Paragraphs** sit inside sections, each with a `number` and a `kind`.
+- **The number is the generator's.** `articleTextOf` splits a section's text on blank lines
+  exactly as `articleParagraphs` does, so paragraph 12 here is the paragraph 12 the model was
+  shown, which an overview's places and chat's citations already use. Numbers run 0, 1, 2…
+  across the whole article; the schema refuses a record that skips or repeats one, since a
+  highlight anchored to a number would land on the wrong text. A highlight will be a
+  paragraph number plus a character range within it.
+- **Kinds** are paragraph, list item, numbered item, quote, code, caption and table cell,
+  read from the block's place on the page (`kindOf` in `articleSections.ts`). Headings are
+  sections, not paragraphs, so they are never numbered. A device that predates kinds, or
+  kinds that don't line up with the paragraphs, gives plain paragraphs.
+- **Not kept:** the page's HTML, its images (the share image stays a URL, as
+  `article-image-url-only` decided), and its links. Copying images is a later, separate
+  decision.
+
+Whitespace inside a block is collapsed as it always was, code included, so the numbering
+can't drift from what the generator saw.
+
+## Where it lives
+
+In the same place as a transcript: the device's `transcripts` store and the server's
+`account_transcripts`, under the page's `web:` key. `KeptSourceText` is the union a row
+holds. So sync, the upload journal, "only beside a note", the sweep on delete and the
+account cascade are the transcript's own (`transcript-storage.md`, "Following the reader
+across devices").
+
+- **On the device.** `runArticleOverviewGeneration` keeps the text before the note is
+  written, so the note's journal entry finds it to send. `ArticleTextStore` is the
+  interface; `IndexedDbTranscriptStore` implements it beside `TranscriptStore`, whose
+  `getTranscript` never returns an article's row.
+- **Up.** `PUT /transcripts/:key` takes either kind. Article text is checked by
+  `articleTextFault` (the path's own key, a `web:` key, some words) and kept only while a
+  live note of the account's is on that page.
+- **Down.** `GET /transcripts/:key` serves the kept copy. A page is never fetched afresh to
+  fill a miss: the copy may have been read through the reader's own signed-in session, and
+  a fresh fetch would be a different text. So a miss is a 404.
+- **Per reader.** Two readers saving one page hold two copies. A page read in the
+  extension, behind the reader's own paywall, never reaches another account.
+
+## When it changes
+
+- **Regenerating** reads the page again (`article-panel.md`), so its text is replaced.
+- **Deleting** the last note on the page forgets the server's copy, as for a transcript.
+- **Deleting the account** cascades from `accounts`.
+- **Older article overviews** keep no text and show no Article tab. There is no backfill in
+  OV-432.
+
+## Counted
+
+`article.text.stored` (its characters and paragraphs, never words or the page) when a new
+article overview keeps its text, and `article.text.missing` when it doesn't: `unreadable`
+(it didn't fit the record) or `notSaved` (the device refused the write). Either way the
+overview is written. Both carry `plan`. The server logs the upload through the transcript
+lines, with `kind: "article"` and a paragraph count.

@@ -13,7 +13,7 @@ import {
   type OutboxFailure,
   type OutboxKind,
   type RecordChange,
-  type StoredTranscript,
+  type KeptSourceText,
   type SyncStorage,
   type SyncedRecordKind,
   type WriteAcknowledgement,
@@ -130,10 +130,10 @@ export class InMemorySyncStorage implements SyncStorage {
 
   async transcriptToPush(videoId: string) {
     const noted = (await this.overviewStore.listOverviews()).some((overview) => sourceKey(overview.source) === videoId);
-    return noted ? this.transcriptStore.getTranscript(videoId as never) : null;
+    return noted ? this.transcriptStore.rowFor(videoId as never) : null;
   }
 
-  async keepTranscript(transcript: StoredTranscript) {
+  async keepTranscript(transcript: KeptSourceText) {
     this.transcriptStore.seedTranscript(transcript);
   }
 

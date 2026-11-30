@@ -10,6 +10,7 @@ import {
   pageFrom,
   paragraphs,
   PAYWALLED_PAGE,
+  STRUCTURED_GUIDE_PAGE,
   UNLOCKED_PAGE,
 } from "./pageFixtures.testHelper.js";
 import { readArticle } from "./readArticle.js";
@@ -204,4 +205,24 @@ test("a page that links to nothing reads with no links", () => {
     article.sections.flatMap(({ links }) => links),
     [],
   );
+});
+
+test("each paragraph keeps what kind of block it was, and each heading its level, so the kept text reads as the page did", () => {
+  const { sections } = articleOf(read(STRUCTURED_GUIDE_PAGE, "https://home.example.org/server"));
+  assert.deepEqual(
+    sections.map(({ heading, level, kinds }) => [heading, level, kinds]),
+    [
+      [null, null, ["paragraph", "paragraph", "paragraph"]],
+      ["What you need", 2, ["listItem", "listItem"]],
+      ["Steps", 3, ["numberedItem", "numberedItem", "quote", "code", "caption", "paragraph", "paragraph"]],
+    ],
+  );
+});
+
+test("a kind is given for every paragraph the generator will count", () => {
+  for (const page of [NEWS_PAGE, BLOG_PAGE, LINE_BROKEN_ESSAY, STRUCTURED_GUIDE_PAGE]) {
+    for (const { text, kinds } of articleOf(read(page)).sections) {
+      assert.equal(kinds?.length, text.split("\n\n").length);
+    }
+  }
 });

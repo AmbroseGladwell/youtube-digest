@@ -499,8 +499,8 @@ way: it is answered from its overview alone (below).
 
 ## Articles and recipe pages
 
-OV-320. The server keeps no text from a web page (OV-295), so `{ paragraph }` citations still
-wait, but the overview is kept, and for many questions it is enough: an article's key points,
+OV-320. Until OV-432 the server kept no text from a web page, and chat doesn't read the text it
+now keeps (`article-text.md`) yet, so `{ paragraph }` citations still wait, but the overview is kept, and for many questions it is enough: an article's key points,
 its chapters and Read it anyway?, a recipe page's ingredients and method.
 
 - **What a chat is about.** `chatSourceKind` says `video`, `episode`, `article`, `post` (an

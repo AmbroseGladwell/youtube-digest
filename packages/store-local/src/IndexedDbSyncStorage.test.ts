@@ -6,7 +6,9 @@ import {
   makeFollowedPlaylist,
   makeOverview,
   makeProject,
+  makeArticleTextOverview,
   makeQueuedCapture,
+  makeStoredArticleText,
   makeStoredTranscript,
 } from "@overview/store-conformance";
 import {
@@ -495,6 +497,31 @@ test("a transcript is pushed while a note uses its video, and not once that note
   assert.deepEqual(await storage.transcriptToPush(transcript.videoId), transcript);
   await overviews.deleteOverview(overview.id);
   assert.equal(await storage.transcriptToPush(transcript.videoId), null);
+});
+
+test("an article's text is pushed with its note, and not once that note is deleted", async () => {
+  const db = await openEnrolledDatabase();
+  const text = makeStoredArticleText();
+  await new IndexedDbTranscriptStore(db).saveArticleText(text);
+  const overviews = new IndexedDbOverviewStore(db);
+  const overview = makeArticleTextOverview();
+  await overviews.saveOverview(overview);
+  const storage = new IndexedDbSyncStorage(db, { now });
+
+  assert.ok((await storage.listPending()).some((pending) => pending.kind === "transcript"));
+  assert.deepEqual(await storage.transcriptToPush(text.videoId), text);
+  await overviews.deleteOverview(overview.id);
+  assert.equal(await storage.transcriptToPush(text.videoId), null);
+});
+
+test("an article's text kept from the server reads back as article text", async () => {
+  const db = await openEnrolledDatabase();
+  const text = makeStoredArticleText();
+
+  await new IndexedDbSyncStorage(db, { now }).keepTranscript(text);
+
+  assert.deepEqual(await new IndexedDbTranscriptStore(db).getArticleText(text.videoId), text);
+  assert.deepEqual(await readOutbox(db), []);
 });
 
 test("enrolling journals the playlists this library follows", async () => {

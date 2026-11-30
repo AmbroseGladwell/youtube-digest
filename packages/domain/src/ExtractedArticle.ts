@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PageLink } from "./ArticleLink.js";
+import { ParagraphKind } from "./ParagraphKind.js";
 import { Recipe } from "./Recipe.js";
 
 export const ArticleSection = z.object({
@@ -7,7 +8,10 @@ export const ArticleSection = z.object({
   heading: z.string().nullable(),
   // The heading's own id on the page, where it has one (docs/features/article-extraction.md).
   anchor: z.string().nullable(),
+  // Absent from devices that predate kept article text (docs/features/article-text.md).
+  level: z.number().int().min(1).max(6).nullish(),
   text: z.string().min(1),
+  kinds: z.array(ParagraphKind).optional(),
   // Defaulted for devices that predate links (docs/features/article-resources.md).
   links: z.array(PageLink).default([]),
 });

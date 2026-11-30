@@ -45,6 +45,7 @@ import {
   type TikTokRunRequest,
   type PodcastRunRequest,
   type RunOverviewGenerationOptions,
+  type ArticleTextKept,
 } from "./api/generationPipeline.js";
 import { checkKindOnKeys } from "./api/checkKindOnKeys.js";
 import { makeOverviewOnKeys, type OverviewMeta } from "./api/makeOverviewOnKeys.js";
@@ -52,6 +53,7 @@ import { useOurKeyStatusQuery } from "./queries/ourKeyStatusQuery.js";
 import { useOverviewUsageQuery } from "./queries/overviewUsageQuery.js";
 import { useGenerationReadiness } from "./useGenerationReadiness.js";
 import { useAnalytics } from "../analytics/AnalyticsContext.js";
+import { usePlan } from "../plus/usePlan.js";
 import { runProfilePassIfDue } from "../settings/api/runProfilePassIfDue.js";
 import { settingsKeys } from "../settings/settingsKeys.js";
 import { keyOrderFor } from "./util/keyOrderFor.js";
@@ -103,6 +105,16 @@ export const useRunOverviewGeneration = (apiKeys: ApiKeys) => {
 export const useRunArticleGeneration = (apiKeys: ApiKeys) => {
   const { makeWith, checkKindWith, learnFrom, settled } = useOverviewMaker(apiKeys);
   const shown = useStores();
+  const analytics = useAnalytics();
+  const { plan } = usePlan();
+
+  const countArticleText = useCallback(
+    (kept: ArticleTextKept) =>
+      kept.stored
+        ? analytics.article.text.stored({ plan, characters: kept.characters, paragraphs: kept.paragraphs })
+        : analytics.article.text.missing({ plan, reason: kept.reason }),
+    [analytics, plan],
+  );
 
   return useCallback(
     async (read: () => Promise<ArticleRead>, options: RunOverviewGenerationOptions, stores: RunStores = shown): Promise<Overview> =>
@@ -113,14 +125,21 @@ export const useRunArticleGeneration = (apiKeys: ApiKeys) => {
           checkKind: checkKindWith(),
           overviewStore: stores.overviewStore,
           settingsStore: stores.settingsStore,
+          articleTextStore: stores.transcriptStore,
           projectStore: stores.projectStore,
           captureStore: stores.captureStore,
         },
-        options,
+        {
+          ...options,
+          onArticleText: (kept) => {
+            countArticleText(kept);
+            options.onArticleText?.(kept);
+          },
+        },
       )
         .then((overview) => learnFrom(overview, stores))
         .finally(settled),
-    [makeWith, checkKindWith, learnFrom, settled, shown],
+    [makeWith, checkKindWith, learnFrom, settled, shown, countArticleText],
   );
 };
 

@@ -1,9 +1,18 @@
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { z } from "zod";
-import { apiLogLines, StoredTranscript, VideoId, type SourceKey } from "@overview/domain";
+import {
+  apiLogLines,
+  isArticleText,
+  KeptSourceText,
+  VideoId,
+  type StoredTranscript,
+  type SourceKey,
+  type StoredArticleText,
+} from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import { ApiError } from "../http/ApiError.js";
 import { parseOrThrow } from "../http/parseOrThrow.js";
+import { articleTextFault } from "../transcripts/articleTextFault.js";
 import { transcriptFault } from "../transcripts/transcriptFault.js";
 import type { TranscriptsRepository } from "../transcripts/TranscriptsRepository.js";
 
@@ -13,7 +22,7 @@ const Params = z.object({ videoId: VideoId });
 
 // Another kind's key holds a colon: docs/features/source-identity.md, "Why YouTube's key is unprefixed".
 const isYouTubeKey = (key: string): boolean => !key.includes(":");
-const VENDOR_READ_KEYS = /^(tiktok|instagram|facebook):/;
+const KEPT_COPY_ONLY_KEYS = /^(tiktok|instagram|facebook|web):/;
 
 // docs/features/podcast-transcripts.md, "Each reader's own copy".
 export type EpisodeWords = (key: SourceKey, accountId: AccountId, log: FastifyBaseLogger) => Promise<StoredTranscript | null>;
@@ -28,12 +37,12 @@ export interface TranscriptRoutesOptions {
 }
 
 export const transcriptRoutes = (app: FastifyInstance, { transcripts, episodeWords, videoWords }: TranscriptRoutesOptions): void => {
-  // A TikTok's or a post's words come only with a read, which costs a credit, so another device has the kept copy or none.
+  // A TikTok's or a post's words come only with a read, which costs a credit, and a page's as the reader saw it: kept copy or none.
   const wordsFetchedAfresh = (key: VideoId, accountId: AccountId, log: FastifyBaseLogger): Promise<StoredTranscript | null> => {
     if (isYouTubeKey(key)) {
       return videoWords(key, accountId, log);
     }
-    return VENDOR_READ_KEYS.test(key) ? Promise.resolve(null) : episodeWords(key, accountId, log);
+    return KEPT_COPY_ONLY_KEYS.test(key) ? Promise.resolve(null) : episodeWords(key, accountId, log);
   };
 
   const fetchedFor = async (accountId: AccountId, videoId: VideoId, log: FastifyBaseLogger): Promise<StoredTranscript | null> => {
@@ -46,6 +55,22 @@ export const transcriptRoutes = (app: FastifyInstance, { transcripts, episodeWor
     }
     await transcripts.putIfNoted(accountId, fetched);
     return fetched;
+  };
+
+  const keepArticleText = async (accountId: AccountId, text: StoredArticleText, key: VideoId, log: FastifyBaseLogger): Promise<void> => {
+    const paragraphs = text.sections.reduce((total, section) => total + section.paragraphs.length, 0);
+    const fault = articleTextFault(text, key);
+    if (fault !== null) {
+      log.warn(apiLogLines.transcripts.refused({ kind: "article", fault, paragraphs }));
+      return;
+    }
+    const kept = await transcripts.putIfNoted(accountId, text);
+    const logged = { kind: "article", kept, paragraphs };
+    if (kept === "not-noted") {
+      log.warn(apiLogLines.transcripts.notKept(logged));
+    } else {
+      log.info(apiLogLines.transcripts.stored(logged));
+    }
   };
 
   app.get("/transcripts/:videoId", async (request) => {
@@ -62,9 +87,13 @@ export const transcriptRoutes = (app: FastifyInstance, { transcripts, episodeWor
 
   app.put("/transcripts/:videoId", { bodyLimit: TRANSCRIPT_BODY_LIMIT_BYTES }, async (request, reply) => {
     const { videoId } = parseOrThrow(Params, request.params, "The video id");
-    const transcript = parseOrThrow(StoredTranscript, request.body, "The transcript");
+    const transcript = parseOrThrow(KeptSourceText, request.body, "The transcript");
     if (transcript.videoId !== videoId) {
       throw new ApiError("invalid_request", "The transcript is for a different video than the path names");
+    }
+    if (isArticleText(transcript)) {
+      await keepArticleText(request.session!.accountId, transcript, videoId, request.log);
+      return reply.status(204).send();
     }
     const fault = transcriptFault(transcript, videoId);
     if (fault !== null) {

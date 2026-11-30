@@ -171,7 +171,9 @@ Five folders, five different questions.
   head's square art, the Podcast chip, and the episode's own player in the note, which every time
   jumps, with the line that says a jump may land early.
 - `article-notes.md` — the note forked for articles: read it anyway, chapters without times,
-  positions as numbered paragraphs, and why no article text is kept.
+  positions as numbered paragraphs, and why no article text was kept before OV-432.
+- `article-text.md` — the page's text kept as the reader's own copy (OV-432): numbered paragraphs
+  with their kinds, beside transcripts, never shared, gone with the overview and the account.
 - `article-resources.md` — the links an article makes: which extraction keeps, how the model
   names up to five with why and code copies them, what is stored, and how the note shows them.
 - `follow-up-questions.md` — up to nine questions at the foot of every new overview, shown three

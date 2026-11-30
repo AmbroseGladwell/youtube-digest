@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  type ArticleTextStore,
+  type StoredArticleText,
   DEFAULT_SETTINGS,
   articleSourceId,
   type ArticleRead,
@@ -56,6 +58,7 @@ import {
   type GenerationProgress,
   type TikTokWords,
   type AboutToWrite,
+  type ArticleTextKept,
 } from "./generationPipeline.js";
 
 const VIDEO = makeOverview().source;
@@ -401,6 +404,7 @@ describe("asking before writing", () => {
         saveOverview: async () => {},
       } as unknown as OverviewStore,
       settingsStore: { get: async () => DEFAULT_SETTINGS },
+      articleTextStore: { getArticleText: async () => null, saveArticleText: async () => {} },
       makeOverview: (async (_input, { id }) => makeArticleOverview({ id })) satisfies GenerationPipelineDeps["makeOverview"],
     };
     const beforeWriting = async (about: AboutToWrite) => {
@@ -435,10 +439,25 @@ describe("runArticleOverviewGeneration", () => {
     } as unknown as OverviewStore;
     const makeIt: GenerationPipelineDeps["makeOverview"] = async (input, { id }) => {
       made.push(input);
+      order.push("overview");
       return makeArticleOverview({ id });
     };
-    return { deps: { overviewStore: store, settingsStore: { get: async () => DEFAULT_SETTINGS }, makeOverview: makeIt }, made };
+    const kept: StoredArticleText[] = [];
+    const order: string[] = [];
+    const articleTextStore: ArticleTextStore = {
+      getArticleText: async () => null,
+      saveArticleText: async (text) => {
+        if (failSaving) {
+          throw new Error("quota exceeded");
+        }
+        kept.push(text);
+        order.push("text");
+      },
+    };
+    const deps = { overviewStore: store, settingsStore: { get: async () => DEFAULT_SETTINGS }, articleTextStore, makeOverview: makeIt };
+    return { deps, made, kept, order };
   };
+  let failSaving = false;
   let heldId: string;
 
   it("hands the article to the keys, and reports its words before writing", async () => {
@@ -469,6 +488,51 @@ describe("runArticleOverviewGeneration", () => {
 
     await expect(runArticleOverviewGeneration(async () => READ, deps)).rejects.toBeInstanceOf(ArticleAlreadyHeldError);
     expect(made).toEqual([]);
+  });
+
+  it("keeps the page's text under the article's key before the note is written, so the note's upload finds it", async () => {
+    heldId = await articleSourceId(ARTICLE_URL);
+    const { deps, kept, order } = withLibrary(false);
+    const reported: ArticleTextKept[] = [];
+
+    await runArticleOverviewGeneration(async () => READ, deps, { onArticleText: (text) => reported.push(text) });
+
+    expect(order).toEqual(["text", "overview"]);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]!.videoId).toBe(`web:${heldId}`);
+    expect(kept[0]!.sections[0]!.paragraphs).toEqual([{ number: 0, kind: "paragraph", text: "The county reused a survey." }]);
+    expect(reported).toEqual([{ stored: true, characters: 27, paragraphs: 1 }]);
+  });
+
+  it("still writes the note when its text can't be kept, and says why", async () => {
+    failSaving = true;
+    const { deps, made } = withLibrary(false);
+    const reported: ArticleTextKept[] = [];
+
+    await runArticleOverviewGeneration(async () => READ, deps, { onArticleText: (text) => reported.push(text) }).finally(() => {
+      failSaving = false;
+    });
+
+    expect(made).toHaveLength(1);
+    expect(reported).toEqual([{ stored: false, reason: "notSaved" }]);
+  });
+
+  it("keeps nothing from a page that couldn't be read", async () => {
+    const { deps, kept } = withLibrary(false);
+
+    await expect(runArticleOverviewGeneration(async () => ({ status: "failed", reason: "nothing-readable" }), deps)).rejects.toBeInstanceOf(
+      ArticleReadError,
+    );
+    expect(kept).toEqual([]);
+  });
+
+  it("replaces the kept text when regenerating, since the page was read again", async () => {
+    heldId = await articleSourceId(ARTICLE_URL);
+    const { deps, kept } = withLibrary(true);
+
+    await runArticleOverviewGeneration(async () => READ, deps, { overviewId: makeArticleOverview().id as OverviewId });
+
+    expect(kept).toHaveLength(1);
   });
 
   it("writes over what it holds when regenerating, which is the reader's deliberate act", async () => {

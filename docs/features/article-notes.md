@@ -113,11 +113,12 @@ point is made, or the opening of the stretch that makes it. Paragraph ranges wer
 and not chosen: they would change the schema, the record and the screen, to say what the start of
 the run already says.
 
-## No article text is kept
+## No article text was kept, until OV-432
 
-Decided 2026-11-02. Only the note and metadata are stored. So there's no Transcript tab, links go
-to the live page, regenerating reads the article again (`article-panel.md`), and the shared cache holds no
-articles. Nothing in this slice writes to `TranscriptStore`.
+Decided 2026-11-02: only the note and metadata were stored, so there was no Transcript tab and
+regenerating read the article again (`article-panel.md`). From 30 Nov 2026 a new article overview
+keeps its text as the reader's own copy, beside transcripts (`article-text.md`). Links still go to
+the live page, and regenerating still reads it again.
 
 ## The record
 

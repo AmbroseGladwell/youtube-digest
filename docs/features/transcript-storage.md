@@ -5,6 +5,8 @@ away the moment the overview was written. This keeps it, and the reader's Transc
 reads it back instead of the placeholder rows it shipped with
 (`docs/features/overview-redesign.md`, "What was not built").
 
+An article's text is kept the same way, as a second kind of row under the page's key: `article-text.md`.
+
 ## Keyed by video, not by overview
 
 A transcript belongs to the video, not to the note taken from it. Two things follow:
