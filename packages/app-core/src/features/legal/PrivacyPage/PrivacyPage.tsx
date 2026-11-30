@@ -100,17 +100,18 @@ const sections: readonly LegalSection[] = [
           you saved it, file it under topics, put it in projects of your own, and mark it read or favourite; it notes when you last changed
           its topics, tags or reason, so the library can sort by what you updated. When you take one of its questions to ask next to an
           assistant, it notes which question, which assistant and when, so the overview can show it. When you ask questions about it, each
-          conversation keeps your questions and the answers, with the moments in the video or episode, or in another of your conversations
-          about it, that each answer drew on. A project holds its name, a line on what it is for, and for each overview in it whether you, a
-          connected assistant or filing as the overview was made put it there, and when, and which overviews were taken out of it or that
-          you said aren't for it, so they aren't offered to it again. Your settings travel with the account too: the narration voice,
-          whether cooking step by step reads the steps aloud, the cooking timer sound, theme and accent colour, which sections an overview
-          shows, whether new overviews are put in your projects, whether questions to ask next are answered here or open in an assistant and
-          which one, the About you sentence that personalises overviews, whether you have been asked for it again after onboarding, and what
-          we have learned from your overviews, the tags you have merged, the playlists you follow, the podcasts, blogs and YouTube channels
-          whose feeds you follow, the videos, episodes and posts from them waiting to be made, which playlist or feed each overview came
-          from, and whether you paused that queue, the links you kept to be made when our server can fetch them again, the running total of
-          time saved with its milestones, and when you last put away each offer of a paid plan, so it stays away on every device.
+          conversation keeps your questions and the answers, with the moments in the video or episode, the paragraphs of a page's text, or
+          another of your conversations about it, that each answer drew on. A project holds its name, a line on what it is for, and for each
+          overview in it whether you, a connected assistant or filing as the overview was made put it there, and when, and which overviews
+          were taken out of it or that you said aren't for it, so they aren't offered to it again. Your settings travel with the account
+          too: the narration voice, whether cooking step by step reads the steps aloud, the cooking timer sound, theme and accent colour,
+          which sections an overview shows, whether new overviews are put in your projects, whether questions to ask next are answered here
+          or open in an assistant and which one, the About you sentence that personalises overviews, whether you have been asked for it
+          again after onboarding, and what we have learned from your overviews, the tags you have merged, the playlists you follow, the
+          podcasts, blogs and YouTube channels whose feeds you follow, the videos, episodes and posts from them waiting to be made, which
+          playlist or feed each overview came from, and whether you paused that queue, the links you kept to be made when our server can
+          fetch them again, the running total of time saved with its milestones, and when you last put away each offer of a paid plan, so it
+          stays away on every device.
         </p>
         <p>
           Without an account all of this stays on the device. With an account it is synced to our server, in a database on Neon in London,
@@ -320,7 +321,8 @@ const sections: readonly LegalSection[] = [
           words, the conversation so far, and as much of your other conversations about the same overview as fits, newest first, so an
           answer can build on what you asked or decided there. Your About you sentence and what we have learned from your overviews, once
           you have been shown it, go with it too, so the answer fits you as How to apply does. For an article or a recipe page it sends the
-          overview, and a recipe page's recipe, but no text from the page. The answer comes back to you as it is written.
+          overview, a recipe page's recipe, and your own copy of the page's text where one was kept; a page saved before 30 November 2026
+          has none, so no text from it goes. The answer comes back to you as it is written.
         </p>
         <p>
           A question can also draw on your other saved overviews. Our server sends the question to OpenAI to make an embedding, and compares

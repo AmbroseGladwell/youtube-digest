@@ -8,6 +8,7 @@ import {
   type ChatMessage,
   type ChatUsage,
   type Overview,
+  type StoredArticleText,
   type TimeRange,
   type VideoSource,
 } from "@overview/domain";
@@ -54,6 +55,8 @@ export interface ChatPanelProps {
   onCitationFollowed: (range: TimeRange) => void;
   onOverviewPartFollowed: ChatAnswerProps["onOverviewPartFollowed"];
   onOpenTranscriptAt: (positionMs: number) => void;
+  articleText?: StoredArticleText | null | undefined;
+  onOpenArticleAt?: ((paragraph: number) => void) | undefined;
 }
 
 const SAID_MS = 4000;
@@ -61,7 +64,7 @@ const OUTLINE_MS = 1600;
 
 const plural = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 
-const cited = (message: ChatMessage, kind: "startMs" | "part") =>
+const cited = (message: ChatMessage, kind: "startMs" | "paragraph" | "part") =>
   message.from === "answer" ? message.citations.filter((each) => kind in each).length : 0;
 
 // An answer citing the overview isn't announced as a decline, though the source didn't cover it (319k).
@@ -70,12 +73,14 @@ const announcementOf = (message: ChatMessage, words: ChatWords): string => {
     return "";
   }
   const moments = cited(message, "startMs");
+  const paragraphs = cited(message, "paragraph");
   const parts = cited(message, "part");
   if (!message.inSource && parts === 0) {
     return `${words.notCovered}: ${message.text}`;
   }
   const citedLine = [
     moments === 0 ? null : plural(moments, "moment"),
+    paragraphs === 0 ? null : plural(paragraphs, "paragraph"),
     parts === 0 ? null : `${plural(parts, "part")} of the overview`,
   ].filter((line) => line !== null);
   return `Answer: ${message.text}${citedLine.length === 0 ? "" : ` ${citedLine.join(" and ")} cited.`}`;
@@ -114,6 +119,8 @@ export const ChatPanel = ({
   onCitationFollowed,
   onOverviewPartFollowed,
   onOpenTranscriptAt,
+  articleText = null,
+  onOpenArticleAt,
   ref: fieldRef,
 }: ChatPanelProps) => {
   const { conversationId, chats, view, cameFrom, focusedMessage, deleting } = panel;
@@ -134,7 +141,8 @@ export const ChatPanel = ({
   const analytics = useAnalytics();
 
   const kind = chatSourceKind(overview);
-  const words = chatWords(kind);
+  const textKept = articleText !== null;
+  const words = chatWords(kind, textKept);
   const chatId = chatRecordId(overview.id, conversationId);
   const chat = chats.find((each) => each.id === chatId) ?? null;
   const messages = chat?.messages ?? [];
@@ -217,11 +225,11 @@ export const ChatPanel = ({
     if (was.status === "answering" && ask.status === "idle" && was.conversationId === conversationId) {
       const answer = messages[latestAnswerAt];
       if (answer !== undefined) {
-        setAnnouncement(announcementOf(answer, chatWords(kind)));
+        setAnnouncement(announcementOf(answer, chatWords(kind, textKept)));
         setArrivedAt(latestAnswerAt);
       }
     }
-  }, [ask, conversationId, messages, latestAnswerAt, kind]);
+  }, [ask, conversationId, messages, latestAnswerAt, kind, textKept]);
 
   useEffect(() => {
     if (view !== "conversation") {
@@ -371,6 +379,8 @@ export const ChatPanel = ({
                   onCitationFollowed={onCitationFollowed}
                   onOverviewPartFollowed={onOverviewPartFollowed}
                   onOpenTranscriptAt={onOpenTranscriptAt}
+                  articleText={articleText}
+                  onOpenArticleAt={onOpenArticleAt ?? null}
                   conversationOf={conversationOf}
                   onConversationFollowed={(cited, at) =>
                     panel.followConversation(cited, at, { title: firstQuestion ?? "", message: index })

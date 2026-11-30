@@ -77,13 +77,13 @@ test("a cited item the overview has since rewritten points at its section", () =
   assert.match(markdown, /the overview's "How to apply", an item since changed/);
 });
 
-test("an article is answered from its overview alone: a cited chapter reads as one, and only a decline is noted", () => {
+test("an article is answered from its overview and any kept text: a cited chapter reads as one, and only a decline is noted", () => {
   const article = makeArticleOverview();
   const cited = chatMarkdown(
     answeredWith(article.id, [{ part: "chapter", index: 1, textHash: overviewPartHash("Who pays") }], false),
     article,
   );
-  assert.match(cited, /from the overview of this article, not from the page itself/);
+  assert.match(cited, /from the overview of this article, and from the reader's own copy of the page's text where one was kept/);
   assert.match(cited, /Cites: item 2 of the overview's "Chapters"\./);
   assert.doesNotMatch(cited, /Answered from the overview|doesn't cover this/);
   const readAnyway = chatMarkdown(
@@ -93,6 +93,13 @@ test("an article is answered from its overview alone: a cited chapter reads as o
   assert.match(readAnyway, /Cites: the overview's "Read it anyway\?"\./);
   const declined = chatMarkdown(answeredWith(article.id, [], false), article);
   assert.match(declined, /The overview of this article doesn't cover this/);
+});
+
+test("an article answer from its kept text cites paragraphs by the number get_transcript reads from", () => {
+  const article = makeArticleOverview();
+  const markdown = chatMarkdown(answeredWith(article.id, [{ paragraph: 0 }, { paragraph: 7 }], true), article);
+  assert.match(markdown, /Cites: paragraph 0 of the page's text; paragraph 7 of the page's text\./);
+  assert.doesNotMatch(markdown, /doesn't cover this/);
 });
 
 test("a recipe page's decline says the recipe doesn't cover it", () => {

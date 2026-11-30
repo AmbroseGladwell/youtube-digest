@@ -19,7 +19,13 @@ import {
   type WebSource,
   type ChatStreamEvent,
 } from "@overview/domain";
-import { makeProject, makeStoredTranscript } from "@overview/store-conformance";
+import {
+  ARTICLE_TEXT_KEY,
+  ARTICLE_TEXT_SOURCE,
+  makeProject,
+  makeStoredArticleText,
+  makeStoredTranscript,
+} from "@overview/store-conformance";
 import { AccountCostsRepository } from "../costs/AccountCostsRepository.js";
 import { recordingLogger } from "../logs/recordingLogger.testHelper.js";
 import { RecordsRepository } from "../records/RecordsRepository.js";
@@ -491,7 +497,7 @@ const askAbout = async (setup: Setup, overrides: Partial<Overview>, text: string
   return setup.ask(randomUUID(), text, overview.id);
 };
 
-test("an article is answered from its overview alone: no transcript is needed, its chapters are cited, and it is never the source", async (t) => {
+test("an article with no text kept is answered from its overview alone: its chapters are cited, and it is never the source", async (t) => {
   const setup = await setUp(t, [answer("The chapter on who pays covers it.", ["p2"], [], true, ["ch2", "anyway"])]);
 
   const response = await askAbout(setup, ARTICLE, "Who pays for it?");
@@ -510,6 +516,33 @@ test("an article is answered from its overview alone: no transcript is needed, i
     ["watchAnyway0", "chapter1"],
   );
   assert.equal(answeredFromOverview(message), true);
+});
+
+test("an article whose text was kept is answered from its paragraphs under their headings, cited by paragraph and in the source (OV-432)", async (t) => {
+  const setup = await setUp(t, [answer("The county offered half, on one condition.", ["p2", "p9"], [], true, ["ch2"])]);
+  const overview = storedOverview({ ...ARTICLE, source: ARTICLE_TEXT_SOURCE });
+  assert.equal((await setup.account.inject({ method: "POST", url: "/api/overviews", body: overview })).statusCode, 201);
+  const kept = makeStoredArticleText();
+  assert.equal((await setup.account.inject({ method: "PUT", url: `/api/transcripts/${ARTICLE_TEXT_KEY}`, body: kept })).statusCode, 204);
+
+  const response = await setup.ask(randomUUID(), "Who pays for it?", overview.id);
+
+  assert.equal(response.statusCode, 200, response.body);
+  const prompt = setup.openAi.requests[0]?.messages[0]?.content ?? "";
+  assert.match(prompt, /the article's own text, the reader's copy kept when the overview was made/);
+  assert.match(
+    prompt,
+    /# The article's text\n\n\[p1\] The bridge has been closed since March\.\n\n## Who pays\n\[p2\] The county offered half, on one condition\.\n\[p3\] • The town finds the rest by spring\./,
+  );
+  assert.doesNotMatch(prompt, /The page's own text isn't kept/);
+  const message = answered(response.body).messages[1];
+  assert.ok(message?.from === "answer");
+  assert.equal(message.inSource, true);
+  assert.deepEqual(
+    message.citations.map((citation) => ("part" in citation ? `${citation.part}${citation.index}` : citation)),
+    [{ paragraph: 1 }, "chapter1"],
+    "a paragraph the text doesn't have is never cited",
+  );
 });
 
 test("a recipe page is answered from its recipe, and the prompt keeps amounts to the recipe's own scaler", async (t) => {

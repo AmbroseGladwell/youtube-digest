@@ -22,7 +22,7 @@ const citationText = (overview: Overview, citation: ChatCitation): string => {
     return `message ${citation.message + 1} of conversation ${citation.chatId}`;
   }
   if ("paragraph" in citation) {
-    return `paragraph ${citation.paragraph + 1} of the article`;
+    return `paragraph ${citation.paragraph} of the page's text`;
   }
   if ("part" in citation) {
     return overviewPartText(overview, citation);
@@ -96,7 +96,7 @@ const answerNote = (message: Extract<Chat["messages"][number], { from: "answer" 
   if (answeredFromOverviewAlone(kind)) {
     return answeredFromOverview(message)
       ? null
-      : `${kind === "recipe" ? "The recipe" : "The overview of this article"} doesn't cover this; anything the answer adds is general knowledge, not from it.`;
+      : `${kind === "recipe" ? "The recipe" : "The overview of this article"} doesn't cover this, nor does the page's text where it is kept; anything the answer adds is general knowledge, not from them.`;
   }
   return answeredFromOverview(message)
     ? `Answered from the overview, not from what the ${kind} says.`
@@ -224,7 +224,7 @@ export const chatMarkdown = (chat: Chat, about: Overview | ChatScopeLabel, { fro
     `Conversation id: ${chat.id} · overview id ${overview.id} · started ${chat.startedAt.slice(0, 10)} · ${chat.messages.length} messages`,
     "",
     answeredFromOverviewAlone(kind)
-      ? `Answers come from the overview of this ${kind === "recipe" ? "recipe page and its recipe" : "article"}, not from the page itself, whose text isn't kept. Where it doesn't cover a question, an answer may add general knowledge, marked as not from it; another conversation cited is context.`
+      ? `Answers come from the overview of this ${kind === "recipe" ? "recipe page and its recipe" : "article"}, and from the reader's own copy of the page's text where one was kept, cited as paragraph numbers that get_transcript reads from. Where neither covers a question, an answer may add general knowledge, marked as not from them; another conversation cited is context.`
       : "Answers come from the reader's own copy of the source and its overview. Where the source doesn't cover a question, an answer may add general knowledge, marked as not from the source; the overview and another conversation cited are context, never the source.",
     "",
     ...lines,

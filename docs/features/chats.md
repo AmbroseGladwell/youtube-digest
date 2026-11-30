@@ -499,9 +499,10 @@ way: it is answered from its overview alone (below).
 
 ## Articles and recipe pages
 
-OV-320. Until OV-432 the server kept no text from a web page, and chat doesn't read the text it
-now keeps (`article-text.md`) yet, so `{ paragraph }` citations still wait, but the overview is kept, and for many questions it is enough: an article's key points,
-its chapters and Read it anyway?, a recipe page's ingredients and method.
+OV-320, then OV-432. A page whose text was kept (from 30 Nov 2026) is answered from that text
+and its overview, cited by `{ paragraph }` (`article-text.md`, "In chat"). An older page has no
+text, and is answered from its overview alone, as below: for many questions it is enough, an
+article's key points, its chapters and Read it anyway?, a recipe page's ingredients and method.
 
 - **What a chat is about.** `chatSourceKind` says `video`, `episode`, `article`, `post` (an
   Instagram or Facebook note written from words on the page, OV-434) or `recipe` (a written
@@ -516,12 +517,13 @@ its chapters and Read it anyway?, a recipe page's ingredients and method.
   recipe, a page's or a video's, the prompt forbids scaling a quantity, changing the servings
   or converting a unit or temperature, and points to the servings control above the
   ingredients, which scales them in code (OV-231).
-- **`inSource` is always false** for them: `citationsOf` only counts transcript passages. An
+- **`inSource` is always false** without kept text: `citationsOf` only counts transcript
+  passages and paragraphs. An
   answer that cites the overview is `answeredFromOverview`; one that cites nothing is a decline,
   or general knowledge.
 - **Logs and analytics:** `api.chat.answered` and `api.chat.failed` carry `about`, and so do
   `reader.chat.answered` and `reader.chat.waited`.
-- **Over MCP**, `get_chat` says an article's answers come from its overview, not the page, and
+- **Over MCP**, `get_chat` says an article's answers come from its overview and any kept text, and
   notes only a decline; a cited Read it anyway? is named as such.
 - **Measured through the endpoint** on 17 Nov 2026 (`chatHarnessCheck.ts`, which takes a source
   with no `transcript.json` as a web page, read back from its saved Markdown): three articles

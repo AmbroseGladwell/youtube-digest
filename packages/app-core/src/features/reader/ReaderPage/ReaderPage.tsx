@@ -105,7 +105,7 @@ import { readableEntries } from "../../overviews/types/LibraryEntry.js";
 import { overviewTags } from "../../overviews/util/overviewTags.js";
 import { relatedByTag } from "../util/relatedByTag.js";
 import { timedSourceTabs, webPageTabs, type ReaderTab } from "../types/ReaderTab.js";
-import { ArticleTextPanel } from "../components/ArticleTextPanel/ArticleTextPanel.js";
+import { ArticleTextPanel, type ArticleOpenAt } from "../components/ArticleTextPanel/ArticleTextPanel.js";
 import { useArticleTextQuery } from "../../transcripts/queries/articleTextQuery.js";
 import { overviewNeighbours } from "../util/overviewNeighbours.js";
 import { useNotePlayer } from "./useNotePlayer.js";
@@ -179,6 +179,7 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
   const animateNavigation = useShouldAnimateNavigation();
   const [tab, setTab] = useState<ReaderTab>("Overview");
   const [transcriptOpenAtMs, setTranscriptOpenAtMs] = useState<number | null>(null);
+  const [articleOpenAt, setArticleOpenAt] = useState<ArticleOpenAt | null>(null);
   const [editingTopics, setEditingTopics] = useState(false);
   const [editingReason, setEditingReason] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -201,6 +202,7 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
 
   const changeTab = (next: ReaderTab) => {
     setTranscriptOpenAtMs(null);
+    setArticleOpenAt(null);
     setTab(next);
   };
   const [transcriptStep, setTranscriptStep] = useState<number | null>(null);
@@ -733,6 +735,17 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
     }
   };
 
+  const followParagraph = (paragraph: number) => {
+    reader.chat.citationFollowed({ to: "source" });
+    setCitedPart(null);
+    setCitedIndex(null);
+    changeTab("Article");
+    setArticleOpenAt({ paragraph, followed: (articleOpenAt?.followed ?? 0) + 1 });
+    if (chatSheet) {
+      lowerSheet("Reading the article from the answer");
+    }
+  };
+
   const followOverviewPart = (view: Exclude<OverviewCitationView, { kind: "gone" }>, pill: HTMLButtonElement) => {
     const index = view.kind === "item" ? view.index : null;
     reader.chat.citationFollowed({ to: "overview", part: view.part, ...(index === null ? {} : { index }) });
@@ -1015,7 +1028,9 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
             {tab === "Chapters" && writtenArticle !== null && (
               <ArticleChaptersPanel {...writtenArticle} onPage={webArticle === null ? null : onPage} />
             )}
-            {tab === "Article" && webPage !== null && articleText !== null && <ArticleTextPanel source={webPage} text={articleText} />}
+            {tab === "Article" && webPage !== null && articleText !== null && (
+              <ArticleTextPanel source={webPage} text={articleText} openAt={articleOpenAt} />
+            )}
           </div>
 
           {/* At the foot, not on the bar: the next note is a thing to want once this one is read. */}
@@ -1185,6 +1200,8 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
               onCitationFollowed={followCitation}
               onOverviewPartFollowed={followOverviewPart}
               onOpenTranscriptAt={chatTranscriptAt}
+              articleText={articleText}
+              onOpenArticleAt={followParagraph}
             />
           </div>
         )}
@@ -1218,6 +1235,8 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
               onCitationFollowed={followCitation}
               onOverviewPartFollowed={followOverviewPart}
               onOpenTranscriptAt={chatTranscriptAt}
+              articleText={articleText}
+              onOpenArticleAt={followParagraph}
             />
           </ChatSheet>
         )}

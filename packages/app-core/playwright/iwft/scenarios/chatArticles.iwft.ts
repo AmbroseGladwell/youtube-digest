@@ -1,6 +1,7 @@
 import { articlePlaceUrl, overviewPartHash, type ChatCitation, type Overview } from "@overview/domain";
 import { test, expect } from "../../support/fixtures.testHelper.js";
 import { SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
+import { makeArticleTextOverview, makeStoredArticleText } from "@overview/store-conformance";
 import { makeArticleOverview, makeRecipeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
 
 const SIGNED_IN = {
@@ -58,6 +59,58 @@ test.describe("Chat about an article or a recipe page", () => {
 
     await reader.verifyActiveTabIs("Chapters");
     await reader.chat.verifyOverviewPartCited(chapters[1]!.title);
+  });
+
+  test("an article whose text was kept is answered from it: a paragraph is cited by its opening words and opens the Article tab at it", async ({
+    launcher,
+    backendSimulator,
+  }) => {
+    const county = "The county offered half, on one condition.";
+    const spring = "The town finds the rest by spring.";
+    backendSimulator.overviews.seedSynced(makeArticleTextOverview());
+    backendSimulator.transcripts.seed(makeStoredArticleText());
+    backendSimulator.chats.answerWith({
+      text: "The county pays half and the town the rest.",
+      inSource: true,
+      citations: [{ paragraph: 1 }, { paragraph: 2 }],
+      sections: {
+        intro: "The county pays half and the town the rest.",
+        introSources: [
+          { citation: { paragraph: 1 }, relation: "" },
+          { citation: { paragraph: 2 }, relation: "" },
+        ],
+        sections: [],
+        takeaway: "",
+      },
+    });
+    const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+    const reader = await library.nthCard(0).openReader();
+
+    await reader.chat.askInNote("Who pays for it?");
+
+    await reader.chat.verifyParagraphCitationsRead(0, [county, spring]);
+    await reader.chat.verifyNoNotInSource(0);
+    await reader.chat.verifyAnnounced("Answer: The county pays half and the town the rest. 2 paragraphs cited.");
+
+    await reader.chat.followParagraphCitation(0, 1);
+
+    await reader.verifyActiveTabIs("Article");
+    await reader.chat.verifyArticleParagraphCited(spring);
+  });
+
+  test("an article whose text was kept says a question it doesn't answer is not from the article", async ({
+    launcher,
+    backendSimulator,
+  }) => {
+    backendSimulator.overviews.seedSynced(makeArticleTextOverview());
+    backendSimulator.transcripts.seed(makeStoredArticleText());
+    backendSimulator.chats.answerWith({ text: "The article doesn't cover it.", inSource: false, citations: [] });
+    const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+    const reader = await library.nthCard(0).openReader();
+
+    await reader.chat.askInNote("What did the engineer's letter say?");
+
+    await reader.chat.verifyNotInSource(0, "Not from the article");
   });
 
   test("a question the article's overview doesn't answer says so and offers the article itself", async ({ launcher, backendSimulator }) => {

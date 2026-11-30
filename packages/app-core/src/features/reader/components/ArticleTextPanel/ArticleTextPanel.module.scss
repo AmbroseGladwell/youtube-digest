@@ -108,6 +108,14 @@ h4.heading {
   overflow-wrap: anywhere;
 }
 
+// The paragraph a chat answer cited, as the transcript marks a chapter's stretch.
+.section [data-target] {
+  background: var(--card);
+  box-shadow: 0 0 0 0.5rem var(--card);
+  border-radius: 0.25rem;
+  scroll-margin-block: 25vh;
+}
+
 .match {
   background: var(--brand-tint);
   color: var(--ink);

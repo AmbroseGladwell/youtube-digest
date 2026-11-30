@@ -21,6 +21,7 @@ import {
   readStoredRecord,
   sourceKey,
   stampSchemaVersion,
+  StoredArticleText,
   StoredTranscript,
   type ChatMessage,
   type ChatQuestionRequest,
@@ -50,6 +51,7 @@ import { recordChatCost, type ChatCost } from "./recordChatCost.js";
 import { reserveChatMessage } from "./reserveChatMessage.js";
 import { withoutCitationMarks } from "./withoutCitationMarks.js";
 import { appendChatMessages } from "./appendChatMessages.js";
+import { articlePassages } from "./articlePassages.js";
 import { allIds, ChatReply, citedIds } from "./ChatReply.js";
 import { chatModel } from "./chatModel.js";
 import { chatSystemPrompt, otherChatsPrompt } from "./chatPrompt.js";
@@ -105,6 +107,7 @@ const readChat = (record: StoredRecord): Chat | null => {
 export interface SourcePassages {
   kind: ChatSourceKind;
   passages: ReturnType<typeof transcriptPassages>;
+  article: StoredArticleText | null;
 }
 
 // Why every refusal is settled before streaming starts: docs/features/chats.md, "Asking".
@@ -124,7 +127,8 @@ export class ChatAnswerer {
     const { records, usage, clock, dailyMessages } = this.#options;
     const { accountId, plan } = caller;
     const overview = await this.#overview(accountId, overviewId);
-    const { kind, passages } = await this.#source(accountId, overview);
+    const { kind, passages, article } = await this.#source(accountId, overview);
+    const citable = article === null ? passages : articlePassages(article);
     const id = chatRecordId(overviewId, question.conversationId);
     const current = await records.read(accountId, "chat", id);
     if (current?.deleted === true) {
@@ -146,7 +150,7 @@ export class ChatAnswerer {
     const settings = await readSettings(records, accountId);
     const reader = settings === null ? null : composeReaderContext(settings.aboutYou, settings.learned);
     const othersInPrompt = otherChatsInPrompt(others);
-    const othersText = otherChatsPrompt(kind, othersInPrompt);
+    const othersText = otherChatsPrompt(kind, othersInPrompt, article !== null);
     const history = conversation?.messages ?? [];
     let sources: OtherSourcesTurn;
     try {
@@ -166,6 +170,7 @@ export class ChatAnswerer {
         content: chatSystemPrompt(kind, overviewMarkdown(overview, { partIds: true }), passages, {
           recipe: overview.recipe !== null,
           reader,
+          article,
         }),
       },
       ...(othersText === null ? [] : [{ role: "user" as const, content: othersText }]),
@@ -180,6 +185,7 @@ export class ChatAnswerer {
     const logged = {
       plan,
       about: kind,
+      ...(article === null ? {} : { pageText: true }),
       model: chatModel.model,
       otherChatMessages: othersInPrompt.messages,
       personalised: reader !== null,
@@ -229,7 +235,7 @@ export class ChatAnswerer {
         const cite = (ids: readonly string[], inSource: boolean) =>
           citationsOf(
             citedIds(ids, inSource),
-            passages,
+            citable,
             overviewParts(overview),
             othersInPrompt.labels,
             sources.inPrompt.labels,
@@ -453,16 +459,20 @@ export class ChatAnswerer {
   async #source(accountId: AccountId, overview: Overview): Promise<SourcePassages> {
     const { source } = overview;
     const kind = chatSourceKind(overview);
-    if (answeredFromOverviewAlone(kind) || source.kind === "web") {
-      return { kind, passages: [] };
-    }
     const key = sourceKey(source);
+    if (source.kind === "web") {
+      const kept = key === null ? null : StoredArticleText.safeParse(await this.#options.transcripts.get(accountId, key));
+      return { kind, passages: [], article: kept?.success === true ? kept.data : null };
+    }
+    if (answeredFromOverviewAlone(kind)) {
+      return { kind, passages: [], article: null };
+    }
     const stored = key === null ? null : StoredTranscript.safeParse(await this.#options.transcripts.get(accountId, key));
     const passages = stored?.success === true ? transcriptPassages(stored.data.segments) : [];
     if (passages.length === 0) {
       throw new ApiError("transcript_unavailable", "There's no transcript kept for this overview to answer from", { chat: "no-source" });
     }
-    return { kind, passages };
+    return { kind, passages, article: null };
   }
 
   #recordCost(accountId: AccountId, usage: TokenUsage | null, detail: string, log: FastifyBaseLogger): Promise<ChatCost> {

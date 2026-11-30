@@ -21,6 +21,8 @@ import { chatWaitBlockTestIds } from "../../src/features/chats/components/ChatWa
 import { chatSheetTestIds } from "../../src/features/chats/components/ChatSheet/ChatSheetTestIds.js";
 import { chatOtherOverviewCitationTestIds } from "../../src/features/chats/components/ChatOtherOverviewCitation/ChatOtherOverviewCitationTestIds.js";
 import { chatOverviewCitationTestIds } from "../../src/features/chats/components/ChatOverviewCitation/ChatOverviewCitationTestIds.js";
+import { chatParagraphCitationTestIds } from "../../src/features/chats/components/ChatParagraphCitation/ChatParagraphCitationTestIds.js";
+import { articleTextPanelTestIds } from "../../src/features/reader/components/ArticleTextPanel/ArticleTextPanelTestIds.js";
 import { readerPageTestIds } from "../../src/features/reader/ReaderPage/ReaderPageTestIds.js";
 import { chatCitationPillTestIds } from "../../src/features/chats/components/ChatCitationPill/ChatCitationPillTestIds.js";
 import { chatFieldTestIds } from "../../src/features/chats/components/ChatField/ChatFieldTestIds.js";
@@ -222,6 +224,23 @@ export class ChatPanelPageObject extends PageObject {
       const gone = this.answers().nth(answer).getByTestId(chatOverviewCitationTestIds.gone);
       await expect(gone).toHaveText(text);
       await expect(gone.getByRole("button")).toHaveCount(0);
+    });
+
+  verifyParagraphCitationsRead = (answer: number, texts: string[]) =>
+    this.step(`verifyParagraphCitationsRead ${answer} ${texts.join(" | ")}`, () =>
+      expect(this.answers().nth(answer).getByTestId(chatParagraphCitationTestIds.pill)).toHaveText(texts),
+    );
+
+  followParagraphCitation = (answer: number, citation: number) =>
+    this.step(`followParagraphCitation ${answer} ${citation}`, () =>
+      this.click(this.answers().nth(answer).getByTestId(chatParagraphCitationTestIds.pill).nth(citation)),
+    );
+
+  verifyArticleParagraphCited = (text: string) =>
+    this.step(`verifyArticleParagraphCited ${text}`, async () => {
+      const cited = this.page.getByTestId(articleTextPanelTestIds.root).locator("[data-target]");
+      await expect(cited).toHaveText(text);
+      await expect(cited).toBeInViewport();
     });
 
   verifyOverviewPartCited = (text: string) =>
