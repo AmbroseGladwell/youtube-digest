@@ -5,32 +5,43 @@ import {
   Overview,
   OVERVIEW_MIGRATIONS,
   readStoredRecord,
+  isArticleText,
+  KeptSourceText,
   sourceKey,
   stampSchemaVersion,
-  StoredTranscript,
+  textSnippet,
   transcriptBlocks,
   transcriptQueryOf,
   transcriptSnippet,
+  type StoredArticleText,
+  type StoredTranscript,
   type TranscriptMoment,
+  type TranscriptQuery,
   type VideoId,
 } from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import type { RecordsRepository } from "../records/RecordsRepository.js";
-import type { TranscriptPassagesRepository } from "./TranscriptPassagesRepository.js";
+import type { PassageMatch, TranscriptPassagesRepository } from "./TranscriptPassagesRepository.js";
 import type { TranscriptsRepository } from "./TranscriptsRepository.js";
 
 export const TRANSCRIPT_RESULTS = 30;
 export const MOMENTS_PER_SOURCE = 3;
 
+export type ParagraphMoment = Omit<TranscriptMoment, "startMs"> & { paragraph: number };
+export type SourceMoment = TranscriptMoment | ParagraphMoment;
+
+export const isParagraphMoment = (moment: SourceMoment): moment is ParagraphMoment => "paragraph" in moment;
+
 export interface TranscriptMatch {
   overview: Overview;
   mentions: number;
-  moments: TranscriptMoment[];
+  moments: SourceMoment[];
 }
 
 export interface TranscriptMatchesOptions {
   limit?: number;
   withinSources?: readonly string[] | null;
+  withArticles?: boolean;
 }
 
 export interface TranscriptMatchesDeps {
@@ -54,8 +65,23 @@ const liveOverviewsBySource = async (records: RecordsRepository, accountId: Acco
 interface SourceMatch<T> {
   item: T;
   mentions: number;
-  moments: TranscriptMoment[];
+  moments: SourceMoment[];
 }
+
+const timedMoments = (transcript: StoredTranscript, hits: PassageMatch[], query: TranscriptQuery): TranscriptMoment[] => {
+  const blocks = transcriptBlocks(transcript.segments);
+  return hits
+    .flatMap((hit) => ("startMs" in hit ? (transcriptSnippet(blocks, hit, query) ?? []) : []))
+    .filter((moment, index, all) => all.findIndex((other) => other.startMs === moment.startMs) === index);
+};
+
+const paragraphMoments = (article: StoredArticleText, hits: PassageMatch[], query: TranscriptQuery): ParagraphMoment[] => {
+  const paragraphs = article.sections.flatMap((section) => section.paragraphs);
+  return hits.flatMap((hit) => {
+    const found = "paragraph" in hit ? paragraphs.find((paragraph) => paragraph.number === hit.paragraph) : undefined;
+    return found === undefined ? [] : [{ paragraph: found.number, ...textSnippet(found.text, query) }];
+  });
+};
 
 type LiveOf<T> = (records: RecordsRepository, accountId: AccountId, keys: string[]) => Promise<Map<string, T>>;
 
@@ -64,27 +90,26 @@ const sourceMatches = async <T>(
   accountId: AccountId,
   text: string,
   liveOf: LiveOf<T>,
-  { limit = TRANSCRIPT_RESULTS, withinSources = null }: TranscriptMatchesOptions,
+  { limit = TRANSCRIPT_RESULTS, withinSources = null, withArticles = false }: TranscriptMatchesOptions,
 ): Promise<SourceMatch<T>[]> => {
   const query = transcriptQueryOf(text);
   if (isEmptyTranscriptQuery(query)) {
     return [];
   }
   await passages.backfill(accountId);
-  const hits = await passages.matching(accountId, query, MOMENTS_PER_SOURCE, withinSources);
+  const hits = await passages.matching(accountId, query, MOMENTS_PER_SOURCE, withinSources, withArticles);
   const sources = [...new Set(hits.map((hit) => hit.videoId))];
   const live = await liveOf(records, accountId, sources);
   const matches: SourceMatch<T>[] = [];
   for (const source of sources.filter((key) => live.has(key)).slice(0, limit)) {
-    const stored = StoredTranscript.safeParse(await transcripts.get(accountId, source as VideoId));
+    const stored = KeptSourceText.safeParse(await transcripts.get(accountId, source as VideoId));
     if (!stored.success) {
       continue;
     }
-    const blocks = transcriptBlocks(stored.data.segments);
     const ofSource = hits.filter((hit) => hit.videoId === source);
-    const moments = ofSource
-      .flatMap((hit) => transcriptSnippet(blocks, hit, query) ?? [])
-      .filter((moment, index, all) => all.findIndex((other) => other.startMs === moment.startMs) === index);
+    const moments = isArticleText(stored.data)
+      ? paragraphMoments(stored.data, ofSource, query)
+      : timedMoments(stored.data, ofSource, query);
     if (moments.length > 0) {
       matches.push({ item: live.get(source)!, mentions: ofSource[0]!.mentions, moments });
     }
@@ -133,5 +158,5 @@ export const itemTranscriptMatches = async (
   (await sourceMatches(deps, accountId, text, liveItemsBySource, {})).map(({ item, mentions, moments }) => ({
     id: item,
     mentions,
-    moments,
+    moments: moments.filter((moment): moment is TranscriptMoment => !isParagraphMoment(moment)),
   }));

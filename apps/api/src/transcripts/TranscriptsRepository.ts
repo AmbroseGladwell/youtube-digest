@@ -1,4 +1,4 @@
-import { isArticleText, type KeptSourceText, type VideoId } from "@overview/domain";
+import { type KeptSourceText, type VideoId } from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import type { SqlClient } from "../db/SqlClient.js";
 import { TranscriptPassagesRepository } from "./TranscriptPassagesRepository.js";
@@ -42,9 +42,7 @@ export class TranscriptsRepository {
          on conflict (account_id, video_id) do update set body = excluded.body, stored_at = excluded.stored_at`,
         [accountId, transcript.videoId, JSON.stringify(transcript), now],
       );
-      if (!isArticleText(transcript)) {
-        await TranscriptPassagesRepository.index(tx, accountId, transcript.videoId, transcript);
-      }
+      await TranscriptPassagesRepository.index(tx, accountId, transcript.videoId, transcript);
       return "kept";
     });
   }

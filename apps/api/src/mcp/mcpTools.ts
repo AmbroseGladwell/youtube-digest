@@ -4,6 +4,7 @@ import {
   apiLogLines,
   formatTimestamp,
   OverviewId,
+  StoredArticleText,
   StoredTranscript,
   overviewMarkdown,
   sameTopicName,
@@ -15,6 +16,7 @@ import {
   sourceName,
   sourceUrl,
   type Source,
+  type WebSource,
   isWrittenPost,
 } from "@overview/domain";
 import type { Library, LibraryEntry } from "./Library.js";
@@ -35,6 +37,7 @@ import { readLibrary } from "./readLibrary.js";
 import { isProject, resolveProject } from "./resolveProject.js";
 import { searchWithMeaning, type LibrarySearch, type ResolvedFilters } from "./searchLibrary.js";
 import { searchTranscripts } from "./searchTranscripts.js";
+import { articleTextPart } from "./articleTextPart.js";
 import { blockIndexAt, millisecondsOf, TIMESTAMP, transcriptPage } from "./transcriptPage.js";
 
 // Why these sizes: docs/features/mcp-connector.md, "The context budget".
@@ -271,19 +274,55 @@ const getOverviews = mcpTool({
   },
 });
 
+const NONE_KEPT_BEFORE = "overviews made before 30 November 2026 kept none";
+
+const articleTextOutcome = (source: WebSource, recipe: boolean, stored: unknown, first: number): McpToolOutcome => {
+  const article = StoredArticleText.safeParse(stored);
+  if (!article.success) {
+    return toolError(
+      recipe
+        ? `No text is kept for this recipe page: ${NONE_KEPT_BEFORE}. The overview carries the page's ingredients and method, and the page is at its link.`
+        : `No text is kept for this article: ${NONE_KEPT_BEFORE}. Read the article at its link.`,
+    );
+  }
+  const lastNumber = article.data.sections.at(-1)!.paragraphs.at(-1)!.number;
+  if (first > lastNumber) {
+    return toolError(`There is no paragraph ${first}: this page's paragraphs run 0–${lastNumber}.`);
+  }
+  const part = articleTextPart(article.data, source.url, first);
+  const where =
+    first === 0 && part.next === null
+      ? []
+      : [
+          `This part runs paragraphs ${first}–${part.last} of 0–${lastNumber}.`,
+          ...(part.next === null ? [] : [`More follows: call again with cursor "${part.next}" for the next part.`]),
+        ];
+  return {
+    text: [
+      [source.title, sourceName(source), source.url].join("\n"),
+      "The reader's own copy of the page's text, each paragraph numbered: cite it as paragraph n.",
+      part.text,
+      where.join("\n"),
+    ]
+      .join("\n\n")
+      .trim(),
+  };
+};
+
 const getTranscript = mcpTool({
   name: "get_transcript",
   title: "Read a transcript",
   description:
-    "Read the transcript behind one saved overview, the reader's own copy, each paragraph stamped with the time it was said. Use it for anything the overview doesn't cover or to check what was actually said, rather than finding a transcript on the web. To find where something was said, search_transcripts first, then read from its moment with `from`. A long transcript comes in parts: carry on with the cursor each part ends with. Read one transcript at a time, not to survey many.",
+    "Read the transcript behind one saved overview, the reader's own copy, each paragraph stamped with the time it was said. For an article or recipe page it is the page's text instead, under its headings, each paragraph numbered: cite those as paragraph numbers, not times. Use it for anything the overview doesn't cover or to check what was actually said, rather than finding a transcript or the page on the web. To find where something was said, search_transcripts first, then read from its moment with `from`, or from its paragraph with `paragraph`. A long transcript comes in parts: carry on with the cursor each part ends with. Read one transcript at a time, not to survey many.",
   input: z.object({
     id: OverviewIdInput,
     from: z.string().regex(TIMESTAMP).optional().describe("Start at this time, such as 1:02:03 or 14:30"),
+    paragraph: z.number().int().nonnegative().optional().describe("For an article, start at this paragraph number"),
     cursor: Cursor,
   }),
-  run: async ({ id, from, cursor }, { sql, accountId, transcripts }) => {
-    if (from !== undefined && cursor !== undefined) {
-      return toolError("Pass either from or cursor, not both.");
+  run: async ({ id, from, paragraph, cursor }, { sql, accountId, transcripts }) => {
+    if ([from, paragraph, cursor].filter((start) => start !== undefined).length > 1) {
+      return toolError("Pass one of from, paragraph or cursor, not more.");
     }
     const parsedId = OverviewId.safeParse(id);
     const library = await readLibrary(sql, accountId);
@@ -295,15 +334,17 @@ const getTranscript = mcpTool({
     if (isWrittenPost(source)) {
       return toolError("Photo and text posts have no transcript: the overview was written from the post's description.");
     }
-    if (source.kind === "web") {
-      return toolError(
-        entry.overview.recipe === null
-          ? "Articles have no transcript: only the overview is kept. Read the article at its link."
-          : "Recipes have no transcript. The overview carries the page's ingredients and method, and the page is at its link.",
-      );
-    }
     const key = sourceKey(source);
     const stored = key === null ? null : await transcripts.get(accountId, key);
+    if (source.kind === "web") {
+      if (from !== undefined) {
+        return toolError("An article has no times: pass paragraph to start at a paragraph number.");
+      }
+      return articleTextOutcome(source, entry.overview.recipe !== null, stored, paragraph ?? Number(cursor ?? 0));
+    }
+    if (paragraph !== undefined) {
+      return toolError("Only an article's text has paragraph numbers: pass from to start at a time.");
+    }
     const transcript = StoredTranscript.safeParse(stored);
     if (!transcript.success) {
       return toolError(`No transcript is kept for this ${source.kind === "podcast" ? "episode" : "video"}.`);

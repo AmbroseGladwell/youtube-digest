@@ -1,4 +1,4 @@
-import { StoredTranscript, type TranscriptQuery } from "@overview/domain";
+import { isArticleText, KeptSourceText, StoredTranscript, type StoredArticleText, type TranscriptQuery } from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import type { SqlClient } from "../db/SqlClient.js";
 import { transcriptPassages, type Passage } from "../chats/transcriptPassages.js";
@@ -28,12 +28,12 @@ export interface KeywordHit {
   score: number;
 }
 
-export interface PassageMatch {
+export type PassagePlace = { startMs: number; endMs: number } | { paragraph: number };
+
+export type PassageMatch = PassagePlace & {
   videoId: string;
-  startMs: number;
-  endMs: number;
   mentions: number;
-}
+};
 
 export interface SearchOptions {
   limit: number;
@@ -50,9 +50,13 @@ export class TranscriptPassagesRepository {
   }
 
   // Run inside the transcript's own write, so the index never lags it.
-  static async index(tx: SqlClient, accountId: AccountId, videoId: string, transcript: StoredTranscript): Promise<void> {
+  static async index(tx: SqlClient, accountId: AccountId, videoId: string, kept: KeptSourceText): Promise<void> {
     await tx.query("delete from transcript_passages where account_id = $1 and video_id = $2", [accountId, videoId]);
-    const passages = transcriptPassages(transcript.segments).filter((passage) => passage.text.length > 0);
+    if (isArticleText(kept)) {
+      await TranscriptPassagesRepository.#indexParagraphs(tx, accountId, videoId, kept);
+      return;
+    }
+    const passages = transcriptPassages(kept.segments).filter((passage) => passage.text.length > 0);
     if (passages.length === 0) {
       return;
     }
@@ -71,6 +75,16 @@ export class TranscriptPassagesRepository {
     );
   }
 
+  static async #indexParagraphs(tx: SqlClient, accountId: AccountId, videoId: string, article: StoredArticleText): Promise<void> {
+    const paragraphs = article.sections.flatMap((section) => section.paragraphs);
+    await tx.query(
+      `insert into transcript_passages (account_id, video_id, passage_id, paragraph, terms)
+       select $1, $2, 'a' || p.number, p.number, to_tsvector('english', p.body)
+         from unnest($3::int[], $4::text[]) as p(number, body)`,
+      [accountId, videoId, paragraphs.map((paragraph) => paragraph.number), paragraphs.map((paragraph) => paragraph.text)],
+    );
+  }
+
   async backfill(accountId: AccountId): Promise<number> {
     const rows = await this.#sql.query<{ video_id: string; body: unknown }>(
       `select t.video_id, t.body from account_transcripts t
@@ -80,7 +94,7 @@ export class TranscriptPassagesRepository {
     );
     let indexed = 0;
     for (const row of rows) {
-      const parsed = StoredTranscript.safeParse(row.body);
+      const parsed = KeptSourceText.safeParse(row.body);
       if (!parsed.success) {
         continue;
       }
@@ -103,6 +117,7 @@ export class TranscriptPassagesRepository {
        scoped as (
          select p.* from transcript_passages p
           where p.account_id = $1
+            and p.paragraph is null
             and not (p.video_id = any($3::text[]))
             and ($4::text[] is null or p.video_id = any($4::text[]))
        ),
@@ -137,6 +152,7 @@ export class TranscriptPassagesRepository {
     { phrases, words }: TranscriptQuery,
     momentsPerSource: number,
     within: readonly string[] | null = null,
+    withArticles = false,
   ): Promise<PassageMatch[]> {
     const parts = [
       ...(words.length === 0 ? [] : [{ build: "plainto_tsquery", text: words.join(" ") }]),
@@ -145,29 +161,40 @@ export class TranscriptPassagesRepository {
     if (parts.length === 0) {
       return [];
     }
-    const query = parts.map((part, index) => `${part.build}('english', $${index + 4})`).join(" && ");
-    const rows = await this.#sql.query<{ video_id: string; start_ms: number; end_ms: number; mentions: string | number }>(
+    const query = parts.map((part, index) => `${part.build}('english', $${index + 5})`).join(" && ");
+    const rows = await this.#sql.query<{
+      video_id: string;
+      start_ms: number | null;
+      end_ms: number | null;
+      paragraph: number | null;
+      mentions: string | number;
+    }>(
       `with q as (select ${query} as query),
        hits as (
-         select p.video_id, p.start_ms, p.end_ms, ts_rank(p.terms, q.query) as rank
+         select p.video_id, p.start_ms, p.end_ms, p.paragraph, ts_rank(p.terms, q.query) as rank
            from transcript_passages p, q
           where p.account_id = $1
             and ($3::text[] is null or p.video_id = any($3::text[]))
+            and ($4 or p.paragraph is null)
             and numnode(q.query) > 0 and p.terms @@ q.query
        ),
        ranked as (
          select hits.*,
-                row_number() over (partition by video_id order by rank desc, start_ms) as place,
+                row_number() over (partition by video_id order by rank desc, start_ms, paragraph) as place,
                 count(*) over (partition by video_id) as mentions,
                 max(rank) over (partition by video_id) as best
            from hits
        )
-       select video_id, start_ms, end_ms, mentions from ranked
+       select video_id, start_ms, end_ms, paragraph, mentions from ranked
         where place <= $2
         order by mentions desc, best desc, video_id, place`,
-      [accountId, momentsPerSource, within === null ? null : [...within], ...parts.map((part) => part.text)],
+      [accountId, momentsPerSource, within === null ? null : [...within], withArticles, ...parts.map((part) => part.text)],
     );
-    return rows.map((row) => ({ videoId: row.video_id, startMs: row.start_ms, endMs: row.end_ms, mentions: Number(row.mentions) }));
+    return rows.map(({ video_id, start_ms, end_ms, paragraph, mentions }) => ({
+      videoId: video_id,
+      mentions: Number(mentions),
+      ...(paragraph === null ? { startMs: start_ms!, endMs: end_ms! } : { paragraph }),
+    }));
   }
 
   async #passagesOf(accountId: AccountId, videoIds: readonly string[]): Promise<Map<string, Passage[]>> {

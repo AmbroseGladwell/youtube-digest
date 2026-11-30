@@ -3,19 +3,22 @@ import assert from "node:assert/strict";
 import {
   CURRENT_SCHEMA_VERSIONS,
   formatTimestamp,
-  SourceKey,
+  socialSource,
   transcriptBlocks,
   VideoId,
   youtubeTimestampUrl,
   youTubeSource,
+  type Overview,
+  type StoredArticleText,
   type TranscriptSegment,
-  type WebSource,
 } from "@overview/domain";
-import { makeStoredTranscript } from "@overview/store-conformance";
+import { ARTICLE_TEXT_KEY, ARTICLE_TEXT_SOURCE, makeStoredArticleText, makeStoredTranscript } from "@overview/store-conformance";
+import { INSTAGRAM_PHOTO_POST } from "../social/ScriptedSocialVendor.testHelper.js";
 import { createTestApp, type TestApp } from "../testing/createTestApp.testHelper.js";
 import { sampleLibrary, type SampleLibrary } from "../testing/sampleLibrary.testHelper.js";
 import { storedOverview } from "../testing/storedRecords.testHelper.js";
 import { makeAccount, type TestAccount } from "../testing/TestAccount.testHelper.js";
+import { TranscriptPassagesRepository } from "../transcripts/TranscriptPassagesRepository.js";
 import { connectMcpClient, seedLibrary, type McpClient } from "./McpClient.testHelper.js";
 import { NOT_SEARCHED_NOTE } from "./searchTranscripts.js";
 import { TRANSCRIPT_PAGE_CHARS } from "./transcriptPage.js";
@@ -46,18 +49,7 @@ const keep = async (reader: TestAccount, videoId: string, segments: TranscriptSe
   assert.equal(response.statusCode, 204);
 };
 
-const ARTICLE: WebSource = {
-  kind: "web",
-  id: SourceKey.parse("fedcba9876543210fedcba9876543210"),
-  url: "https://news.example.com/bridge",
-  title: "Bridge repairs",
-  siteName: "Example News",
-  author: null,
-  publishedAt: null,
-  language: "en",
-  imageUrl: null,
-  wordCount: 2300,
-};
+const PHOTO_POST = socialSource(INSTAGRAM_PHOTO_POST);
 
 const SENTENCE = "We kept on talking about training volume and how much rest a set needs between efforts.";
 const TWO_HOURS_TEN = Array.from({ length: 130 * 3 }, (_, index) => ({
@@ -101,16 +93,123 @@ test("search_transcripts says plainly when nothing said matches, and keeps to on
   assert.ok(!one.text.includes(NOT_SEARCHED_NOTE));
 });
 
-test("search_transcripts refuses an article's id, which keeps no transcript", async (t) => {
+const saveArticle = async (
+  reader: TestAccount,
+  overrides: Partial<Overview> = {},
+  text: StoredArticleText | null = makeStoredArticleText(),
+) => {
+  const article = storedOverview({ source: ARTICLE_TEXT_SOURCE, ...overrides });
+  assert.equal((await reader.inject({ method: "POST", url: "/api/overviews", body: article })).statusCode, 201);
+  if (text !== null) {
+    assert.equal((await reader.inject({ method: "PUT", url: `/api/transcripts/${ARTICLE_TEXT_KEY}`, body: text })).statusCode, 204);
+  }
+  return article;
+};
+
+test("search_transcripts finds words in an article's kept text, by its paragraph number", async (t) => {
   const { testApp, reader, client } = await connected();
   t.after(() => testApp.close());
-  const article = storedOverview({ source: ARTICLE });
-  await reader.inject({ method: "POST", url: "/api/overviews", body: article });
+  const article = await saveArticle(reader);
 
-  const result = await client.callTool("search_transcripts", { query: "bridge", id: article.id });
+  const everywhere = await client.callTool("search_transcripts", { query: "county condition" });
+  const within = await client.callTool("search_transcripts", { query: "spring", id: article.id });
+
+  assert.equal(everywhere.isError, false);
+  assert.ok(everywhere.text.includes(`- **${ARTICLE_TEXT_SOURCE.title}** (Example News · in 1 paragraph(s) of it · id ${article.id})`));
+  assert.ok(everywhere.text.includes('  - paragraph 1: "The **county** offered half, on one **condition**."'), everywhere.text);
+  assert.ok(within.text.includes('  - paragraph 2: "The town finds the rest by **spring**."'), within.text);
+});
+
+test("the app's own search and chat's keyword minutes still leave an article's text out", async (t) => {
+  const { testApp, reader } = await connected();
+  t.after(() => testApp.close());
+  await saveArticle(reader);
+
+  const found = await reader.inject({ method: "GET", url: "/api/search/transcripts?query=county" });
+  const minutes = await new TranscriptPassagesRepository(testApp.sql).search(reader.accountId, "county condition", { limit: 8 });
+
+  assert.equal(found.statusCode, 200, found.body);
+  assert.deepEqual(found.json().matches, []);
+  assert.deepEqual(minutes, []);
+});
+
+test("search_transcripts refuses a photo post's id, which keeps no transcript", async (t) => {
+  const { testApp, reader, client } = await connected();
+  t.after(() => testApp.close());
+  const post = storedOverview({ source: PHOTO_POST });
+  assert.equal((await reader.inject({ method: "POST", url: "/api/overviews", body: post })).statusCode, 201);
+
+  const result = await client.callTool("search_transcripts", { query: "bridge", id: post.id });
 
   assert.equal(result.isError, true);
-  assert.match(result.text, /Articles, recipes and photo posts keep no transcript/);
+  assert.match(result.text, /Photo and text posts keep no transcript/);
+});
+
+test("get_transcript reads an article's kept text under its headings, each paragraph numbered, from any paragraph", async (t) => {
+  const { testApp, reader, client } = await connected();
+  t.after(() => testApp.close());
+  const article = await saveArticle(reader);
+
+  const whole = await client.callTool("get_transcript", { id: article.id });
+  const fromTwo = await client.callTool("get_transcript", { id: article.id, paragraph: 2 });
+  const past = await client.callTool("get_transcript", { id: article.id, paragraph: 3 });
+  const timed = await client.callTool("get_transcript", { id: article.id, from: "1:00" });
+
+  assert.equal(whole.isError, false);
+  assert.equal(
+    whole.text,
+    [
+      "Bridge repairs\nExample News\nhttps://news.example.com/bridge",
+      "The reader's own copy of the page's text, each paragraph numbered: cite it as paragraph n.",
+      "[0] The bridge has been closed since March.",
+      "## [Who pays](https://news.example.com/bridge#who-pays)",
+      "[1] The county offered half, on one condition.",
+      "[2] • The town finds the rest by spring.",
+    ].join("\n\n"),
+  );
+  assert.ok(fromTwo.text.includes("## [Who pays]"), "a part starting mid-section still names its heading");
+  assert.ok(!fromTwo.text.includes("[1]"));
+  assert.ok(fromTwo.text.endsWith("This part runs paragraphs 2–2 of 0–2."));
+  assert.equal(past.isError, true);
+  assert.match(past.text, /There is no paragraph 3: this page's paragraphs run 0–2\./);
+  assert.equal(timed.isError, true);
+});
+
+test("get_transcript reads a long article in parts that carry on by cursor, reading no paragraph twice", async (t) => {
+  const { testApp, reader, client } = await connected();
+  t.after(() => testApp.close());
+  const paragraphs = Array.from({ length: 400 }, (_, number) => ({ number, kind: "paragraph" as const, text: `${number}: ${SENTENCE}` }));
+  const article = await saveArticle(
+    reader,
+    {},
+    makeStoredArticleText({ sections: [{ heading: null, level: null, anchor: null, paragraphs }] }),
+  );
+
+  const parts: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const { text } = await client.callTool("get_transcript", { id: article.id, ...(cursor === undefined ? {} : { cursor }) });
+    parts.push(text);
+    cursor = /call again with cursor "(\d+)"/.exec(text)?.[1];
+  } while (cursor !== undefined && parts.length < 20);
+
+  assert.ok(parts.length > 1);
+  const read = parts.flatMap((part) => [...part.matchAll(/^\[(\d+)\] /gm)].map((match) => Number(match[1])));
+  assert.deepEqual(
+    read,
+    paragraphs.map((paragraph) => paragraph.number),
+  );
+});
+
+test("get_transcript says plainly when an older article or recipe page kept no text", async (t) => {
+  const { testApp, reader, client } = await connected();
+  t.after(() => testApp.close());
+  const article = await saveArticle(reader, {}, null);
+
+  const result = await client.callTool("get_transcript", { id: article.id });
+
+  assert.equal(result.isError, true);
+  assert.match(result.text, /No text is kept for this article: overviews made before 30 November 2026 kept none\./);
 });
 
 test("get_transcript reads a source over two hours in parts that fit, each saying where it runs and how to carry on", async (t) => {

@@ -114,10 +114,10 @@ export const transcriptSnippet = (
     const terms = termsMarkedIn(block.text, query);
     return chosen === null || terms > chosen.terms ? { block, terms } : chosen;
   }, null);
-  if (best === null) {
-    return null;
-  }
-  const firstMark = marksIn(best.block.text, query)[0];
-  const text = cutAround(best.block.text, firstMark?.start ?? 0);
-  return { startMs: best.block.startMs, text, marks: marksIn(text, query) };
+  return best === null ? null : { startMs: best.block.startMs, ...textSnippet(best.block.text, query) };
+};
+
+export const textSnippet = (whole: string, query: TranscriptQuery): Omit<TranscriptSnippet, "startMs"> => {
+  const text = cutAround(whole, marksIn(whole, query)[0]?.start ?? 0);
+  return { text, marks: marksIn(text, query) };
 };

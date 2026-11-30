@@ -2,7 +2,7 @@ import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { VideoId, youTubeSource, type TranscriptSegment } from "@overview/domain";
-import { makeStoredTranscript } from "@overview/store-conformance";
+import { ARTICLE_TEXT_KEY, ARTICLE_TEXT_SOURCE, makeStoredArticleText, makeStoredTranscript } from "@overview/store-conformance";
 import { createTestApp, type TestApp } from "../testing/createTestApp.testHelper.js";
 import { storedOverview } from "../testing/storedRecords.testHelper.js";
 import { makeAccount, type TestAccount } from "../testing/TestAccount.testHelper.js";
@@ -95,4 +95,19 @@ test("a transcript kept before the index existed is indexed on the first search"
 
 test("a question's search words leave out the words every question has", () => {
   assert.deepEqual(keywordTermsOf("What does the video say about Ashwagandha's dose?"), ["ashwagandha", "dose"]);
+});
+
+test("an article's text kept before its paragraphs were indexed is indexed a paragraph a row on the next search", async (t) => {
+  const { testApp, account, repository } = await setUp(t);
+  const article = storedOverview({ source: ARTICLE_TEXT_SOURCE });
+  assert.equal((await account.inject({ method: "POST", url: "/api/overviews", body: article })).statusCode, 201);
+  const text = makeStoredArticleText();
+  assert.equal((await account.inject({ method: "PUT", url: `/api/transcripts/${ARTICLE_TEXT_KEY}`, body: text })).statusCode, 204);
+  await testApp.sql.query("delete from transcript_passages where account_id = $1", [account.accountId]);
+
+  assert.equal(await repository.backfill(account.accountId), 1);
+  const found = await repository.matching(account.accountId, { phrases: [], words: ["county"] }, 3, null, true);
+
+  assert.deepEqual(found, [{ videoId: ARTICLE_TEXT_KEY, mentions: 1, paragraph: 1 }]);
+  assert.deepEqual(await repository.matching(account.accountId, { phrases: [], words: ["county"] }, 3), []);
 });

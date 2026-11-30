@@ -246,7 +246,7 @@ assistant sees is what has reached the server through sync.
 | `list_tags` | every tag, the video's own and the reader's, with how many overviews carry it, most used first (OV-84) |
 | `get_overview` | one note in full, ending with the ids of the reader's conversations about it, if any |
 | `get_overviews` | many notes in full, chosen by `ids`, the search filters, or both. 10 a call |
-| `get_transcript` | one video's or episode's transcript, by its overview's id, in parts of at most 30,000 characters, from a time or a cursor (OV-346) |
+| `get_transcript` | one video's or episode's transcript, or an article's or recipe page's kept text, by its overview's id, in parts of at most 30,000 characters, from a time, a paragraph or a cursor (OV-346, OV-432) |
 | `search_transcripts` | words said in the reader's transcripts: up to 30 overviews, most minutes first, each with up to 3 moments linked to the video and the sentence said; `id` keeps to one (OV-346, `transcript-search.md`) |
 | `list_chats` | the reader's conversations about their overviews in the app, newest first, by `overview`, by `project` or across the library: first question, overview, question count, last date, id. 50 a page (OV-311) |
 | `get_chat` | one conversation, `chatMarkdown`: each question and answer, each answer's citations as timestamp links (times alone for an episode) or the other conversation it built on, and a flag on an answer the source didn't cover. 20 messages a page (OV-311) |
