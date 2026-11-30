@@ -218,6 +218,15 @@ export type WrittenSource = WebSource | WrittenPost;
 
 export const isWrittenSource = (source: Source): source is WrittenSource => source.kind === "web" || isWrittenPost(source);
 
+// A reel written from its caption alone is read as a post is: docs/features/social-posts.md, "From the caption alone".
+export interface NoteShape {
+  source: Source;
+  article?: unknown;
+}
+
+export const isWrittenNote = (note: NoteShape): boolean =>
+  isWrittenSource(note.source) || (isSocialSource(note.source) && note.article !== null && note.article !== undefined);
+
 export const POST_LEAST_WORDS = 30;
 
 // Under this, a note would only restate the post: nothing is spent on it.

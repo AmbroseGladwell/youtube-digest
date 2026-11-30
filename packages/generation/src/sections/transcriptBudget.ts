@@ -41,3 +41,6 @@ export const refuseWithoutSpeech = (input: CountedInput): void => {
 // The stop before anything is spent, counted as the note counts: the words said and the caption's, together.
 export const saysTooLittle = (segments: readonly { text: string }[], caption: string): boolean =>
   transcriptWords({ transcript: segments }) + captionWords(caption) < NO_SPEECH_WORDS;
+
+// Enough to write a reel's note from its caption alone: docs/features/social-posts.md, "From the caption alone".
+export const captionAloneIsEnough = (caption: string): boolean => captionWords(caption) >= NO_SPEECH_WORDS;

@@ -10,7 +10,7 @@ import { isArticleLink, useArticleLink } from "./useArticleLink.js";
 import { useStartArticleFromLink } from "./useStartArticleFromLink.js";
 import { isPlatformPodcastLink, usePodcastLink } from "./usePodcastLink.js";
 import { isTikTokLink, useTikTokLink } from "./useTikTokLink.js";
-import { isSocialLink, useSocialLink } from "./useSocialLink.js";
+import { isSocialLink, startsWithoutAsking, useSocialLink } from "./useSocialLink.js";
 import { pastedLinkState } from "./util/pastedLinkState.js";
 import { transcribeChoiceOf } from "../podcasts/util/episodeActionOf.js";
 
@@ -62,11 +62,7 @@ export const useStartFromLink = () => {
     }
     // A video needing transcribing is asked in the dialog, where the choice is offered.
     if (pasted.socialShown) {
-      if (
-        social.link.status === "found" &&
-        social.link.stop === null &&
-        (social.link.words !== null || social.link.post.media !== "video")
-      ) {
+      if (social.link.status === "found" && social.link.stop === null && startsWithoutAsking(social.link)) {
         setValidationError(null);
         controller.startSocial({ post: social.link.post, words: social.link.words, from: "home" });
         controller.open();

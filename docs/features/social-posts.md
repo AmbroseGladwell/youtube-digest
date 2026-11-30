@@ -52,7 +52,7 @@ Checked live on 23 Nov 2026 (OV-365's card has the findings):
 | | Instagram `GET /v1/instagram/post` | Facebook `GET /v1/facebook/post` |
 |---|---|---|
 | Cost | 1 credit; a missing post 0 | 1 credit, captions included |
-| Kind | `__typename`: `XDTGraphVideo`, `XDTGraphImage`, `XDTGraphSidecar` (a carousel, treated as photos) | `video` present → video; else `image_url` → photo; else text |
+| Kind | `__typename`: `XDTGraphVideo`, `XDTGraphImage`, `XDTGraphSidecar` (a carousel, treated as photos) | `video.id` present → video; else `image_url` → photo; else text. A photo or text post still carries a `video` object, every field null (found 30 Nov 2026: such posts had all failed to read until then) |
 | Description | `edge_media_to_caption.edges[0].node.text` | `description` |
 | Length | `video_duration`, seconds | `video.length_in_second` |
 | File | `video_url` | `video.sd_url` (smaller), else `hd_url` |
@@ -165,8 +165,34 @@ whose description is mostly links.
 - **Measured** on `capture.newOverview.finished`: `wordSource` (`transcript`,
   `transcript+caption`, `post-text`) and `captionWords`, counts only, never the caption.
 
-Not yet (OV-434's later slices): a reel with no words at all, or only lyrics, written from its
-caption alone; a Post kind for photo and text posts; the note saying where its words came from.
+## From the caption alone
+
+OV-434, slice 2. A reel with nothing usable said, but a caption that carries it, is **written as
+a post is**, from its caption (owner, 29 Nov 2026): the article prompt, a one-section article of
+the caption (`postAsArticle`), and the reel's own source back, cover and "Watch on Instagram"
+included. It happens when the cleaned caption reaches 30 words (`captionAloneIsEnough`) and:
+
+- the reel has no words and **nothing can transcribe it** (no hours left, too long, our server
+  can't). Where transcribing is offered, it is still offered first: it makes the better note.
+- or the kind check hears **only music** (`nothing-to-summarise`): the run catches that stop and
+  writes from the caption instead. With a thin caption, the stop stands.
+
+Such a note is **read, not watched**. `isWrittenNote` (domain) asks it of a whole note: a written
+source, or a social source whose note has an `article`. Time saved, chat, "Read it anyway?",
+citations, the MCP transcript tools and the reader's player and tabs ask it, so the note has no
+player and no Transcript tab, as a photo post has none. Nothing new is stored on the record.
+`wordSource` is `caption`. It counts as one overview (owner).
+
+**Measured on 7 real Facebook links (30 Nov 2026):** 4 reels of 7 to 8 seconds, each with a
+caption of 230 to 370 cleaned words. Whisper heard nothing in three (music under on-screen
+text) and 12 clearly spoken words in the fourth (no-speech probability 0). Those three are the
+case this section is for. The fourth passes on its words and caption together; its kind check
+answered `process` with the caption and `nothing` without it, so the caption decides the kind
+check too. None of the set was sung, so the lyrics signal (the kind check against a code check
+on repetition or Whisper's own confidence) is still to be measured on reels with lyrics.
+
+Not yet (OV-434's later slices): a Post kind for photo and text posts; the note saying where its
+words came from.
 
 ## Pasting a link
 

@@ -1,9 +1,16 @@
-import { captionWords, isClipSource, isWrittenSource, wordSourceOf, type Overview, type WordSource } from "@overview/domain";
+import { captionWords, isClipSource, isWrittenNote, isWrittenSource, wordSourceOf, type Overview, type WordSource } from "@overview/domain";
 
 export interface ClipWordProps {
   wordSource?: WordSource;
   captionWords?: number;
 }
+
+const noteWordsOf = (overview: Overview) => {
+  if (isWrittenSource(overview.source)) {
+    return "post" as const;
+  }
+  return isWrittenNote(overview) ? ("caption" as const) : ("spoken" as const);
+};
 
 // Counts only, never the caption: docs/features/social-posts.md, "Counting the caption".
 export const clipWordProps = (overview: Overview, caption: string | null): ClipWordProps => {
@@ -11,5 +18,5 @@ export const clipWordProps = (overview: Overview, caption: string | null): ClipW
     return {};
   }
   const words = captionWords(caption);
-  return { wordSource: wordSourceOf(isWrittenSource(overview.source), words), captionWords: words };
+  return { wordSource: wordSourceOf(noteWordsOf(overview), words), captionWords: words };
 };

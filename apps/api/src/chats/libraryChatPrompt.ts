@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  isSocialSource,
+  isWrittenNote,
   isWrittenSource,
   chatSourceKind,
   formatClock,
@@ -84,8 +86,9 @@ export interface LibraryChatMaterial {
 
 const labelled = (label: string, overview: Overview) => overviewMarkdown(overview, { partIds: true, partIdPrefix: `${label}.` });
 
-const minutesOf = ({ source }: Overview): number | null => {
-  if (isWrittenSource(source)) {
+const minutesOf = (overview: Overview): number | null => {
+  const { source } = overview;
+  if (isWrittenSource(source) || (isSocialSource(source) && isWrittenNote(overview))) {
     return Math.max(1, Math.round(source.wordCount / WORDS_A_MINUTE));
   }
   return source.durationMs === null ? null : Math.max(1, Math.round(source.durationMs / 60_000));

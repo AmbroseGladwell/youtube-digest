@@ -1,3 +1,4 @@
+import { captionAloneIsEnough } from "@overview/generation";
 import {
   type TranscribeChoice,
   articleReadMinutes,
@@ -237,9 +238,12 @@ const socialSourceFor = (platform: SocialPlatform): OnboardingSource => {
       if (!isVideo && wordCount(post.description) < POST_LEAST_WORDS) {
         throw new SocialPostTooShortError(wordCount(post.description));
       }
-      if (isVideo && words === null && (!isTranscribable(transcription) || transcription.status === "too-long")) {
+      const untranscribable = !isTranscribable(transcription) || transcription.status === "too-long";
+      const fromCaption = isVideo && words === null && untranscribable && captionAloneIsEnough(post.description);
+      if (isVideo && words === null && untranscribable && !fromCaption) {
         throw new SocialNoWordsError();
       }
+      const transcribing = isVideo && words === null && !fromCaption;
       const opening = (words?.transcript.segments ?? [])
         .map((segment) => segment.text)
         .join(" ")
@@ -248,18 +252,18 @@ const socialSourceFor = (platform: SocialPlatform): OnboardingSource => {
         source: socialSource(post),
         recipe: null,
         about: [post.description.trim(), opening].filter((part) => part !== "").join("\n\n"),
-        ...(isVideo && words === null && transcription !== null ? { episodeWords: { words: "none", transcription } } : {}),
+        ...(transcribing && transcription !== null ? { episodeWords: { words: "none", transcription } } : {}),
       });
       await waitToSpend();
       if (isCancelled()) {
         throw new GenerationCancelledError();
       }
-      if (!isVideo) {
+      if (!isVideo || fromCaption) {
         onSourceWords?.(wordCount(post.description));
       }
       const choice = transcribe ?? (transcription?.status === "free" ? "free" : "chosen");
       return makers.social(
-        { post, words, transcribe: isVideo && words === null ? choice : undefined },
+        { post, words, transcribe: transcribing ? choice : undefined },
         {
           isCancelled,
           onTranscription,

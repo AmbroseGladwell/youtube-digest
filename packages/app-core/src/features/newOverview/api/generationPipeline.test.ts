@@ -25,7 +25,7 @@ import {
 } from "@overview/domain";
 import { TranscriptFetchError, TranscriptFetchFailure } from "@overview/transcripts";
 import type { PodcastTranscript } from "../../podcasts/api/podcastTranscript.js";
-import type { GenerationInput } from "@overview/generation";
+import { NoSpeechError, type GenerationInput } from "@overview/generation";
 import {
   makeArticleOverview,
   makeOverview,
@@ -37,6 +37,7 @@ import { makeTopic } from "../../overviews/types/TopicFactory.testHelper.js";
 import { InMemoryProjectStore } from "../../projects/types/InMemoryProjectStore.testHelper.js";
 import { makeProject } from "../../projects/types/ProjectFactory.testHelper.js";
 import type { TranscriptSource } from "../../transcripts/types/TranscriptSource.js";
+import { SocialNoWordsError } from "./SocialNoWordsError.js";
 import { SocialPostTooShortError } from "./SocialPostTooShortError.js";
 import { ArticleAlreadyHeldError } from "./ArticleAlreadyHeldError.js";
 import { ArticleReadError } from "./ArticleReadError.js";
@@ -828,6 +829,48 @@ describe("runSocialOverviewGeneration", () => {
       runSocialOverviewGeneration({ ...reel, media: "text", durationSeconds: null, description: "Sunday vibes" }, async () => words, deps),
     ).rejects.toBeInstanceOf(SocialPostTooShortError);
     expect(made).toHaveLength(0);
+  });
+
+  it("writes a reel with no words and nothing to transcribe from its caption alone, keeping it a reel", async () => {
+    const { deps, made, kept } = setUp();
+    await runSocialOverviewGeneration(reel, async () => null, deps);
+    const input = made[0] as { social: { media: string }; article: { sections: { text: string }[] }; video?: unknown };
+    expect(input.social.media).toBe("video");
+    expect(input.article.sections[0]?.text.endsWith(lastLine)).toBe(true);
+    expect(input.video).toBeUndefined();
+    expect(kept).toHaveLength(0);
+  });
+
+  it("stops a reel with no words when its caption is only tags, before spending anything", async () => {
+    const { deps, made } = setUp();
+    await expect(
+      runSocialOverviewGeneration({ ...reel, description: "#basil #herbs @windowsillgarden" }, async () => null, deps),
+    ).rejects.toBeInstanceOf(SocialNoWordsError);
+    expect(made).toHaveLength(0);
+  });
+
+  it("writes a reel heard as only music from its caption, when the caption carries it", async () => {
+    const { deps, made } = setUp();
+    const makeOverview: GenerationPipelineDeps["makeOverview"] = async (input, meta) => {
+      if ("video" in input) {
+        made.push(input);
+        throw new NoSpeechError("nothing-to-summarise");
+      }
+      return deps.makeOverview(input, meta);
+    };
+    await runSocialOverviewGeneration(reel, async () => words, { ...deps, makeOverview });
+    expect(made).toHaveLength(2);
+    expect(made[1]).toHaveProperty("article");
+  });
+
+  it("stops a reel heard as only music when its caption is too thin to write from", async () => {
+    const { deps } = setUp();
+    const makeOverview: GenerationPipelineDeps["makeOverview"] = async () => {
+      throw new NoSpeechError("nothing-to-summarise");
+    };
+    await expect(
+      runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, async () => words, { ...deps, makeOverview }),
+    ).rejects.toMatchObject({ reason: "nothing-to-summarise" });
   });
 
   it("refuses a post already in the library before asking for its words", async () => {

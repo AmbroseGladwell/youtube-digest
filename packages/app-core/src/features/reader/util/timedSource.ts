@@ -1,9 +1,11 @@
 import {
+  isWrittenNote,
   isWrittenSource,
   SOCIAL_PLATFORM_NAME,
   SocialPlatform,
   sourceKey,
   sourceName,
+  type NoteShape,
   type Source,
   type VideoSource,
 } from "@overview/domain";
@@ -26,6 +28,9 @@ export const timedSource = (source: Source): VideoSource | null => {
     thumbnailUrl: source.imageUrl,
   };
 };
+
+// A reel written from its caption has no player, as a post has none (docs/features/social-posts.md).
+export const timedNoteSource = (note: NoteShape): VideoSource | null => (isWrittenNote(note) ? null : timedSource(note.source));
 
 // A timed source's id is its source key: docs/features/source-identity.md, "Why YouTube's key is unprefixed".
 export const timedNoun = (video: Pick<VideoSource, "id">): "video" | "episode" => (video.id?.startsWith("podcast:") ? "episode" : "video");

@@ -11,7 +11,7 @@ import {
   type SocialReadFailure,
   type TranscriptionOffer,
 } from "@overview/domain";
-import { saysTooLittle } from "@overview/generation";
+import { captionAloneIsEnough, saysTooLittle } from "@overview/generation";
 import { createFetchSocialApi } from "@overview/sync";
 import { useStores } from "../../stores/StoresContext.js";
 import { libraryAccountIdOf } from "../sync/types/SyncConnection.js";
@@ -32,6 +32,8 @@ export type SocialLink =
   | { status: "failed"; reason: SocialReadFailure }
   | { status: "unreachable" };
 
+type FoundSocialLink = Extract<SocialLink, { status: "found" }>;
+
 const SETTLED_MS = 350;
 const KEPT_MS = 5 * 60 * 1000;
 
@@ -42,10 +44,17 @@ const stopOf = (post: SocialPost, words: SocialWords | null, transcription: Tran
     return wordCount(post.description) < POST_LEAST_WORDS ? "too-few-words" : null;
   }
   if (words === null) {
-    return isTranscribable(transcription) ? null : "no-words";
+    return isTranscribable(transcription) || captionAloneIsEnough(post.description) ? null : "no-words";
   }
   return saysTooLittle(words.transcript.segments, post.description) ? "no-speech" : null;
 };
+
+// No words and none to transcribe, but a caption that carries it: docs/features/social-posts.md, "From the caption alone".
+export const writesFromCaption = (link: Pick<FoundSocialLink, "post" | "words" | "transcription">): boolean =>
+  link.post.media === "video" && link.words === null && !isTranscribable(link.transcription) && captionAloneIsEnough(link.post.description);
+
+export const startsWithoutAsking = (link: Pick<FoundSocialLink, "post" | "words" | "transcription">): boolean =>
+  link.words !== null || link.post.media !== "video" || writesFromCaption(link);
 
 // Read through our server as soon as it settles: docs/features/social-posts.md, "Pasting a link".
 export const useSocialLink = (url: string) => {

@@ -24,11 +24,12 @@ import {
   recipeActions as actionsOf,
   citedOverviewPart,
   chatRecordId,
+  isWrittenNote,
 } from "@overview/domain";
 import { CITED_PLACE_STATE, citedPlaceFromLocation } from "../util/citedPlaceFromLocation.js";
 import { TRANSCRIPT_MOMENT_STATE, transcriptMomentFromLocation } from "../util/transcriptMomentFromLocation.js";
 import { CONVERSATION_STATE, conversationFromLocation } from "../util/conversationFromLocation.js";
-import { timedSource } from "../util/timedSource.js";
+import { timedNoteSource } from "../util/timedSource.js";
 import { useEpisodeEngine } from "../episode/useEpisodeEngine.js";
 import { EpisodePlayer } from "../components/EpisodePlayer/EpisodePlayer.js";
 import { TikTokMiniBar, TikTokPlayer } from "../components/TikTokPlayer/TikTokPlayer.js";
@@ -212,7 +213,7 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
   };
 
   const overview = overviewQuery.data?.overview ?? null;
-  const video = useMemo(() => (overview === null ? null : timedSource(overview.source)), [overview]);
+  const video = useMemo(() => (overview === null ? null : timedNoteSource(overview)), [overview]);
   const webArticle =
     overview?.source.kind === "web" && overview.article !== null ? { source: overview.source, article: overview.article } : null;
   const recipe = overview?.recipe ?? null;
@@ -223,10 +224,11 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
     if (recipePage !== null) {
       return ["Overview" as const];
     }
-    if (webArticle === null) {
+    const written = overview !== null && overview.article !== null && isWrittenNote(overview) ? overview.article : null;
+    if (written === null) {
       return timedSourceTabs(overview?.chapters?.length ?? null, recipeNote !== null);
     }
-    return webArticle.article.chapters.length > 1 ? ARTICLE_TABS : ["Overview" as const];
+    return written.chapters.length > 1 ? ARTICLE_TABS : ["Overview" as const];
   };
   const tabsShown = tabsShownFor();
   useEffect(() => setRecipeScale(null), [overviewId]);

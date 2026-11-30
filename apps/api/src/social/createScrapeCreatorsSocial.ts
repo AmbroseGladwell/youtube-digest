@@ -47,7 +47,7 @@ const FacebookAnswer = z.object({
   image_url: z.string().nullish(),
   video: z
     .object({
-      id: z.string(),
+      id: z.string().nullish(),
       sd_url: z.string().nullish(),
       hd_url: z.string().nullish(),
       length_in_second: z.number().nullish(),
@@ -112,8 +112,10 @@ const facebookPostOf = (body: unknown): Found | null => {
     return null;
   }
   const { post_id, description, creation_time, url, image_url, video, author, transcript } = answer.data;
-  const id = video?.id ?? post_id;
-  const media = facebookMediaOf(video !== null && video !== undefined, httpsOrNull(image_url) !== null);
+  // A photo or text post still carries a video object, every field of it null.
+  const videoId = video?.id ?? null;
+  const id = videoId ?? post_id;
+  const media = facebookMediaOf(videoId !== null, httpsOrNull(image_url) !== null);
   const parsed = SocialPost.safeParse({
     platform: "facebook",
     id,

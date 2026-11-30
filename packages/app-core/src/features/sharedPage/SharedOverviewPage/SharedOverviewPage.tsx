@@ -22,6 +22,7 @@ import {
   sourceName,
   sourceUrl,
   isWrittenPost,
+  isWrittenNote,
 } from "@overview/domain";
 import { Routes } from "../../../app/Routes.js";
 import { StrokeIcon } from "../../../components/shared/StrokeIcon/StrokeIcon.js";
@@ -30,7 +31,7 @@ import { CookingMode } from "../../reader/components/CookingMode/CookingMode.js"
 import { ChaptersPanel } from "../../reader/components/ChaptersPanel/ChaptersPanel.js";
 import { HeadImage } from "../../reader/components/HeadImage/HeadImage.js";
 import { EpisodeArt } from "../../reader/components/EpisodeArt/EpisodeArt.js";
-import { timedSource } from "../../reader/util/timedSource.js";
+import { timedNoteSource } from "../../reader/util/timedSource.js";
 import { useEpisodeEngine } from "../../reader/episode/useEpisodeEngine.js";
 import { TikTokPlayer } from "../../reader/components/TikTokPlayer/TikTokPlayer.js";
 import { useTikTokEngine } from "../../reader/tiktok/useTikTokEngine.js";
@@ -163,13 +164,13 @@ const sourceLinkLabel = (source: Source, recipeVideo: boolean, recipePage: boole
 
 const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "shared" }> }) => {
   const { note, transcript } = payload.snapshot;
-  const video = useMemo(() => timedSource(note.source), [note.source]);
+  const video = useMemo(() => timedNoteSource(note), [note]);
   const webArticle = note.source.kind === "web" && note.article != null ? { source: note.source, article: note.article } : null;
   const recipePage = note.source.kind === "web" && note.recipe != null ? { source: note.source, recipe: note.recipe } : null;
   const recipeNote = note.recipe != null ? { source: note.source, recipe: note.recipe } : null;
   const tabsShown = tabsShownFor(
     recipePage !== null,
-    webArticle?.article.chapters.length ?? null,
+    note.article != null && isWrittenNote(note) ? note.article.chapters.length : null,
     note.chapters?.length ?? null,
     recipeNote !== null,
   );
