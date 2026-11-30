@@ -873,6 +873,39 @@ describe("runSocialOverviewGeneration", () => {
     ).rejects.toMatchObject({ reason: "nothing-to-summarise" });
   });
 
+  it("writes a reel whose every line was heard as music from its caption, and keeps those lines for the reader", async () => {
+    const { deps, made, kept } = setUp();
+    const sung: SocialWords = { ...words, transcript: { ...words.transcript, musicSegments: [0] } };
+    await runSocialOverviewGeneration(reel, async () => sung, deps);
+    expect(made[0]).toHaveProperty("article");
+    expect(kept[0]?.musicSegments).toEqual([0]);
+  });
+
+  it("writes a reel from what was said, leaving out the lines heard as music", async () => {
+    const { deps, made } = setUp();
+    const mixed: SocialWords = {
+      ...words,
+      transcript: {
+        ...words.transcript,
+        segments: [...words.transcript.segments, { startMs: 4_000, endMs: 50_000, text: "Go like a heart" }],
+        musicSegments: [1],
+      },
+    };
+    await runSocialOverviewGeneration(reel, async () => mixed, deps);
+    expect((made[0] as { transcript: { text: string }[] }).transcript.map((segment) => segment.text)).toEqual([
+      "Pinch the top leaves first.",
+    ]);
+  });
+
+  it("stops a reel heard only as music when its caption is too thin to write from", async () => {
+    const { deps, made } = setUp();
+    const sung: SocialWords = { ...words, transcript: { ...words.transcript, musicSegments: [0] } };
+    await expect(runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, async () => sung, deps)).rejects.toMatchObject({
+      reason: "nothing-to-summarise",
+    });
+    expect(made).toHaveLength(0);
+  });
+
   it("refuses a post already in the library before asking for its words", async () => {
     const { deps, made } = setUp([makeSocialOverview()]);
     let asked = false;

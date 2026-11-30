@@ -1029,13 +1029,18 @@ export const analyticsEvents = {
         { from: CaptureEntry, when: TranscribeChoice, episodeMinutes: z.number().optional(), source: TranscribedSource.optional() },
       ),
       finished: event(
-        "An episode's words came back from transcribing; how long the reader waited for a transcriber to start and then for the words, measured by the app",
+        "An episode's words came back from transcribing; how long the reader waited for a transcriber to start and then for the words, measured by the app, and how many of its lines and words were heard as music",
         {
           from: CaptureEntry,
           waitedMs: z.number(),
           transcribingMs: z.number(),
           episodeMinutes: z.number().optional(),
           source: TranscribedSource.optional(),
+          // Counts only, never the words; absent from a transcriber that doesn't say (OV-434).
+          segments: z.number().int().nonnegative().optional(),
+          musicSegments: z.number().int().nonnegative().optional(),
+          words: z.number().int().nonnegative().optional(),
+          musicWords: z.number().int().nonnegative().optional(),
         },
       ),
       failed: event("A transcription ended without words, or our server wouldn't start it, and why; nothing was counted", {

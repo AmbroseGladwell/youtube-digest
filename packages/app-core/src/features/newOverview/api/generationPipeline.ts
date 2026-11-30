@@ -19,7 +19,9 @@ import {
   type ArticleRead,
   type CaptureTranscriptSource,
   type ClientTimingReport,
+  spokenSegments,
   type ExtractedArticle,
+  type TranscriptSegment,
   type SocialSource,
   type NoteKind,
   type Overview,
@@ -270,15 +272,16 @@ export const runTikTokOverviewGeneration = async (
   stopIfCancelled(options);
   await deps.transcriptStore.saveTranscript({ ...transcript, videoId: key });
   const clip = clipAsVideo(tiktok, video.description);
-  const transcriptWords = transcript.segments.reduce((total, segment) => total + countWords(segment.text), 0);
-  const transcriptOpening = transcript.segments
+  const said = spokenOrStop(transcript);
+  const transcriptWords = said.reduce((total, segment) => total + countWords(segment.text), 0);
+  const transcriptOpening = said
     .map((segment) => segment.text)
     .join(" ")
     .slice(0, TRANSCRIPT_OPENING_CHARACTERS);
   options.onProgress?.({ video: clip, transcriptWords, transcriptSource, transcriptOpening });
   stopIfCancelled(options);
   return writeOverview(
-    { tiktok, video: clip, transcript: transcript.segments, ...(options.noteKind === undefined ? {} : { noteKind: options.noteKind }) },
+    { tiktok, video: clip, transcript: said, ...(options.noteKind === undefined ? {} : { noteKind: options.noteKind }) },
     deps,
     options,
   );
@@ -337,15 +340,22 @@ export const runSocialOverviewGeneration = async (
   stopIfCancelled(options);
   await deps.transcriptStore.saveTranscript({ ...transcript, videoId: key });
   const video = postAsVideo(social, post.description);
-  const transcriptWords = transcript.segments.reduce((total, segment) => total + countWords(segment.text), 0);
-  const transcriptOpening = transcript.segments
+  const said = spokenSegments(transcript);
+  if (said.length === 0) {
+    if (captionArticleOf(social, post.description) === null) {
+      throw new NoSpeechError("nothing-to-summarise");
+    }
+    return fromCaption();
+  }
+  const transcriptWords = said.reduce((total, segment) => total + countWords(segment.text), 0);
+  const transcriptOpening = said
     .map((segment) => segment.text)
     .join(" ")
     .slice(0, TRANSCRIPT_OPENING_CHARACTERS);
   options.onProgress?.({ video, transcriptWords, transcriptSource, transcriptOpening });
   stopIfCancelled(options);
   return writeOverview(
-    { social, video, transcript: transcript.segments, ...(options.noteKind === undefined ? {} : { noteKind: options.noteKind }) },
+    { social, video, transcript: said, ...(options.noteKind === undefined ? {} : { noteKind: options.noteKind }) },
     deps,
     options,
   ).catch((error: unknown) => {
@@ -354,6 +364,15 @@ export const runSocialOverviewGeneration = async (
     }
     throw error;
   });
+};
+
+// All of it heard as music: docs/features/social-posts.md, "Lyrics".
+const spokenOrStop = (transcript: StoredTranscript): TranscriptSegment[] => {
+  const said = spokenSegments(transcript);
+  if (said.length === 0) {
+    throw new NoSpeechError("nothing-to-summarise");
+  }
+  return said;
 };
 
 // Only lyrics or nothing said, and a caption that carries it: docs/features/social-posts.md, "From the caption alone".
@@ -396,7 +415,7 @@ const savedWhatToWrite = async (capture: SavedCapture, transcripts: TranscriptSt
   if (stored === null) {
     throw new SavedSourceNeedsReadingError();
   }
-  const transcript = stored.segments;
+  const transcript = source.kind === "youtube" || source.kind === "podcast" ? stored.segments : spokenOrStop(stored);
   switch (source.kind) {
     case "youtube":
       return { video: notes === "" ? source : { ...source, fullDescription: notes }, transcript };

@@ -191,6 +191,32 @@ answered `process` with the caption and `nothing` without it, so the caption dec
 check too. None of the set was sung, so the lyrics signal (the kind check against a code check
 on repetition or Whisper's own confidence) is still to be measured on reels with lyrics.
 
+## Lyrics
+
+OV-434, slice 2b. Whisper writes down sung words as if they were said, so a long song under a
+thin caption could pass the 30-word floor on its lyrics. Our transcriber now marks the lines it
+heard as music, and **those lines never count and are never written from**.
+
+- **Measured, then chosen (30 Nov 2026), on 12 real links:** talk came back sure of itself
+  (Whisper's mean log-probability about -0.03) at about three words a second. Music came back
+  unsure (-0.41 to -0.95) and slow: one segment held 4 words over 45 seconds. Whisper's
+  no-speech probability was 0 on every reel, music or talk, so it isn't used.
+- **The rule (`musicSegmentsOf`, API):** a segment is music when its confidence is under -0.35
+  **and** it holds under one word a second. Both, so a sung line at a talking pace and slow
+  careful talk both stay words. The thresholds are deliberately wide of what was measured.
+- **Where it's kept:** the worker sends each segment's confidence; the API marks the music
+  lines as `musicSegments` (their indexes) on the stored transcript and drops the confidences.
+  The reader's transcript keeps every line, so the read-along still shows the lyrics.
+- **Where it's used:** a TikTok's, Instagram's or Facebook's note is written from
+  `spokenSegments`, the transcript without its music lines; a regeneration from the kept
+  transcript does the same. All music and a caption that carries it: written from the caption
+  (above). All music and a thin caption: the honest "music or sound rather than talk" stop.
+- **Only our transcriber marks anything.** A platform's own captions carry no confidence, so
+  they are taken as said, and the kind check's `nothing` answer stays the guard there.
+- **Measured live:** `capture.episodeTranscription.finished` carries `segments`,
+  `musicSegments`, `words` and `musicWords`, counts only; the server's `episode transcribed`
+  line carries `musicSegments`.
+
 Not yet (OV-434's later slices): a Post kind for photo and text posts; the note saying where its
 words came from.
 

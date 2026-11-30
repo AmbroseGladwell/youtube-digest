@@ -11,5 +11,7 @@ export const StoredTranscript = z.object({
   fetchedAt: z.iso.datetime(),
   // Optional: a missing block is a one-call cache miss, not a migration (docs/features/watching-detection.md).
   video: VideoSource.optional(),
+  // Heard as music rather than talk, so never counted or written from: docs/features/social-posts.md, "Lyrics".
+  musicSegments: z.array(z.int().nonnegative()).optional(),
 });
 export type StoredTranscript = z.infer<typeof StoredTranscript>;
