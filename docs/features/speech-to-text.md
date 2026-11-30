@@ -229,7 +229,11 @@ alone leaves transcribing off, so the secret can go into Fly before the address 
 | The Modal CLI's token | `overview-dev` | `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` in `overview-prod`, a token of its own |
 
 `task deploy:stt` runs `services/stt/deploy_prod.sh` under `overview-prod`: it sets the Modal secret,
-deploys, and checks a call without the token is refused, printing no value. Production's
+deploys, and checks a call without the token is refused, printing no value. It first installs the
+Modal CLI itself (the `deploy` dependency group, `uv sync --only-group deploy --inexact`), so a fresh
+worktree needs only the dev shell and the Bitwarden token; nothing a benchmark installed is removed.
+The dev shell doesn't sync the services' venvs on entry (owner, 30 Nov 2026, OV-435): most sessions
+never deploy, and the benchmark group is hundreds of MB. Production's
 Bitwarden token can read `overview-prod`; the local one can't, by design.
 
 The order in production, each step safe on its own:

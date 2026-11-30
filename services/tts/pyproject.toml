@@ -12,6 +12,9 @@ dependencies = [
 
 [dependency-groups]
 benchmark = [
+    { include-group = "deploy" },
+]
+deploy = [
     "modal>=1.0",
 ]
 dev = [

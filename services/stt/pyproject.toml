@@ -11,6 +11,9 @@ benchmark = [
     "onnx-asr[cpu,hub]>=0.7",
     "jiwer>=4.0",
     "numpy>=2.0",
+    { include-group = "deploy" },
+]
+deploy = [
     "modal>=1.0",
 ]
 

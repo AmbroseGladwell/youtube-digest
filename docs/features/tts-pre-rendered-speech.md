@@ -168,7 +168,7 @@ afterwards (`modal app stop overview-tts-spike`).
 - **Containers:** two renders share one container (`max_inputs` and `renders_at_once` 2), at most 5 containers at once, each staying up 5 s after its last request (20 s at first: the first real plays, 27 Nov, paid more for that idle than for speaking).
 - **Kokoro on the GPU:** `KokoroSynthesiser(providers=["CUDAExecutionProvider", …])`. A container where Kokoro didn't land on the GPU refuses to start rather than render slowly.
 - **Token:** every request needs `Authorization: Bearer <TTS_TOKEN>`, the Modal secret named after the app.
-- **Apps:** `overview-tts` for dev and `overview-tts-prod` for production, each deployed by `task deploy:tts:modal [ENV=prod]`. That puts the Bitwarden project's `TTS_TOKEN` into the secret, deploys, and checks that a call without the token gets 401.
+- **Apps:** `overview-tts` for dev and `overview-tts-prod` for production, each deployed by `task deploy:tts:modal [ENV=prod]`. That installs the Modal CLI (the `deploy` dependency group, as `deploy:stt` does), puts the Bitwarden project's `TTS_TOKEN` into the secret, deploys, and checks that a call without the token gets 401.
 
 Measured through its HTTPS endpoint from London, 26 Nov 2026 (dev app):
 
