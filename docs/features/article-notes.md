@@ -130,7 +130,8 @@ absent rather than null on a video, so a share's content hash doesn't move.
 ## On screen
 
 Designs 77k–77bb in Claude Design. The note is visibly the same note: a source line above the title,
-the author, date and read time under it, no Transcript tab, and key points ending in their chapter
+the author, date and read time under it, no Transcript tab (an Article tab since OV-432, when
+the page's text was kept: `article-text.md`), and key points ending in their chapter
 where a video shows a timestamp. One chapter drops the tabs and the links, since a link could only go
 to the top. Time saved uses 230 words a minute in place of a video's length.
 

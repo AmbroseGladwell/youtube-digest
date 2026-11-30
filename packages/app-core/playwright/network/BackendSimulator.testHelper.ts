@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
 import {
+  articleSourceId,
+  type SourceKey,
   CLIENT_VERSION,
   CURRENT_SCHEMA_VERSIONS,
   type FeedbackRequest,
@@ -65,6 +67,7 @@ import {
   type SharedOverview,
   type ShareRequest,
   type StoredTranscript,
+  type KeptSourceText,
   type Topic,
   type TopicMatchInput,
   type TopicSuggestionInput,
@@ -273,7 +276,7 @@ export class BackendSimulator {
   #seedOverviews: Overview[] = [];
   #seedStates: OverviewState[] = [];
   #seedTopics: Topic[] = [];
-  #seedTranscripts: StoredTranscript[] = [];
+  #seedTranscripts: KeptSourceText[] = [];
   #seedCaptures: Capture[] = [];
   #seedUnreadable: UnreadableRecord[] = [];
 
@@ -348,6 +351,8 @@ export class BackendSimulator {
   #articleReadTrialTokens: Array<string | null> = [];
   #articleReadsSpent: "trial-reads" | "trial-reads-address" | null = null;
   #articleAnswer: ArticleRead = { status: "failed", reason: "nothing-readable" };
+  // As the server does, an article's overview is filed under its link's own id, worked out ahead since the handler can't wait.
+  #articleSourceIds = new Map<string, SourceKey>();
   #podcastAnswer: PodcastRead = { status: "failed", reason: "not-an-episode" };
   #tiktokAnswer: TikTokRead | "unavailable" = "unavailable";
   #tiktokReads: string[] = [];
@@ -544,7 +549,9 @@ export class BackendSimulator {
       return makeOverview({ id: request.overviewId, source: request.input.podcast, inOneLine: "Made from the episode." });
     }
     if ("article" in request.input) {
-      return { ...makeArticleOverview({ id: request.overviewId }), inOneLine: "Made from the article." };
+      const made = makeArticleOverview({ id: request.overviewId });
+      const id = this.#articleSourceIds.get(request.input.article.url);
+      return { ...made, source: id === undefined ? made.source : { ...made.source, id }, inOneLine: "Made from the article." };
     }
     // As the server does (generateOverviewOf), a post's overview keeps its own source, written as an article when it isn't a video.
     if ("social" in request.input) {
@@ -2017,6 +2024,10 @@ export class BackendSimulator {
   articles = {
     answerWith: (read: ArticleRead): void => {
       this.#articleAnswer = read;
+      if (read.status === "read") {
+        const { url } = read.article;
+        void articleSourceId(url).then((id) => this.#articleSourceIds.set(url, id));
+      }
     },
     reads: (): string[] => [...this.#articleReads],
     trialTokensSent: (): Array<string | null> => [...this.#articleReadTrialTokens],
@@ -2228,7 +2239,7 @@ export class BackendSimulator {
   };
 
   transcripts = {
-    seed: (transcript: StoredTranscript): void => {
+    seed: (transcript: KeptSourceText): void => {
       this.#seedTranscripts.push(transcript);
     },
     seedService: (transcript: StoredTranscript): void => {

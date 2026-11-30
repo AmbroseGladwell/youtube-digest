@@ -76,6 +76,28 @@ assistant checks a claim against the page instead of fetching it again.
   keyword minutes leave paragraph rows out; chat reading the text is the card's fourth slice.
 - **Missing.** An older page says no text was kept and points to its link.
 
+## The Article tab
+
+Slice 3. An article or recipe page whose text was kept gets an **Article** tab where a video has
+its Transcript: Overview, Article, then Chapters when there is more than one. A page saved before
+30 Nov 2026 has no text and so no tab (`webPageTabs`); a shared page never has it, since a share
+never carries the text. No Design round: it borrows the transcript's head.
+
+- **Read.** `ArticleTextPanel` shows the sections' headings, paragraphs, lists (neighbouring items
+  of one kind make one list, `paragraphRuns`), quotes and code as the page had them. Captions and
+  table cells read as smaller muted lines. No paragraph numbers: they are for assistants and
+  citations, not readers.
+- **Search and Copy.** The transcript's search bar (`TextSearchBar`, now shared) finds words in
+  the text, steps through matches and scrolls each into view. Copy puts the title, site, link and
+  text on the clipboard. On a short screen the head scrolls away rather than covering the text.
+- **Where it reads from.** `useArticleTextQuery`: the device's copy, then the account's through
+  `GET /transcripts/:key`, never the page. Keeping the text after a generation invalidates the
+  query, so the tab appears on the open note without a reload.
+- **Counted.** `reader.tabs.switched` with `tab: "article"`, and `reader.articleText.searched`
+  (match count, never the words), `searchCleared`, `matchStepped`, `copied`.
+- **Regenerating** still reads the page afresh, and the dialog that asks for the page open in
+  Chrome now says so, no longer "we don't keep a copy".
+
 ## When it changes
 
 - **Regenerating** reads the page again (`article-panel.md`), so its text is replaced.

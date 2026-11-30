@@ -9,6 +9,7 @@ import { makeFeedEntry, makeFeedSnapshot, makeFollowedFeed } from "../../../src/
 import { Routes } from "../../../src/app/Routes.js";
 import { makeTopic } from "../../../src/features/overviews/types/TopicFactory.testHelper.js";
 import { makeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
+import { ARTICLE_TEXT_SOURCE, makeArticleTextOverview, makeStoredArticleText } from "@overview/store-conformance";
 import { savedCaptureFrom } from "../../../src/features/captures/types/SavedCaptureFactory.testHelper.js";
 import { applyReflowCondition, reflowConditions } from "../../support/reflowConditions.testHelper.js";
 import { SUGGESTED_TEXTS, seedSuggestedQuestions } from "../../support/seedSuggestedQuestions.testHelper.js";
@@ -153,6 +154,38 @@ const screens: Screen[] = [
       backendSimulator.narration.seedReady(NOTE);
       const library = await openLibrary(launcher, backendSimulator);
       return library.nthCard(0).openReader();
+    },
+    verify: (reader) => reader.verifyReflows(),
+  }),
+  screen({
+    name: "an article's own text",
+    open: async (launcher, backendSimulator) => {
+      backendSimulator.overviews.seedSynced(makeArticleTextOverview());
+      backendSimulator.transcripts.seed(
+        makeStoredArticleText({
+          sections: [
+            {
+              heading: "A heading long enough to wrap on a phone held upright, at four hundred percent",
+              level: 2,
+              anchor: null,
+              paragraphs: [
+                { number: 0, kind: "paragraph", text: `${ARTICLE_TEXT_SOURCE.title}: the county offered half, on one condition.` },
+                { number: 1, kind: "listItem", text: "The town finds the rest by spring." },
+                { number: 2, kind: "quote", text: "Nobody asked the ferry operators." },
+                {
+                  number: 3,
+                  kind: "code",
+                  text: "levy = total_cost - county_share  # a long line of code that has to wrap rather than scroll sideways",
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+      const reader = await library.nthCard(0).openReader();
+      await reader.clickTab("Article");
+      return reader;
     },
     verify: (reader) => reader.verifyReflows(),
   }),

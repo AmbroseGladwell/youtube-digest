@@ -1,5 +1,5 @@
 import { transcriptBlocks, transcriptPlainText, formatTimestamp } from "@overview/domain";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { StoredTranscript, VideoSource, TranscriptBlock } from "@overview/domain";
 import { useSeekPlayback } from "../../../../app/PlaybackContext.js";
 import { useTranscriptQuery } from "../../../transcripts/queries/transcriptQuery.js";
@@ -7,12 +7,12 @@ import { blockAtPosition } from "../../../transcripts/util/blockAtPosition.js";
 import { chapterBlockRun, type ChapterBlockRun } from "../../../transcripts/util/chapterBlockRun.js";
 import { blockParts } from "../../../transcripts/util/blockParts.js";
 import { transcriptFileName } from "../../../transcripts/util/transcriptFileName.js";
-import { ClearFieldButton } from "../../../../components/shared/ClearFieldButton/ClearFieldButton.js";
 import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
 import { useOverviewPageAnalytics } from "../../../analytics/OverviewAnalyticsContext.js";
 import { useTypingSettled } from "../../../analytics/useTypingSettled.js";
 import { useFollowPlayback, type FollowPlayback } from "./useFollowPlayback.js";
 import { useReadingPosition, type ReadingPosition } from "./useReadingPosition.js";
+import { TextSearchBar } from "../TextSearchBar/TextSearchBar.js";
 import { useTranscriptSearch, type TranscriptSearch } from "./useTranscriptSearch.js";
 import { scrollToRestingLine } from "./scrollToRestingLine.js";
 import styles from "./TranscriptPanel.module.scss";
@@ -197,7 +197,15 @@ export const TranscriptPanel = ({ video, held, openAtMs, openedFrom, openedFromS
           )}
         </div>
 
-        {unreadable === null && <TranscriptSearchBar search={search} onQueryChange={searchFor} />}
+        {unreadable === null && (
+          <TextSearchBar
+            search={search}
+            onQueryChange={searchFor}
+            label="Search the transcript"
+            events={analytics.transcript}
+            testIds={transcriptPanelTestIds}
+          />
+        )}
       </div>
 
       {unreadable ?? (
@@ -395,106 +403,6 @@ const TranscriptRows = ({
           </div>
         );
       })}
-    </div>
-  );
-};
-
-interface TranscriptSearchBarProps {
-  search: TranscriptSearch;
-  onQueryChange: (query: string) => void;
-}
-
-// Why its own clear button: docs/features/stone-theme.md, "Transcript search".
-const TranscriptSearchBar = ({ search, onQueryChange }: TranscriptSearchBarProps) => {
-  const searching = search.query.trim() !== "";
-  const found = search.matches.length;
-  const input = useRef<HTMLInputElement | null>(null);
-  const analytics = useOverviewPageAnalytics();
-  const searchId = useId();
-
-  const clear = () => {
-    analytics.transcript.searchCleared();
-    onQueryChange("");
-    input.current?.focus();
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" && found > 0) {
-      event.preventDefault();
-      analytics.transcript.matchStepped({ direction: event.shiftKey ? "previous" : "next" });
-      search.step(event.shiftKey ? -1 : 1);
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      if (search.query === "") {
-        input.current?.blur();
-        return;
-      }
-      analytics.transcript.searchCleared();
-      onQueryChange("");
-    }
-  };
-
-  return (
-    <div className={`${styles.search} ${search.query !== "" ? styles.searchFilled : ""}`}>
-      <span className={styles.searchIcon} aria-hidden="true">
-        <StrokeIcon name="search" size={16} />
-      </span>
-      <input
-        ref={input}
-        id={searchId}
-        name="transcript-search"
-        type="search"
-        autoComplete="off"
-        enterKeyHint="search"
-        className={styles.searchInput}
-        placeholder="Search words or phrases"
-        aria-label="Search the transcript"
-        value={search.query}
-        onChange={(event) => onQueryChange(event.target.value)}
-        onKeyDown={onKeyDown}
-        data-testid={transcriptPanelTestIds.searchInput}
-      />
-      {search.query !== "" && <ClearFieldButton label="Clear search" onClick={clear} testId={transcriptPanelTestIds.clearSearchButton} />}
-      {searching && (
-        <span className={styles.searchResult}>
-          <span
-            className={`${styles.matchCount} ${found === 0 ? styles.matchCountEmpty : ""}`}
-            role="status"
-            data-testid={transcriptPanelTestIds.matchCount}
-          >
-            {found === 0 ? "No matches" : `${search.currentIndex + 1}/${found}`}
-          </span>
-          <span className={styles.searchGap} aria-hidden="true" />
-          {/* Why disabled rather than gone, and wrapping: docs/features/stone-theme.md, "Transcript search". */}
-          <button
-            type="button"
-            className={styles.stepMatch}
-            onClick={() => {
-              analytics.transcript.matchStepped({ direction: "previous" });
-              search.step(-1);
-            }}
-            disabled={found === 0}
-            aria-label="Previous match"
-            data-testid={transcriptPanelTestIds.previousMatchButton}
-          >
-            <StrokeIcon name="chevronUp" size={16} />
-          </button>
-          <button
-            type="button"
-            className={styles.stepMatch}
-            onClick={() => {
-              analytics.transcript.matchStepped({ direction: "next" });
-              search.step(1);
-            }}
-            disabled={found === 0}
-            aria-label="Next match"
-            data-testid={transcriptPanelTestIds.nextMatchButton}
-          >
-            <StrokeIcon name="chevronDown" size={16} />
-          </button>
-        </span>
-      )}
     </div>
   );
 };
