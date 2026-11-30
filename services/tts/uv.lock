@@ -500,6 +500,9 @@ dependencies = [
 benchmark = [
     { name = "modal" },
 ]
+deploy = [
+    { name = "modal" },
+]
 dev = [
     { name = "httpx2" },
     { name = "pytest" },
@@ -515,6 +518,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 benchmark = [{ name = "modal", specifier = ">=1.0" }]
+deploy = [{ name = "modal", specifier = ">=1.0" }]
 dev = [
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "pytest", specifier = ">=9.1" },

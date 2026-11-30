@@ -40,9 +40,10 @@ tasks:
     preconditions:
       - sh: test -n "${BWS_ACCESS_TOKEN:-}"
         msg: 'No Bitwarden access token in the environment. Store one with: task secrets:login'
-      - sh: test -x services/stt/.venv/bin/modal
-        msg: 'The Modal CLI is missing. Run: cd services/stt && uv sync'
+      - sh: command -v uv
+        msg: 'uv is missing. Enter the dev shell first: direnv allow, or nix develop.'
     cmds:
+      - uv sync --quiet --project services/stt --only-group deploy --inexact
       - BWS_PROJECT={{.PROD_PROJECT}} scripts/secrets.sh run sh services/stt/deploy_prod.sh
 
   deploy:tts:modal:
@@ -50,11 +51,12 @@ tasks:
     preconditions:
       - sh: test -n "${BWS_ACCESS_TOKEN:-}"
         msg: 'No Bitwarden access token in the environment. Store one with: task secrets:login'
-      - sh: test -x services/tts/.venv/bin/modal
-        msg: 'The Modal CLI is missing. Run: cd services/tts && uv sync --group benchmark'
+      - sh: command -v uv
+        msg: 'uv is missing. Enter the dev shell first: direnv allow, or nix develop.'
     vars:
       ENV: '{{.ENV | default "dev"}}'
     cmds:
+      - uv sync --quiet --project services/tts --only-group deploy --inexact
       - BWS_PROJECT={{if eq .ENV "prod"}}{{.PROD_PROJECT}}{{else}}overview-dev{{end}} OVERVIEW_TTS_APP={{if eq .ENV "prod"}}overview-tts-prod{{else}}overview-tts{{end}} scripts/secrets.sh run sh services/tts/deploy_modal.sh
 
   deploy:image:

@@ -520,6 +520,9 @@ benchmark = [
     { name = "numpy" },
     { name = "onnx-asr", extra = ["cpu", "hub"] },
 ]
+deploy = [
+    { name = "modal" },
+]
 
 [package.metadata]
 
@@ -531,6 +534,7 @@ benchmark = [
     { name = "numpy", specifier = ">=2.0" },
     { name = "onnx-asr", extras = ["cpu", "hub"], specifier = ">=0.7" },
 ]
+deploy = [{ name = "modal", specifier = ">=1.0" }]
 
 [[package]]
 name = "packaging"
