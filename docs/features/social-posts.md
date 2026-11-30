@@ -103,7 +103,7 @@ credits and the vendor's status. Never the link, the account, the description or
 `instagram` and `facebook` are two kinds sharing one shape, `SocialSource` (`Source.ts`),
 told apart by `kind`, with `media` saying video, photo or text. `isClipSource` groups them
 with TikTok wherever a short platform video differs from a YouTube video: named by its
-creator, a chip with the platform's name, a matted portrait cover, a length in seconds under
+creator, a chip naming the platform and what it is, a matted portrait cover, a length in seconds under
 a minute, no time in its address, and "Watch on Instagram/Facebook" for the way out.
 
 The title is the description's first line, without the hashtags after its words, cut at a
@@ -137,7 +137,7 @@ an article, or a photo or text post. Time saved, chat (answered from the note al
 article's is), "Read it anyway?", the MCP transcript tools and onboarding's expected length
 ask it. Article-only parts (chapter places on the page, resources, the article byline) still
 ask for `web`, so a post's note has none of them. In the library a post is a **Post** (see
-"The Post kind" below); its chip still says Instagram or Facebook.
+"The Post kind" below), with an "Instagram post" or "Facebook post" chip.
 
 ## Counting the caption
 
@@ -232,8 +232,13 @@ kind of their own. Reels stay videos, even one written from its caption.
   photo or text post, or a reel written from its caption), so the prompt calls it a post, never
   an article, and answers from the overview alone. Library and project chat can filter to
   posts.
-- **Not yet** (the Design round, OV-434's last slice): a Post chip, and the note saying where its
-  words came from.
+- **The chip** (design 434a, owner 30 Nov 2026): "Instagram reel" / "Instagram post", and
+  "Facebook reel" / "Facebook post" (`clipKindName`), so a reel never looks like a post; TikTok
+  stays "TikTok". The reader's byline row and the shared page show the same chip. A recipe in a
+  post keeps "Recipe · 4 servings" and names "Instagram post" in its byline and source line.
+- **Length and image.** A post is measured as an article is, "2 min post" from its
+  description's words, in the meta line and in the corner of its image. Its image is square at
+  the slot's full height; a text post, which has none, shows a quote mark on tint.
 
 ## Pasting a link
 

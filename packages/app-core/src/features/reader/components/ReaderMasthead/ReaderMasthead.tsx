@@ -1,6 +1,17 @@
 import { FeedFromLine } from "../../../feeds/components/FeedFromLine/FeedFromLine.js";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import { isClipSource, NOVELTY_LABEL, type Overview, sourceName, sourceUrl, articleReadMinutes, type WebSource } from "@overview/domain";
+import {
+  clipKindName,
+  isClipSource,
+  isSocialSource,
+  NOVELTY_LABEL,
+  type Overview,
+  sourceName,
+  sourceUrl,
+  articleReadMinutes,
+  type Source,
+  type WebSource,
+} from "@overview/domain";
 import { Routes } from "../../../../app/Routes.js";
 import { formatPublishedDate } from "../../../../util/formatPublishedDate.js";
 import { FavouriteIcon } from "../../../../components/shared/FavouriteIcon/FavouriteIcon.js";
@@ -67,11 +78,14 @@ const articleByline = (source: WebSource, saved: string, recipe: boolean): strin
     `Saved ${saved}`,
   ].join(" · ");
 
-const sourceLineKind = (hasRecipe: boolean, isArticle: boolean): string => {
+const sourceLineKind = (source: Source, hasRecipe: boolean): string => {
   if (!hasRecipe) {
     return "Article";
   }
-  return isArticle ? "Recipe" : "Recipe video";
+  if (isSocialSource(source)) {
+    return clipKindName(source);
+  }
+  return source.kind === "web" ? "Recipe" : "Recipe video";
 };
 
 export const ReaderMasthead = ({
@@ -242,7 +256,7 @@ export const ReaderMasthead = ({
           <div className={styles.who}>
             {(isArticle || overview.recipe !== null) && (
               <p className={styles.sourceLine} data-testid={readerMastheadTestIds.sourceLine}>
-                {sourceName(overview.source)} · {sourceLineKind(overview.recipe !== null, isArticle)}
+                {sourceName(overview.source)} · {sourceLineKind(overview.source, overview.recipe !== null)}
               </p>
             )}
             <p className={styles.byline}>

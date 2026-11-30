@@ -21,6 +21,7 @@ import {
   articleReadMinutes,
   kindChip,
   noteLengthBadge,
+  noteSourceLength,
   openPodcastLabel,
   recipeFrom,
   sourceImage,
@@ -209,17 +210,23 @@ test("an Instagram reel becomes a source keyed by its shortcode, the description
   assert.ok(Source.safeParse(source).success);
 });
 
-test("a social post is named by its author, its platform's chip, and a post rather than a video when it shows none", () => {
+test("a social post is named by its author, a reel or post chip, and a post rather than a video when it shows none", () => {
   const instagram = socialSource(reel);
   const facebook = socialSource({ ...reel, platform: "facebook", id: "1535600000000001", handle: null, durationSeconds: 83 });
   assert.equal(sourceName(instagram), "Windowsill Garden");
   assert.equal(sourceName({ ...instagram, authorName: "" }), "@windowsillgarden");
   assert.equal(sourceName({ ...facebook, authorName: "" }), "Facebook");
-  assert.equal(kindChip({ source: instagram, recipe: null }), "Instagram");
-  assert.equal(kindChip({ source: facebook, recipe: null }), "Facebook");
+  assert.equal(kindChip({ source: instagram, recipe: null }), "Instagram reel");
+  assert.equal(kindChip({ source: facebook, recipe: null }), "Facebook reel");
+  assert.equal(kindChip({ source: { ...instagram, media: "photo" }, recipe: null }), "Instagram post");
+  assert.equal(kindChip({ source: { ...facebook, media: "text" }, recipe: null }), "Facebook post");
   assert.equal(sourceLength(instagram), "59 s video");
   assert.equal(sourceLength(facebook), "1:23 video");
-  assert.equal(sourceLength({ ...instagram, media: "photo", durationMs: null }), "Post");
+  assert.equal(sourceLength({ ...instagram, media: "photo", durationMs: null, wordCount: 460 }), "2 min post");
+  assert.equal(
+    noteSourceLength({ source: { ...instagram, media: "photo", durationMs: null, wordCount: 690 }, recipe: makeRecipeOverview().recipe }),
+    "3 min post",
+  );
   assert.equal(recipeFrom(facebook), "Windowsill Garden on Facebook");
   assert.equal(sourceUrl(instagram), reel.url);
 });

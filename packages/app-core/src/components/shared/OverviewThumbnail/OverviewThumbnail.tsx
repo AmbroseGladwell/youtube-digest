@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { sourceImage, sourceName, type Source, type VideoSource } from "@overview/domain";
+import { isWrittenPost, sourceImage, sourceName, type Source, type VideoSource } from "@overview/domain";
 import { useOverviewImageMorph } from "../../../util/useOverviewImageMorph.js";
 import styles from "./OverviewThumbnail.module.scss";
 import { overviewThumbnailTestIds } from "./OverviewThumbnailTestIds.js";
@@ -20,9 +20,12 @@ export interface OverviewThumbnailProps {
 const MATTED = new Set(["podcast", "tiktok", "instagram", "facebook"]);
 const PORTRAIT = new Set(["tiktok", "instagram", "facebook"]);
 
-const pictureClass = (kind: string, to: string | undefined, className: string | undefined) => {
+const pictureClass = (video: VideoSource | Source, kind: string, to: string | undefined, className: string | undefined) => {
   if (kind === "podcast") {
     return styles.art;
+  }
+  if ("kind" in video && isWrittenPost(video)) {
+    return styles.square;
   }
   if (PORTRAIT.has(kind)) {
     return styles.portrait;
@@ -53,8 +56,13 @@ export const OverviewThumbnail = ({
     );
   const imageUrl = "kind" in video ? sourceImage(video) : video.thumbnailUrl;
 
-  if ("kind" in video && video.kind !== "youtube" && (!imageUrl || failed)) {
-    const tile = (
+  const textPost = "kind" in video && isWrittenPost(video) && video.media === "text";
+  if ("kind" in video && video.kind !== "youtube" && (!imageUrl || failed || textPost)) {
+    const tile = textPost ? (
+      <span className={styles.quoteTile} data-testid={overviewThumbnailTestIds.quoteTile}>
+        “
+      </span>
+    ) : (
       <span className={styles.nameTile} data-testid={overviewThumbnailTestIds.nameTile}>
         {sourceName(video)}
       </span>
@@ -83,7 +91,7 @@ export const OverviewThumbnail = ({
 
   const picture = (
     <img
-      className={pictureClass(kind, to, className)}
+      className={pictureClass(video, kind, to, className)}
       src={imageUrl!}
       alt=""
       loading="lazy"
@@ -94,7 +102,7 @@ export const OverviewThumbnail = ({
       data-testid={overviewThumbnailTestIds.image}
     />
   );
-  // A show's square art and a TikTok's portrait cover are matted in the same 16:9 slot (106l, 130j).
+  // A show's square art, a TikTok's portrait cover and a post's square image are matted in the same 16:9 slot (106l, 130j, 434a).
   const image = MATTED.has(kind) ? (
     <span className={to ? styles.matte : `${styles.thumbnail} ${styles.matte} ${className ?? ""}`}>{picture}</span>
   ) : (
