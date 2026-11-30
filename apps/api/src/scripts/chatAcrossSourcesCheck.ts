@@ -849,7 +849,9 @@ const answer = async (
       const held = chosen.get(overviewId) ?? [];
       chosen.set(
         overviewId,
-        [...held, ...hit.around.filter((one) => !held.some((other) => other.id === one.id))].sort((a, b) => a.startMs - b.startMs),
+        [...held, ...(hit.around as Passage[]).filter((one) => !held.some((other) => other.id === one.id))].sort(
+          (a, b) => a.startMs - b.startMs,
+        ),
       );
     }
     return chosen;

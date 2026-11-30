@@ -20,6 +20,8 @@ const OtherOverviewCitationPlace = z
     item: OverviewPartPlace.nullable(),
     // A minute of that overview's own source, from a keyword passage it was shown (OV-352).
     range: z.object({ startMs: z.number().int().nonnegative(), endMs: z.number().int().nonnegative() }).strict().optional(),
+    // A paragraph of that page's kept text, the same way (OV-432).
+    paragraph: z.number().int().nonnegative().optional(),
   })
   .strict();
 
@@ -33,6 +35,13 @@ export const ChatCitation = z.union([
 ]);
 export type ChatCitation = z.infer<typeof ChatCitation>;
 export type OtherOverviewCitation = Extract<ChatCitation, { overviewId: string }>;
+export interface ParagraphCitation {
+  paragraph: number;
+}
+
+// A paragraph of this chat's own page, not one of another overview's (which carries overviewId).
+export const isParagraphCitation = (citation: ChatCitation): citation is ParagraphCitation =>
+  "paragraph" in citation && !("overviewId" in citation);
 
 export const MAX_SOURCE_RELATION_LENGTH = 40;
 

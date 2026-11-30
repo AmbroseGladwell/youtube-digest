@@ -120,7 +120,7 @@ test("search_transcripts finds words in an article's kept text, by its paragraph
   assert.ok(within.text.includes('  - paragraph 2: "The town finds the rest by **spring**."'), within.text);
 });
 
-test("the app's own search and chat's keyword minutes still leave an article's text out", async (t) => {
+test("the app's own search still leaves an article's text out, though chat's keyword minutes read it (OV-432)", async (t) => {
   const { testApp, reader } = await connected();
   t.after(() => testApp.close());
   await saveArticle(reader);
@@ -130,7 +130,10 @@ test("the app's own search and chat's keyword minutes still leave an article's t
 
   assert.equal(found.statusCode, 200, found.body);
   assert.deepEqual(found.json().matches, []);
-  assert.deepEqual(minutes, []);
+  assert.deepEqual(
+    minutes.map((hit) => hit.passage),
+    [{ id: "p2", paragraph: 1, text: "The county offered half, on one condition." }],
+  );
 });
 
 test("search_transcripts refuses a photo post's id, which keeps no transcript", async (t) => {

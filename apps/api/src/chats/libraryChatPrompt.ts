@@ -5,13 +5,12 @@ import {
   isWrittenNote,
   isWrittenSource,
   chatSourceKind,
-  formatClock,
   MAX_CHAT_PICKS,
   overviewMarkdown,
   type Overview,
   type Project,
 } from "@overview/domain";
-import type { Passage } from "./transcriptPassages.js";
+import { labelledPassageLine, type SourcePassage } from "./SourcePassage.js";
 import { ANSWER_SHAPE_RULES, CHAT_REPLY_SCHEMA } from "./ChatReply.js";
 import { NO_MARKS, type OverviewMarks } from "./planScope.js";
 import type { PromptMessage, ReplyShape } from "./streamChatCompletion.js";
@@ -233,12 +232,12 @@ export const pickPrompt = (question: string): PromptMessage => ({
   content: `Choose the overviews whose full notes you need to answer this question: ${question}`,
 });
 
-export const minutesBlock = (minutes: ReadonlyArray<readonly [string, Overview, readonly Passage[]]>): PromptMessage => ({
+export const minutesBlock = (minutes: ReadonlyArray<readonly [string, Overview, readonly SourcePassage[]]>): PromptMessage => ({
   role: "user",
-  content: `Minutes of their transcripts that match the question's words. Each has an id (such as O3.p14); a point that rests on one lists it in its sources.\n\n${minutes
+  content: `Minutes of their transcripts, or for a web page paragraphs of its text, that match the question's words. Each has an id (such as O3.p14); a point that rests on one lists it in its sources.\n\n${minutes
     .map(
       ([label, overview, passages]) =>
-        `## [${label}] ${overview.source.title}\n\n${passages.map((passage) => `[${label}.${passage.id} ${formatClock(passage.startMs / 1000)}] ${passage.text}`).join("\n")}`,
+        `## [${label}] ${overview.source.title}\n\n${passages.map((passage) => labelledPassageLine(label, passage)).join("\n")}`,
     )
     .join("\n\n")}`,
 });

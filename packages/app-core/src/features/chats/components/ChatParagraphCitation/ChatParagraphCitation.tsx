@@ -1,6 +1,7 @@
 import type { StoredArticleText } from "@overview/domain";
 import { ChatSourceChip } from "../ChatSourceChip/ChatSourceChip.js";
 import { chatParagraphCitationTestIds } from "./ChatParagraphCitationTestIds.js";
+import { PAGE_TEXT_PLACE } from "../ChatOtherOverviewCitation/ChatOtherOverviewCitation.js";
 
 export interface ChatParagraphCitationProps {
   paragraph: number;
@@ -23,7 +24,7 @@ export const ChatParagraphCitation = ({ paragraph, text, onFollowed }: ChatParag
   const said = paragraphText(text, paragraph);
   if (said === null || onFollowed === null) {
     return (
-      <ChatSourceChip title="The page's text" icon="scrollText" label="From the page's text" testId={chatParagraphCitationTestIds.pill} />
+      <ChatSourceChip title={PAGE_TEXT_PLACE} icon="scrollText" label="From the page's text" testId={chatParagraphCitationTestIds.pill} />
     );
   }
   return (

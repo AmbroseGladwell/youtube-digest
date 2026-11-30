@@ -40,7 +40,7 @@ test("a kept transcript is searchable at once, the rare word finds its minute, a
 
   assert.equal(best?.videoId, videoId);
   assert.equal(best?.passage.id, "p3");
-  assert.equal(best?.passage.startMs, 120_000);
+  assert.equal(best !== undefined && "startMs" in best.passage ? best.passage.startMs : null, 120_000);
   assert.deepEqual(
     best?.around.map((passage) => passage.id),
     ["p2", "p3", "p4"],
@@ -110,4 +110,22 @@ test("an article's text kept before its paragraphs were indexed is indexed a par
 
   assert.deepEqual(found, [{ videoId: ARTICLE_TEXT_KEY, mentions: 1, paragraph: 1 }]);
   assert.deepEqual(await repository.matching(account.accountId, { phrases: [], words: ["county"] }, 3), []);
+});
+
+test("a search finds a paragraph of an article's kept text, with the paragraph either side, numbered as the text is (OV-432)", async (t) => {
+  const { account, repository } = await setUp(t);
+  const article = storedOverview({ source: ARTICLE_TEXT_SOURCE });
+  assert.equal((await account.inject({ method: "POST", url: "/api/overviews", body: article })).statusCode, 201);
+  const text = makeStoredArticleText();
+  assert.equal((await account.inject({ method: "PUT", url: `/api/transcripts/${ARTICLE_TEXT_KEY}`, body: text })).statusCode, 204);
+
+  const [hit, ...rest] = await repository.search(account.accountId, "What did the county offer?", { limit: 3 });
+
+  assert.equal(hit?.videoId, ARTICLE_TEXT_KEY);
+  assert.deepEqual(hit?.passage, { id: "p2", paragraph: 1, text: "The county offered half, on one condition." });
+  assert.deepEqual(
+    hit?.around.map((passage) => passage.id),
+    ["p1", "p2", "p3"],
+  );
+  assert.deepEqual(rest, []);
 });

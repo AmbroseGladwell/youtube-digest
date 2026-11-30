@@ -333,10 +333,11 @@ const sections: readonly LegalSection[] = [
           by words.
         </p>
         <p>
-          To find a detail only a video's or episode's words hold, a question is also searched by its words across your own copies of your
-          other transcripts. For that we keep a search index of them, a minute at a time, without the words themselves; it is kept beside
-          your transcripts and goes when they do. The few minutes that match best, and the minute either side of each, go to OpenAI with the
-          question, and the conversation keeps which minutes went in and the times an answer cites.
+          To find a detail only a video's, episode's or page's words hold, a question is also searched by its words across your own copies
+          of your other transcripts and pages' text. For that we keep a search index of them, a minute or a paragraph at a time, without the
+          words themselves; it is kept beside your transcripts and goes when they do. The few minutes or paragraphs that match best, and the
+          one either side of each, go to OpenAI with the question, and the conversation keeps which went in and the times or paragraphs an
+          answer cites.
         </p>
         <p>
           You can also ask a question over your whole library, or on a project's page. Our server sends OpenAI the question with every

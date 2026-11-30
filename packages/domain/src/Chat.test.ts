@@ -9,6 +9,7 @@ import {
   chatOwnerOfId,
   chatQuestionCount,
   chatRecordId,
+  isParagraphCitation,
   MAX_CHAT_QUESTIONS,
   relationLabel,
   type ChatMessage,
@@ -122,6 +123,14 @@ test("another overview can be cited at a minute of its source, and a question ke
   );
   assert.ok(Chat.safeParse(chat([{ ...question, minutes: [{ overviewId: OTHER, passages: ["p13", "p14", "p15"] }] }, answer])).success);
   assert.ok(!Chat.safeParse(chat([{ ...question, minutes: [{ overviewId: OTHER, passages: ["14"] }] }, answer])).success);
+});
+
+test("another overview can be cited at a paragraph of its page's text, which isn't this chat's own paragraph (OV-432)", () => {
+  const other = { overviewId: OTHER, title: "T", item: null, paragraph: 4 };
+  assert.ok(Chat.safeParse(chat([question, { ...answer, citations: [other] }])).success);
+  assert.ok(!Chat.safeParse(chat([question, { ...answer, citations: [{ ...other, paragraph: -1 }] }])).success);
+  assert.ok(!isParagraphCitation(other));
+  assert.ok(isParagraphCitation({ paragraph: 4 }));
 });
 
 test("a schema 5 answer of points reads as bullets, each point's sources cited once as Supports (OV-354)", () => {

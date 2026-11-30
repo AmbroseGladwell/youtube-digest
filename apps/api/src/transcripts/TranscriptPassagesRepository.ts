@@ -1,7 +1,8 @@
-import { isArticleText, KeptSourceText, StoredTranscript, type StoredArticleText, type TranscriptQuery } from "@overview/domain";
+import { isArticleText, KeptSourceText, type StoredArticleText, type TranscriptQuery } from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import type { SqlClient } from "../db/SqlClient.js";
-import { transcriptPassages, type Passage } from "../chats/transcriptPassages.js";
+import { sourcePassagesOf, type SourcePassage } from "../chats/SourcePassage.js";
+import { transcriptPassages } from "../chats/transcriptPassages.js";
 
 const STOPWORDS = new Set(
   "a an and are as at be been but by can could did do does doing for from had has have he her his how i if in into is it its just me my of on or our out she so than that the their them then there these they this to up was we were what when where which who why will with would you your about after all also any because before being both each few more most much no not now only other over own same should some such too under until very via whom yours say says said tell told saved video videos overview overviews episode".split(
@@ -22,9 +23,9 @@ export const keywordTermsOf = (question: string): string[] => {
 
 export interface KeywordHit {
   videoId: string;
-  passage: Passage;
+  passage: SourcePassage;
   // OV-352 measured it: 54 of 68 answers cited the right moment with the minute either side, 45 without.
-  around: Passage[];
+  around: SourcePassage[];
   score: number;
 }
 
@@ -110,14 +111,13 @@ export class TranscriptPassagesRepository {
     if (terms.length === 0 || limit <= 0) {
       return [];
     }
-    const rows = await this.#sql.query<{ video_id: string; passage_id: string; score: number }>(
+    const rows = await this.#sql.query<{ video_id: string; passage_id: string; paragraph: number | null; score: number }>(
       `with q as (
          select term, plainto_tsquery('english', term) as query from unnest($2::text[]) as term
        ),
        scoped as (
          select p.* from transcript_passages p
           where p.account_id = $1
-            and p.paragraph is null
             and not (p.video_id = any($3::text[]))
             and ($4::text[] is null or p.video_id = any($4::text[]))
        ),
@@ -128,17 +128,19 @@ export class TranscriptPassagesRepository {
           where q.query::text <> ''
           group by q.query
        )
-       select s.video_id, s.passage_id, s.start_ms, sum(w.idf * ts_rank(s.terms, w.query, 1)) as score
+       select s.video_id, s.passage_id, s.paragraph, s.start_ms, sum(w.idf * ts_rank(s.terms, w.query, 1)) as score
          from scoped s join weighted w on s.terms @@ w.query
-        group by s.video_id, s.passage_id, s.start_ms
-        order by score desc, s.video_id, s.start_ms
+        group by s.video_id, s.passage_id, s.paragraph, s.start_ms
+        order by score desc, s.video_id, s.start_ms, s.paragraph
         limit $5`,
       [accountId, terms, [...except], within === null ? null : [...within], limit],
     );
     const cut = await this.#passagesOf(accountId, [...new Set(rows.map((row) => row.video_id))]);
     return rows.flatMap((row) => {
       const all = cut.get(row.video_id) ?? [];
-      const at = all.findIndex((passage) => passage.id === row.passage_id);
+      const at = all.findIndex((passage) =>
+        row.paragraph === null ? passage.id === row.passage_id : "paragraph" in passage && passage.paragraph === row.paragraph,
+      );
       if (at === -1) {
         return [];
       }
@@ -197,7 +199,7 @@ export class TranscriptPassagesRepository {
     }));
   }
 
-  async #passagesOf(accountId: AccountId, videoIds: readonly string[]): Promise<Map<string, Passage[]>> {
+  async #passagesOf(accountId: AccountId, videoIds: readonly string[]): Promise<Map<string, SourcePassage[]>> {
     if (videoIds.length === 0) {
       return new Map();
     }
@@ -207,8 +209,8 @@ export class TranscriptPassagesRepository {
     );
     return new Map(
       rows.flatMap((row) => {
-        const parsed = StoredTranscript.safeParse(row.body);
-        return parsed.success ? [[row.video_id, transcriptPassages(parsed.data.segments)] as const] : [];
+        const passages = sourcePassagesOf(row.body);
+        return passages === null ? [] : [[row.video_id, passages] as const];
       }),
     );
   }

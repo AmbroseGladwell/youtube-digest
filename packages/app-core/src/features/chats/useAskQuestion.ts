@@ -9,6 +9,7 @@ import {
   type OverviewId,
   type ProjectId,
   type TopicId,
+  isParagraphCitation,
 } from "@overview/domain";
 import { createFetchChatApi, type ChatApi } from "@overview/sync";
 import { useAnalytics } from "../analytics/AnalyticsContext.js";
@@ -119,7 +120,7 @@ export const useAskQuestion = (overviewId: OverviewId, about: ChatSourceKind, ap
             overviewId,
             about,
             inSource: answer.inSource,
-            sourceCitations: answer.citations.filter((citation) => "startMs" in citation || "paragraph" in citation).length,
+            sourceCitations: answer.citations.filter((citation) => "startMs" in citation || isParagraphCitation(citation)).length,
             overviewCitations: answer.citations.filter((citation) => "part" in citation).length,
             conversationCitations: answer.citations.filter((citation) => "chatId" in citation).length,
             otherOverviewCitations: answer.citations.filter((citation) => "overviewId" in citation).length,

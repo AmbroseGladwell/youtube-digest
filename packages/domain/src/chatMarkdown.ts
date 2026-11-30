@@ -7,6 +7,7 @@ import {
   type ChatListItem,
   type OtherOverviewCitation,
   relationLabel,
+  isParagraphCitation,
 } from "./Chat.js";
 import { answerBlocks } from "./answerBlocks.js";
 import { formatTimestamp } from "./formatTimestamp.js";
@@ -21,7 +22,7 @@ const citationText = (overview: Overview, citation: ChatCitation): string => {
   if ("chatId" in citation) {
     return `message ${citation.message + 1} of conversation ${citation.chatId}`;
   }
-  if ("paragraph" in citation) {
+  if (isParagraphCitation(citation)) {
     return `paragraph ${citation.paragraph} of the page's text`;
   }
   if ("part" in citation) {
@@ -72,8 +73,11 @@ const overviewPartText = (overview: Overview, citation: Extract<ChatCitation, { 
 };
 
 // By the title and place it had when cited, which outlive the overview.
-const otherOverviewText = ({ overviewId, title, item, range }: OtherOverviewCitation): string => {
+const otherOverviewText = ({ overviewId, title, item, range, paragraph }: OtherOverviewCitation): string => {
   const named = `the reader's overview "${title}" (${overviewId})`;
+  if (paragraph !== undefined) {
+    return `paragraph ${paragraph} of the page's text for ${named}`;
+  }
   if (range !== undefined) {
     return `${formatTimestamp(range.startMs)}–${formatTimestamp(range.endMs)} of ${named}`;
   }

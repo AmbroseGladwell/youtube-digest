@@ -396,7 +396,7 @@ test("a large project's chat also sends the best minutes of its members' transcr
 
   const answer = setup.openAi.requests[1]!.messages;
   const minutes = answer.at(-2)!.content;
-  assert.match(minutes, /^Minutes of their transcripts that match the question's words/);
+  assert.match(minutes, /^Minutes of their transcripts, or for a web page paragraphs of its text, that match the question's words/);
   assert.match(minutes, /## \[O2\] Sleep\n\n\[O2\.p1 0:00\] Welcome\.\n\[O2\.p2 1:00\] Take 300 milligrams of ashwagandha before bed\./);
   const done = answeredOf(events);
   assert.deepEqual((done.messages[0] as Extract<ChatMessage, { from: "reader" }>).minutes, [

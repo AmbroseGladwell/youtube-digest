@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
+  isParagraphCitation,
   overviewMarkdown,
   sourceKey,
   VideoId,
@@ -397,7 +398,7 @@ const main = async () => {
       const parts = answer.citations.flatMap((citation) => ("part" in citation ? [citation] : []));
       const moments = question.quotes.map((quote) => locateQuote(source.segments, quote));
       const cited = answer.citations.flatMap((citation) => ("startMs" in citation ? [citation] : []));
-      const paragraphsCited = answer.citations.flatMap((citation) => ("paragraph" in citation ? [citation.paragraph] : []));
+      const paragraphsCited = answer.citations.flatMap((citation) => (isParagraphCitation(citation) ? [citation.paragraph] : []));
       const quotedParagraphs = source.article === null ? [] : question.quotes.map((quote) => locateParagraph(source.article!, quote));
       const citedRightMoment = citedRightPlace(
         answerable,

@@ -254,7 +254,9 @@ or taken-out one.
 OV-352, step 3 of OV-307's recommendation. A detail only a transcript holds, such as an exact dose
 or a named tool, needs transcript words, so each question is also searched by its words across
 the account's other transcripts (`TranscriptPassagesRepository`, `keywordMinutes.ts`;
-`transcript-storage.md`, "A search index of the minutes").
+`transcript-storage.md`, "A search index of the minutes"). Since OV-432 slice 5 a page's kept
+text is searched too, a paragraph where a transcript has a minute, cited as
+`{ overviewId, title, item: null, paragraph }` (`article-text.md`, "In chat").
 
 - **An overview's chat:**
   - The 8 best minutes go with the question, each with the minute either side. They are searched only

@@ -13,6 +13,7 @@ import {
   type StoredArticleText,
   type TimeRange,
   type VideoSource,
+  isParagraphCitation,
 } from "@overview/domain";
 import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
 import { ChatCitationPill } from "../ChatCitationPill/ChatCitationPill.js";
@@ -97,7 +98,7 @@ const otherOverviewsOf = (citations: readonly ChatCitation[]) =>
   citations.flatMap((citation) => ("overviewId" in citation ? [citation] : []));
 
 const paragraphsOf = (citations: readonly ChatCitation[]): number[] =>
-  citations.flatMap((citation) => ("paragraph" in citation ? [citation.paragraph] : [])).sort((a, b) => a - b);
+  citations.flatMap((citation) => (isParagraphCitation(citation) ? [citation.paragraph] : [])).sort((a, b) => a - b);
 
 const stretchesOf = (citations: readonly ChatCitation[]): TimeRange[] =>
   citations.flatMap((citation) => ("startMs" in citation ? [citation] : [])).sort((a, b) => a.startMs - b.startMs);

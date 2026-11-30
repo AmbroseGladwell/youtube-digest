@@ -1,18 +1,10 @@
-import {
-  formatClock,
-  overviewMarkdown,
-  type ChatSource,
-  type OtherOverviewCitation,
-  type Overview,
-  type Project,
-  type Topic,
-} from "@overview/domain";
-import type { Passage } from "./transcriptPassages.js";
+import { overviewMarkdown, type ChatSource, type OtherOverviewCitation, type Overview, type Project, type Topic } from "@overview/domain";
+import { labelledPassageLine, otherSourcePlace, type SourcePassage } from "./SourcePassage.js";
 
 export interface SourcesTurn {
   sources: readonly ChatSource[];
   setAside: readonly string[];
-  minutes?: ReadonlyArray<{ overviewId: string; passages: readonly Passage[] }>;
+  minutes?: ReadonlyArray<{ overviewId: string; passages: readonly SourcePassage[] }>;
 }
 
 export interface LabelledSource {
@@ -66,7 +58,7 @@ export const otherSourcesInPrompt = (
           overviewId: source.overviewId,
           title: source.title,
           item: null,
-          range: { startMs: passage.startMs, endMs: passage.endMs },
+          ...otherSourcePlace(passage),
         });
       }
       return [{ label, title: source.title, passages }];
@@ -87,15 +79,15 @@ export const otherSourcesInPrompt = (
 interface ShownMinutes {
   label: string;
   title: string;
-  passages: readonly Passage[];
+  passages: readonly SourcePassage[];
 }
 
 const minutesBlock = (shown: ReadonlyArray<ShownMinutes>): string => {
   return `# Minutes of their transcripts that match the question's words
 
-Each line is a minute of the transcript of one of the reader's other overviews above, with its id (such as S2.p14). When an answer uses one, list its id as a source, even where this chat's own material has no transcript. inSource is still about this chat's own transcript alone.
+Each line is a minute of the transcript of one of the reader's other overviews above, with its id (such as S2.p14), or, for a web page, a paragraph of the page's text. When an answer uses one, list its id as a source, even where this chat's own material has no transcript. inSource is still about this chat's own transcript alone.
 
-${shown.map(({ label, title, passages }) => `## ${label}: ${title}\n\n${passages.map((passage) => `[${label}.${passage.id} ${formatClock(passage.startMs / 1000)}] ${passage.text}`).join("\n")}`).join("\n\n")}`;
+${shown.map(({ label, title, passages }) => `## ${label}: ${title}\n\n${passages.map((passage) => labelledPassageLine(label, passage)).join("\n")}`).join("\n\n")}`;
 };
 
 const listed = (items: readonly string[]): string =>

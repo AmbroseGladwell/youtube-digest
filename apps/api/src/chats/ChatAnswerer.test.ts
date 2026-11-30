@@ -976,6 +976,31 @@ test("the best minutes of the overviews a question reads go with it, each with i
   assert.deepEqual(second!.slice(0, first!.length), first);
 });
 
+test("an article's kept text is searched for minutes too: its paragraphs go with the question by id, and an answer cites one as that page's paragraph (OV-432)", async (t) => {
+  const { lines, logger } = recordingLogger();
+  const setup = await setUp(t, [answer("Half, on one condition.", ["S1.p2"], [], false)], { logger });
+  const page = titled(storedOverview({ source: ARTICLE_TEXT_SOURCE }), "Bridge repairs");
+  assert.equal((await setup.account.inject({ method: "POST", url: "/api/overviews", body: page })).statusCode, 201);
+  const kept = makeStoredArticleText();
+  assert.equal((await setup.account.inject({ method: "PUT", url: `/api/transcripts/${ARTICLE_TEXT_KEY}`, body: kept })).statusCode, 204);
+
+  const response = await setup.ask(randomUUID(), "What did the county offer?", setup.overviewId, { pins: { overviews: [page.id] } });
+
+  const block = setup.openAi.requests[0]!.messages.at(-2)!.content;
+  assert.match(
+    block,
+    /## S1: Bridge repairs\n\n\[S1\.p1\] The bridge has been closed since March\.\n\[S1\.p2\] The county offered half, on one condition\.\n\[S1\.p3\] The town finds the rest by spring\./,
+  );
+  const done = answered(response.body);
+  assert.deepEqual((done.messages[0] as Extract<ChatMessage, { from: "reader" }>).minutes, [
+    { overviewId: page.id, passages: ["p1", "p2", "p3"] },
+  ]);
+  const reply = done.messages[1] as Extract<ChatMessage, { from: "answer" }>;
+  assert.deepEqual(reply.citations, [{ overviewId: page.id, title: "Bridge repairs", item: null, paragraph: 1 }]);
+  assert.equal(reply.inSource, false);
+  assert.equal(lines.find((each) => each.logCode === "api.chat.answered")?.["minuteCitations"], 1);
+});
+
 test("the chat's own transcript and an overview set aside are never searched for minutes", async (t) => {
   const setup = await setUp(t, [answer("Three to five grams.")]);
   const other = await keptWithTranscript(setup, "Creatine again", [minuteOf(0, "Creatine at three to five grams a day.")]);
