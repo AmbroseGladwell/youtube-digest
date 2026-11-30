@@ -621,6 +621,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
                         error,
                         articleRequest?.fetched === true ? { url, regenerating: options.overviewId !== undefined } : null,
                         podcastRequest !== null,
+                        socialRequest?.post.media === "video" ? socialRequest.post.description : null,
                       ),
                       finishedAt: Date.now(),
                       keepable,

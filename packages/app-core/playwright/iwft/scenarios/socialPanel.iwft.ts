@@ -82,8 +82,9 @@ test("a photo post with too little written stops after the press, without writin
   });
 
   await page.getByTestId(socialOfferTestIds.makeButton).click();
-  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText(
-    "There isn’t enough written in this post to make an overview from",
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("There isn’t enough written in this post to go on");
+  await expect(page.getByTestId(articleFailureNoticeTestIds.body)).toHaveText(
+    "It’s a photo with a short caption, and we can’t read words in the image yet. Nothing was used.",
   );
   expect(backendSimulator.ourKey.generations()).toHaveLength(0);
 });

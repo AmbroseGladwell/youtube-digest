@@ -1,4 +1,4 @@
-import { SOCIAL_PLATFORM_NAME, type SocialPlatform, type SocialReadFailure } from "@overview/domain";
+import { captionWords, SOCIAL_PLATFORM_NAME, type SocialMedia, type SocialPlatform, type SocialReadFailure } from "@overview/domain";
 import type { SocialStop } from "../useSocialLink.js";
 import type { ArticleFailureCopy } from "./articleFailureCopy.js";
 
@@ -37,16 +37,52 @@ export const socialLinkFailureCopy = (reason: SocialReadFailure | "unreachable",
   }
 };
 
-const STOP_TITLE: Record<SocialStop, string> = {
-  "no-words": "This video has no words we can find",
-  "no-speech": "There’s no speech in this to make an overview from",
-  "too-few-words": "There isn’t enough written in this post to make an overview from",
+export type ReelStop = Exclude<SocialStop, "too-few-words"> | "song";
+
+export interface StoppedPost {
+  media: SocialMedia;
+  description: string;
+}
+
+// What the caption had, said only as code found it (design 434e).
+const captionHad = (description: string): string => {
+  if (captionWords(description) > 0) {
+    return "the caption has only a few words";
+  }
+  if (description.trim() === "") {
+    return "there’s no caption";
+  }
+  return description.includes("#") ? "the caption is mostly hashtags" : "the caption has no words to go on";
 };
 
+const NEITHER_ENOUGH = "Neither the video nor its caption has enough to go on";
+
+const REEL_TITLE: Record<ReelStop, string> = {
+  "no-words": NEITHER_ENOUGH,
+  "no-speech": NEITHER_ENOUGH,
+  song: "This reel is a song, and its caption is too short",
+};
+
+const REEL_OPENING: Record<ReelStop, string> = {
+  "no-words": "There’s no speech in the video",
+  "no-speech": "There’s hardly any speech in the video",
+  song: "Songs don’t give us anything to make an overview from",
+};
+
+const stopped = (title: string, body: string): ArticleFailureCopy => ({ title, body, way: "tryAnother", wayLabel: TRY_ANOTHER });
+
+// Neither the audio nor the caption had enough: Instagram and Facebook only (design 434e).
+export const reelStopCopy = (stop: ReelStop, description: string): ArticleFailureCopy =>
+  stopped(REEL_TITLE[stop], `${REEL_OPENING[stop]}, and ${captionHad(description)}. ${NOTHING_USED}`);
+
+export const postStopCopy = (media: SocialMedia): ArticleFailureCopy =>
+  stopped(
+    "There isn’t enough written in this post to go on",
+    media === "text"
+      ? `The post has only a few words. ${NOTHING_USED}`
+      : `It’s a photo with a short caption, and we can’t read words in the image yet. ${NOTHING_USED}`,
+  );
+
 // Found before Create, never counted; comments are never read, so a post's words are its description's.
-export const socialStopCopy = (stop: SocialStop): ArticleFailureCopy => ({
-  title: STOP_TITLE[stop],
-  body: NOTHING_USED,
-  way: "tryAnother",
-  wayLabel: TRY_ANOTHER,
-});
+export const socialStopCopy = (stop: SocialStop, post: StoppedPost): ArticleFailureCopy =>
+  stop === "too-few-words" ? postStopCopy(post.media) : reelStopCopy(stop, post.description);

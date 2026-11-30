@@ -12,7 +12,12 @@ export interface FetchedArticle {
   regenerating: boolean;
 }
 
-export const runErrorOf = (error: Error, fetched: FetchedArticle | null = null, episode = false): RunError => {
+export const runErrorOf = (
+  error: Error,
+  fetched: FetchedArticle | null = null,
+  episode = false,
+  reelCaption: string | null = null,
+): RunError => {
   if (episode && error instanceof EpisodeNeedsTranscribingError) {
     return { kind: "podcastNeedsTranscribing" };
   }
@@ -26,7 +31,7 @@ export const runErrorOf = (error: Error, fetched: FetchedArticle | null = null, 
     return { kind: "podcastNoTranscript" };
   }
   if (error instanceof NoSpeechError) {
-    return { kind: "noSpeech", reason: error.reason };
+    return { kind: "noSpeech", reason: error.reason, ...(reelCaption === null ? {} : { reelCaption }) };
   }
   if (error instanceof ChosenModelFailedError) {
     return { kind: "chosenModel", provider: error.provider, model: error.model };

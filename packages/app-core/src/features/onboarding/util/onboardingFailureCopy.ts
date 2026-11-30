@@ -3,6 +3,8 @@ import type { ReaderPlace } from "../../newOverview/util/pastedLinkFailureCopy.j
 import type { OnboardingFailure } from "./onboardingFailureOf.js";
 import { podcastLinkFailureCopy } from "../../newOverview/util/podcastLinkFailureCopy.js";
 import { transcriptionCopy } from "../../podcasts/util/transcriptionCopy.js";
+import type { ArticleFailureCopy } from "../../newOverview/util/articleFailureCopy.js";
+import { postStopCopy, reelStopCopy } from "../../newOverview/util/socialLinkFailureCopy.js";
 
 const GONE_OR_PRIVATE = "It may be private or taken down. Try another link.";
 const TRY_AGAIN_SOON = "Try again in a moment, or use another link.";
@@ -42,6 +44,8 @@ const tiktokReadCopy = (reason: TikTokReadFailure): OnboardingFailureCopy => {
   }
   return failed("We couldn't reach TikTok just now", TRY_AGAIN_SOON, { tryAgain: true });
 };
+
+const stopFailure = ({ title, body }: ArticleFailureCopy): OnboardingFailureCopy => failed(title, body);
 
 // In the words the paste field uses for these posts (socialLinkFailureCopy), never naming the vendor.
 const socialReadCopy = (reason: SocialReadFailure): OnboardingFailureCopy => {
@@ -112,12 +116,9 @@ export const onboardingFailureCopy = (failure: OnboardingFailure, link: string, 
     case "socialRead":
       return socialReadCopy(failure.reason);
     case "socialNoWords":
-      return failed("This video has no words we can find", "An overview is written from what’s said. Try another link.");
+      return stopFailure(reelStopCopy("no-words", failure.caption));
     case "socialTooShort":
-      return failed(
-        "There isn’t enough written in this post",
-        "An overview of a photo post is written from its description. Try another link.",
-      );
+      return stopFailure(postStopCopy(failure.media));
     case "read":
       break;
   }

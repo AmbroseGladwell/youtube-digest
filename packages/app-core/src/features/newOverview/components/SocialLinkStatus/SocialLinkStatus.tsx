@@ -86,7 +86,7 @@ export const SocialLinkStatus = ({ social, onClear, onOpened }: SocialLinkStatus
               source={post.platform}
             />
           )}
-          {link.stop !== null && <ArticleFailureNotice copy={socialStopCopy(link.stop)} onWay={onClear} prominent />}
+          {link.stop !== null && <ArticleFailureNotice copy={socialStopCopy(link.stop, link.post)} onWay={onClear} prominent />}
         </>
       );
     }

@@ -210,7 +210,7 @@ heard as music, and **those lines never count and are never written from**.
 - **Where it's used:** a TikTok's, Instagram's or Facebook's note is written from
   `spokenSegments`, the transcript without its music lines; a regeneration from the kept
   transcript does the same. All music and a caption that carries it: written from the caption
-  (above). All music and a thin caption: the honest "music or sound rather than talk" stop.
+  (above). All music and a thin caption: "This reel is a song, and its caption is too short".
 - **Only our transcriber marks anything.** A platform's own captions carry no confidence, so
   they are taken as said, and the kind check's `nothing` answer stays the guard there.
 - **Measured live:** `capture.episodeTranscription.finished` carries `segments`,
@@ -272,6 +272,24 @@ What it can't make stops before Create, and costs nothing (`socialStopCopy`):
 
 - a video with no words and nothing to transcribe with, or under 30 words said;
 - a photo or text post with under 30 words of description.
+
+**The stops' words** (design 434e, owner 30 Nov 2026) say that neither the audio nor the caption
+had enough, never name the vendor, are announced (`role="alert"`) and end "Nothing was used."
+with Try another link. The same words show in the paste dialog, the phone sheet, the panel and
+onboarding's Start (`reelStopCopy`, `postStopCopy`):
+
+- a reel: "Neither the video nor its caption has enough to go on", then "There's no speech in the
+  video" (no words) or "There's hardly any speech in the video" (too few), and what the caption
+  had, as code found it: "the caption is mostly hashtags", "has only a few words", "has no words
+  to go on", or "there's no caption";
+- a reel heard as only a song, after Create (`NoSpeechError` `nothing-to-summarise` on a social
+  reel, `RunError.reelCaption`): "This reel is a song, and its caption is too short" / "Songs
+  don't give us anything to make an overview from, and …";
+- a post: "There isn't enough written in this post to go on" / "It's a photo with a short
+  caption, and we can't read words in the image yet." A text post says "The post has only a few
+  words." instead, since it has no image.
+
+YouTube, podcasts, web pages and TikTok keep their own words.
 
 A video with no words offers Transcribe and create, on the month's hours, as a TikTok does,
 and transcribing sends the post's own address, without the sharer's parameters. Failures say
