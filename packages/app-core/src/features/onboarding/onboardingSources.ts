@@ -236,12 +236,12 @@ const socialSourceFor = (platform: SocialPlatform): OnboardingSource => {
       const words: SocialWords | null = read.transcript === null ? null : { transcript: read.transcript, source: "social-vendor" };
       const isVideo = post.media === "video";
       if (!isVideo && wordCount(post.description) < POST_LEAST_WORDS) {
-        throw new SocialPostTooShortError(wordCount(post.description));
+        throw new SocialPostTooShortError(wordCount(post.description), post.media);
       }
       const untranscribable = !isTranscribable(transcription) || transcription.status === "too-long";
       const fromCaption = isVideo && words === null && untranscribable && captionAloneIsEnough(post.description);
       if (isVideo && words === null && untranscribable && !fromCaption) {
-        throw new SocialNoWordsError();
+        throw new SocialNoWordsError(post.description);
       }
       const transcribing = isVideo && words === null && !fromCaption;
       const opening = (words?.transcript.segments ?? [])

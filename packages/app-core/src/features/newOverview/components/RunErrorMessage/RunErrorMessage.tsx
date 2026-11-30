@@ -6,6 +6,7 @@ import { ArticleFailureNotice } from "../../../capture/components/ArticleFailure
 import type { RunError } from "../../types/RunError.js";
 import { useReaderPlace } from "../../useReaderPlace.js";
 import { pastedLinkFailureCopy } from "../../util/pastedLinkFailureCopy.js";
+import { reelStopCopy } from "../../util/socialLinkFailureCopy.js";
 import { TranscriptionNotice } from "../../../podcasts/components/TranscriptionNotice/TranscriptionNotice.js";
 import { transcriptionCopy } from "../../../podcasts/util/transcriptionCopy.js";
 import { useOverviewUsageQuery } from "../../queries/overviewUsageQuery.js";
@@ -38,6 +39,12 @@ export const RunErrorMessage = ({
   }
   if (error.kind === "podcastNoTranscript") {
     return <PodcastNoTranscript testId={testId} />;
+  }
+  if (error.kind === "noSpeech" && error.reelCaption !== undefined) {
+    const stop = reelStopCopy(error.reason === "nothing-to-summarise" ? "song" : "no-speech", error.reelCaption);
+    return (
+      <ArticleFailureNotice copy={onNotNow === undefined ? { ...stop, wayLabel: null } : stop} onWay={onNotNow ?? (() => {})} prominent />
+    );
   }
   if (error.kind === "noSpeech") {
     return <NoSpeech reason={error.reason} testId={testId} />;

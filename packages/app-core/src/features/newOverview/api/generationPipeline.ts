@@ -320,7 +320,7 @@ export const runSocialOverviewGeneration = async (
   if (isWrittenPost(social)) {
     const article = postAsArticle(social, post.description);
     if (article === null || hasTooFewWords(social)) {
-      throw new SocialPostTooShortError(social.wordCount);
+      throw new SocialPostTooShortError(social.wordCount, social.media);
     }
     stopIfCancelled(options);
     return writeOverview({ social, article }, deps, options);
@@ -332,7 +332,7 @@ export const runSocialOverviewGeneration = async (
   const words = await findWords(post);
   if (words === null) {
     if (captionArticleOf(social, post.description) === null) {
-      throw new SocialNoWordsError();
+      throw new SocialNoWordsError(post.description);
     }
     return fromCaption();
   }

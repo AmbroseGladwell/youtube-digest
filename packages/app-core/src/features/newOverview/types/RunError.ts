@@ -9,7 +9,7 @@ export type RunError =
   | { kind: "articleFetch"; failure: ArticleFailure; url: string; regenerating: boolean }
   | { kind: "podcastNoTranscript" }
   // Stopped before a note was written, by the word floor or the kind check (130f, 130f-2).
-  | { kind: "noSpeech"; reason: NoSpeechReason }
+  | { kind: "noSpeech"; reason: NoSpeechReason; reelCaption?: string }
   // Asked before anything is spent.
   | { kind: "podcastNeedsTranscribing" }
   | { kind: "transcriptionFailed"; reason: TranscriptionFailure | "no-audio"; source: TranscribedSource }

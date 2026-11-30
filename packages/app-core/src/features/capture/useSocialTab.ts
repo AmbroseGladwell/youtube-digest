@@ -58,13 +58,15 @@ const stoppedCopy = (read: SocialRead): ArticleFailureCopy | null => {
   }
   const { post } = read;
   if (post.media !== "video") {
-    return wordCount(post.description) < POST_LEAST_WORDS ? quiet(socialStopCopy("too-few-words")) : null;
+    return wordCount(post.description) < POST_LEAST_WORDS ? quiet(socialStopCopy("too-few-words", post)) : null;
   }
   const words = wordsOf(read);
   if (words === null) {
-    return isTranscribable(read.transcription ?? null) || captionAloneIsEnough(post.description) ? null : quiet(socialStopCopy("no-words"));
+    return isTranscribable(read.transcription ?? null) || captionAloneIsEnough(post.description)
+      ? null
+      : quiet(socialStopCopy("no-words", post));
   }
-  return saysTooLittle(words.transcript.segments, post.description) ? quiet(socialStopCopy("no-speech")) : null;
+  return saysTooLittle(words.transcript.segments, post.description) ? quiet(socialStopCopy("no-speech", post)) : null;
 };
 
 // "On this tab" for an Instagram or Facebook post's tab in the panel, as TikTok's (130i), read only through our server.

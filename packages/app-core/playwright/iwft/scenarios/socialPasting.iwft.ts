@@ -130,9 +130,8 @@ test("a Facebook video comes with its captions, and a post with too little writt
   await launcher.appShell.openNewOverview();
 
   await page.getByTestId(generateOverviewFormTestIds.urlInput).fill("https://www.facebook.com/share/p/1AbCdEfGhJ/");
-  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText(
-    "There isn’t enough written in this post to make an overview from",
-  );
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("There isn’t enough written in this post to go on");
+  await expect(page.getByTestId(articleFailureNoticeTestIds.body)).toHaveText("The post has only a few words. Nothing was used.");
   await expect(page.getByTestId(generateOverviewFormTestIds.generateButton)).toHaveCount(0);
 
   backendSimulator.social.answerWith(read(FACEBOOK, words(FACEBOOK)));
@@ -156,7 +155,14 @@ test("a video that says little is made once its caption makes up the words, and 
   await launcher.appShell.openNewOverview();
 
   await page.getByTestId(generateOverviewFormTestIds.urlInput).fill(FACEBOOK_LINK);
-  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("There’s no speech in this to make an overview from");
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("Neither the video nor its caption has enough to go on");
+  await expect(page.getByTestId(articleFailureNoticeTestIds.body)).toHaveText(
+    "There’s hardly any speech in the video, and the caption is mostly hashtags. Nothing was used.",
+  );
+  await expect(page.getByRole("alert")).toBeVisible();
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/434e-reel.png` });
+  }
   await expect(page.getByTestId(generateOverviewFormTestIds.generateButton)).toHaveCount(0);
 
   const steps =
@@ -215,4 +221,26 @@ test("a reel transcribed and heard only as music is written from its caption", a
   const input = backendSimulator.ourKey.generations()[0]?.input;
   expect(input).toHaveProperty("article.sections.0.text", RECIPE);
   expect(input).not.toHaveProperty("video");
+});
+
+test("a reel heard as only a song, with a short caption, stops after Create as a song", async ({ page, launcher, backendSimulator }) => {
+  backendSimulator.ourKey.isAvailable();
+  const lyrics =
+    "Oh the night is long and I am waiting for you, waiting for you, oh the night is long and I keep on waiting for you, waiting for you to come home";
+  const song: StoredTranscript = { ...words(FACEBOOK), segments: [{ startMs: 0, endMs: 23_000, text: lyrics }], musicSegments: [0] };
+  backendSimulator.social.answerWith(read({ ...FACEBOOK, description: "new single out now 🎶 #newmusic #indie" }, song));
+  await launcher.launch(SIGNED_IN);
+  await launcher.appShell.openNewOverview();
+
+  await page.getByTestId(generateOverviewFormTestIds.urlInput).fill(FACEBOOK_LINK);
+  await page.getByTestId(generateOverviewFormTestIds.generateButton).click();
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("This reel is a song, and its caption is too short");
+  await expect(page.getByTestId(articleFailureNoticeTestIds.body)).toHaveText(
+    "Songs don’t give us anything to make an overview from, and the caption has only a few words. Nothing was used.",
+  );
+  await expect(page.getByTestId(articleFailureNoticeTestIds.way)).toHaveText("Try another link");
+  expect(backendSimulator.ourKey.generations()).toHaveLength(0);
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/434e-song.png` });
+  }
 });

@@ -1,6 +1,7 @@
 import { isSyncRequestError } from "@overview/sync";
 import type {
   PodcastReadFailure,
+  SocialMedia,
   SocialReadFailure,
   TikTokReadFailure,
   TranscribedSource,
@@ -25,8 +26,8 @@ export type OnboardingFailure =
   | { kind: "tiktokRead"; reason: TikTokReadFailure }
   | { kind: "tiktokNoCaptions" }
   | { kind: "socialRead"; reason: SocialReadFailure }
-  | { kind: "socialNoWords" }
-  | { kind: "socialTooShort" }
+  | { kind: "socialNoWords"; caption: string }
+  | { kind: "socialTooShort"; media: SocialMedia }
   | { kind: "podcastNeedsTranscribing"; episodeSeconds: number | null }
   | { kind: "transcriptionFailed"; reason: TranscriptionFailure | "no-audio"; source: TranscribedSource }
   | { kind: "transcriptionRefused"; refusal: "not-enough" | "too-long"; episodeSeconds: number | null }
@@ -51,10 +52,10 @@ export const onboardingFailureOf = (error: unknown): OnboardingFailure => {
     return { kind: "socialRead", reason: error.reason };
   }
   if (error instanceof SocialNoWordsError) {
-    return { kind: "socialNoWords" };
+    return { kind: "socialNoWords", caption: error.caption };
   }
   if (error instanceof SocialPostTooShortError) {
-    return { kind: "socialTooShort" };
+    return { kind: "socialTooShort", media: error.media };
   }
   if (error instanceof PodcastReadError) {
     return { kind: "podcastRead", reason: error.reason, showName: error.showName };
