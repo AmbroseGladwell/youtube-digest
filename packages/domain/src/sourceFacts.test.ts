@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeOverview, makeRecipeOverview } from "./OverviewFactory.testHelper.js";
+import { makeArticleOverview, makeOverview, makeRecipeOverview } from "./OverviewFactory.testHelper.js";
 import { SourceKey } from "./Brands.js";
 import {
   Source,
@@ -28,6 +28,7 @@ import {
   sourceLength,
   sourceName,
   sourceUrl,
+  wordsCameFrom,
 } from "./sourceFacts.js";
 import { sourceKey } from "./sourceKey.js";
 import type { TikTokVideo } from "./TikTokVideo.js";
@@ -288,4 +289,23 @@ test("a reel written from its caption is a written note, while one written from 
   assert.equal(isWrittenNote({ source: reel, article: null }), false);
   assert.equal(isWrittenNote({ source: reel, article: { chapters: [] } }), true);
   assert.equal(isWrittenNote(makeOverview()), false);
+});
+
+test("a note says where its words came from only when the caption mattered", () => {
+  const instagram = socialSource(reel);
+  const quiet = { ...instagram, captionWords: 0 };
+  assert.equal(instagram.captionWords, 16);
+  assert.equal(wordsCameFrom({ source: instagram, article: null }), "From the video and its caption");
+  assert.equal(wordsCameFrom({ source: quiet, article: null }), null);
+  assert.equal(wordsCameFrom({ source: { ...instagram, captionWords: undefined }, article: null }), null);
+  assert.equal(wordsCameFrom({ source: instagram, article: makeArticleOverview().article }), "From the post’s caption");
+  assert.equal(wordsCameFrom({ source: { ...instagram, media: "photo" }, article: makeArticleOverview().article }), null);
+  assert.equal(wordsCameFrom({ source: makeOverview().source, article: null }), null);
+});
+
+test("a carousel counts its images before its length", () => {
+  const carousel = socialSource({ ...reel, media: "photo", durationSeconds: null, imageCount: 6 });
+  assert.equal(carousel.imageCount, 6);
+  assert.equal(sourceLength({ ...carousel, wordCount: 690 }), "6 images · 3 min post");
+  assert.equal(socialSource(reel).imageCount, undefined);
 });

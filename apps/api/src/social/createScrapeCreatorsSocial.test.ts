@@ -59,9 +59,13 @@ test("an Instagram answer's comments are never kept", async () => {
   assert.ok(!JSON.stringify(answer).includes("commenter"));
 });
 
-test("an Instagram photo or carousel is a photo post, kept for its description, with no file", async () => {
+test("an Instagram photo or carousel is a photo post, kept for its description, with no file and a carousel's count", async () => {
   const { vendor: photo } = vendorAnswering(200, makeInstagramAnswer(INSTAGRAM_PHOTO));
-  const { vendor: carousel } = vendorAnswering(200, makeInstagramAnswer({ ...INSTAGRAM_PHOTO, __typename: "XDTGraphSidecar" }));
+  const slides = { edges: Array.from({ length: 6 }, () => ({ node: { __typename: "XDTGraphImage" } })) };
+  const { vendor: carousel } = vendorAnswering(
+    200,
+    makeInstagramAnswer({ ...INSTAGRAM_PHOTO, __typename: "XDTGraphSidecar", edge_sidecar_to_children: slides }),
+  );
 
   const photoAnswer = await photo.post("instagram", `https://www.instagram.com/p/${SHORTCODE}/`, { withTranscript: true });
   const carouselAnswer = await carousel.post("instagram", `https://www.instagram.com/p/${SHORTCODE}/`, { withTranscript: true });
@@ -71,6 +75,8 @@ test("an Instagram photo or carousel is a photo post, kept for its description, 
   assert.equal(photoAnswer.status === "found" && photoAnswer.post.durationSeconds, null);
   assert.equal(photoAnswer.status === "found" && photoAnswer.mediaUrl, null);
   assert.equal(carouselAnswer.status === "found" && carouselAnswer.post.media, "photo");
+  assert.equal(carouselAnswer.status === "found" && carouselAnswer.post.imageCount, 6);
+  assert.equal(photoAnswer.status === "found" && photoAnswer.post.imageCount, undefined);
 });
 
 test("a Facebook video comes back with its captions in the same credit, and its smaller file", async () => {

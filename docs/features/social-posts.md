@@ -239,6 +239,28 @@ kind of their own. Reels stay videos, even one written from its caption.
 - **Length and image.** A post is measured as an article is, "2 min post" from its
   description's words, in the meta line and in the corner of its image. Its image is square at
   the slot's full height; a text post, which has none, shows a quote mark on tint.
+- **A carousel** counts its images (`imageCount`, from Instagram's sidecar children; Facebook
+  gives none): "6 images · 3 min post" in the meta line, and the count on its image's corner.
+
+## Where the words came from
+
+Design 434c, owner 30 Nov 2026. A short line under the reader's meta line says where a note's
+words came from, **only when the caption mattered** (`wordsCameFrom`, `sourceFacts.ts`):
+
+- "From the video and its caption" for a reel or TikTok written from its words when its
+  cleaned caption has any words;
+- "From the post’s caption" for a reel written from its caption alone (`isWrittenNote`), which
+  reads like a post: no Transcript tab and no timestamps, while its player stays.
+
+There is no line for a reel made from the video alone, or for a post, whose chip already says
+so. It sits straight after the meta line, before the playlist, feed and key lines, in the same
+muted style as "Made on your Anthropic key…", on the reader and the shared page, never on a
+library row.
+
+Code knows which case applies, so nothing is guessed: `socialSource` and `tiktokSource` keep
+`captionWords`, the cleaned caption's word count, a number and never the words. Overview schema 21, client 35, made
+both fields allowed; an overview saved before then has no count and shows no line unless it was
+written from its caption.
 
 ## Pasting a link
 

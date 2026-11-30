@@ -118,3 +118,33 @@ $badge-backing: rgb(21 22 24 / 78%);
 .tileHost:has(.badge) .nameTile {
   align-items: flex-start;
 }
+
+.squareHost {
+  position: relative;
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+}
+
+.squareHost .square {
+  width: 100%;
+}
+
+// Design 434a: a carousel's images, counted on its corner.
+.imageCount {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: none;
+}

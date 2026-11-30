@@ -5,6 +5,7 @@ import type { PodcastEpisode } from "./PodcastEpisode.js";
 import { SOCIAL_PLATFORM_NAME, SocialPlatform, type SocialPost } from "./SocialPost.js";
 import type { TikTokVideo } from "./TikTokVideo.js";
 import { VideoSource } from "./VideoSource.js";
+import { captionWords } from "./captionWords.js";
 import { wordCount } from "./wordCount.js";
 
 export const YouTubeSource = VideoSource.extend({ kind: z.literal("youtube") });
@@ -53,6 +54,7 @@ export const TikTokSource = z.object({
   durationMs: z.number().int().positive().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   imageUrl: z.url().nullable(),
+  captionWords: z.number().int().nonnegative().optional(),
 });
 export type TikTokSource = z.infer<typeof TikTokSource>;
 
@@ -73,6 +75,9 @@ export const SocialSource = z.object({
   durationMs: z.number().int().positive().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   imageUrl: z.url().nullable(),
+  // Counted once it's cleaned, so the reader can say where the words came from (design 434c).
+  captionWords: z.number().int().nonnegative().optional(),
+  imageCount: z.number().int().min(2).optional(),
 });
 export type SocialSource = z.infer<typeof SocialSource>;
 
@@ -159,6 +164,7 @@ export const tiktokSource = (video: TikTokVideo): TikTokSource => ({
   durationMs: video.durationSeconds === null ? null : video.durationSeconds * 1000,
   publishedAt: video.postedAt,
   imageUrl: video.coverUrl,
+  captionWords: captionWords(video.description),
 });
 
 const TITLE_CHARACTERS = 120;
@@ -198,6 +204,8 @@ export const socialSource = (post: SocialPost): SocialSource => ({
   durationMs: post.durationSeconds === null ? null : post.durationSeconds * 1000,
   publishedAt: post.postedAt,
   imageUrl: post.coverUrl,
+  captionWords: captionWords(post.description),
+  ...(post.imageCount === undefined ? {} : { imageCount: post.imageCount }),
 });
 
 export const isSocialSource = (source: Source): source is SocialSource => source.kind === "instagram" || source.kind === "facebook";

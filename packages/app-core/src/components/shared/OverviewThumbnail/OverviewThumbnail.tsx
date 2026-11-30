@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isWrittenPost, sourceImage, sourceName, type Source, type VideoSource } from "@overview/domain";
 import { useOverviewImageMorph } from "../../../util/useOverviewImageMorph.js";
+import { StrokeIcon } from "../StrokeIcon/StrokeIcon.js";
 import styles from "./OverviewThumbnail.module.scss";
 import { overviewThumbnailTestIds } from "./OverviewThumbnailTestIds.js";
 import { PageLink } from "../PageLink/PageLink.js";
@@ -102,9 +103,22 @@ export const OverviewThumbnail = ({
       data-testid={overviewThumbnailTestIds.image}
     />
   );
+  const images = "kind" in video && isWrittenPost(video) ? (video.imageCount ?? null) : null;
+  const framed =
+    images === null ? (
+      picture
+    ) : (
+      <span className={styles.squareHost}>
+        {picture}
+        <span className={styles.imageCount} data-testid={overviewThumbnailTestIds.imageCount}>
+          <StrokeIcon name="image" size={11} />
+          {images}
+        </span>
+      </span>
+    );
   // A show's square art, a TikTok's portrait cover and a post's square image are matted in the same 16:9 slot (106l, 130j, 434a).
   const image = MATTED.has(kind) ? (
-    <span className={to ? styles.matte : `${styles.thumbnail} ${styles.matte} ${className ?? ""}`}>{picture}</span>
+    <span className={to ? styles.matte : `${styles.thumbnail} ${styles.matte} ${className ?? ""}`}>{framed}</span>
   ) : (
     picture
   );

@@ -19,6 +19,7 @@ export const SocialPost = z.object({
   durationSeconds: z.number().int().positive().nullable(),
   coverUrl: z.url().nullable(),
   postedAt: z.iso.datetime().nullable(),
+  imageCount: z.number().int().min(2).optional(),
 });
 export type SocialPost = z.infer<typeof SocialPost>;
 
