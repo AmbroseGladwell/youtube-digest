@@ -136,8 +136,8 @@ TikTok's do.
 an article, or a photo or text post. Time saved, chat (answered from the note alone, as an
 article's is), "Read it anyway?", the MCP transcript tools and onboarding's expected length
 ask it. Article-only parts (chapter places on the page, resources, the article byline) still
-ask for `web`, so a post's note has none of them. In the library a post files under
-Articles; its chip still says Instagram or Facebook.
+ask for `web`, so a post's note has none of them. In the library a post is a **Post** (see
+"The Post kind" below); its chip still says Instagram or Facebook.
 
 ## Counting the caption
 
@@ -217,8 +217,23 @@ heard as music, and **those lines never count and are never written from**.
   `musicSegments`, `words` and `musicWords`, counts only; the server's `episode transcribed`
   line carries `musicSegments`.
 
-Not yet (OV-434's later slices): a Post kind for photo and text posts; the note saying where its
-words came from.
+## The Post kind
+
+Owner, 29 Nov 2026: Instagram and Facebook photo, carousel and text posts leave Articles for a
+kind of their own. Reels stay videos, even one written from its caption.
+
+- **Library.** `libraryKindsOf` gives `post` for `isWrittenPost`, so the Kind filter offers
+  Post beside Video, Article, Podcast and Recipe; a recipe in a post matches Post and Recipe.
+  `?kind=post` and saved views carry it as they carry the others.
+- **No record migration.** The kind is worked out from the source each time, never stored, so
+  nothing on disk or on the server changes. An old link to a post's overview opens as before. A
+  saved view or bookmark that chose Article no longer includes posts; it still loads.
+- **Chat.** `chatSourceKind` says `post` for any social note written from words on the page (a
+  photo or text post, or a reel written from its caption), so the prompt calls it a post, never
+  an article, and answers from the overview alone. Library and project chat can filter to
+  posts.
+- **Not yet** (the Design round, OV-434's last slice): a Post chip, and the note saying where its
+  words came from.
 
 ## Pasting a link
 

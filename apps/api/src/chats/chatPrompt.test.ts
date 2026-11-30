@@ -6,7 +6,7 @@ const PASSAGES = [{ id: "p1", startMs: 0, endMs: 8_000, text: "Creatine is a bac
 const READER = "I'm a dad, and right now I'm focusing on sleep.";
 
 test("with nothing known about the reader, the prompt says so and points to Settings, the same for every reader", () => {
-  for (const kind of ["video", "episode", "article", "recipe"] as const) {
+  for (const kind of ["video", "episode", "article", "post", "recipe"] as const) {
     const prompt = chatSystemPrompt(kind, "# Overview", PASSAGES, { reader: null });
 
     assert.equal(prompt, chatSystemPrompt(kind, "# Overview", PASSAGES));
@@ -36,7 +36,7 @@ test("a page answered from its overview alone is fitted to the reader too", () =
 });
 
 test("every prompt says what chat can't do, and where the reader changes what The Overview knows about them", () => {
-  for (const kind of ["video", "episode", "article", "recipe"] as const) {
+  for (const kind of ["video", "episode", "article", "post", "recipe"] as const) {
     const prompt = chatSystemPrompt(kind, "# Overview", PASSAGES);
 
     assert.match(
@@ -64,4 +64,13 @@ test("only a source with a transcript mentions one among what chat has", () => {
     /typed messages, this overview, the video's transcript, and their other conversations/,
   );
   assert.match(chatSystemPrompt("article", "# Overview", []), /typed messages, this overview, and their other conversations/);
+});
+
+test("a post is answered from its overview alone and called a post, never an article", () => {
+  const prompt = chatSystemPrompt("post", "# Overview", []);
+
+  assert.match(prompt, /questions about one post they saved/);
+  assert.match(prompt, /the overview of this post doesn't cover it/);
+  assert.match(prompt, /There is no transcript: always set inSource to false/);
+  assert.ok(!prompt.includes("article"));
 });

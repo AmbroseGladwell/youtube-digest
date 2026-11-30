@@ -4,7 +4,8 @@ import { overviewMarkdown } from "./overviewMarkdown.js";
 import { makeArticleOverview, makeOverview, makeRecipeOverview } from "./OverviewFactory.testHelper.js";
 import { citedOverviewPart, overviewPartHash, overviewPartId, overviewParts, type OverviewPartItem } from "./overviewParts.js";
 import type { Overview } from "./Overview.js";
-import { chatSourceKind } from "./chatSourceKind.js";
+import { answeredFromOverviewAlone, chatSourceKind } from "./chatSourceKind.js";
+import { socialSource } from "./Source.js";
 
 const full = makeOverview({
   verdict: {
@@ -71,10 +72,27 @@ test("an article's chapters and Read it anyway? are its chapter and watchAnyway 
   assert.deepEqual(idsInMarkdown(overviewMarkdown(article, { partIds: true })), ids(parts));
 });
 
-test("a chat is about a video, an episode, an article or a recipe page", () => {
+test("a chat is about a video, an episode, an article, a post or a recipe page", () => {
   assert.equal(chatSourceKind(makeOverview()), "video");
   assert.equal(chatSourceKind(makeArticleOverview()), "article");
   assert.equal(chatSourceKind(makeRecipeOverview()), "recipe");
+  const reel = socialSource({
+    platform: "instagram",
+    id: "DAbc123",
+    url: "https://www.instagram.com/reel/DAbc123/",
+    handle: "windowsill",
+    authorName: "Windowsill Garden",
+    description: "Basil care",
+    media: "video",
+    durationSeconds: 8,
+    coverUrl: null,
+    postedAt: null,
+  });
+  const article = makeArticleOverview().article;
+  assert.equal(chatSourceKind({ source: { ...reel, media: "photo", durationMs: null }, recipe: null, article }), "post");
+  assert.equal(chatSourceKind({ source: reel, recipe: null, article }), "post");
+  assert.equal(chatSourceKind({ source: reel, recipe: null, article: null }), "video");
+  assert.equal(answeredFromOverviewAlone("post"), true);
 });
 
 test("the overview outside the app carries no ids", () => {

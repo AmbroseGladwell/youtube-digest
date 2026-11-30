@@ -6,7 +6,7 @@ export interface ChatWords {
   answersFrom: string;
 }
 
-// An article or recipe page is answered from its overview alone, so its labels say so (OV-320).
+// An article, post or recipe page is answered from its overview alone, so its labels say so (OV-320).
 export const chatWords = (about: ChatSourceKind): ChatWords =>
   ({
     video: { noun: "video", notCovered: "Not from the video", answersFrom: "Answers come from the video, with the moments they’re from." },
@@ -19,6 +19,11 @@ export const chatWords = (about: ChatSourceKind): ChatWords =>
       noun: "article",
       notCovered: "Not from the overview of this article",
       answersFrom: "Answers come from the overview, not the whole article.",
+    },
+    post: {
+      noun: "post",
+      notCovered: "Not from the overview of this post",
+      answersFrom: "Answers come from the overview of the post.",
     },
     recipe: {
       noun: "recipe",

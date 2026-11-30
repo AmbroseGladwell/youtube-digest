@@ -1,11 +1,12 @@
 import type { Novelty, TopicId } from "@overview/domain";
 
-export const LIBRARY_KINDS = ["video", "article", "podcast", "recipe"] as const;
+export const LIBRARY_KINDS = ["video", "article", "post", "podcast", "recipe"] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
 export const LIBRARY_KIND_LABEL: Record<LibraryKind, string> = {
   video: "Video",
   article: "Article",
+  post: "Post",
   podcast: "Podcast",
   recipe: "Recipe",
 };

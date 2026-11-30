@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  answeredFromOverviewAlone,
   chatSourceKind,
   MAX_CHAT_PICKS,
   Overview,
@@ -150,7 +151,7 @@ const factsLine = (entry: Entry): string => {
   const kind = chatSourceKind(overview);
   return [
     kind,
-    minutes === null ? null : `${minutes} min ${kind === "article" || kind === "recipe" ? "read" : ""}`.trim(),
+    minutes === null ? null : `${minutes} min ${answeredFromOverviewAlone(kind) ? "read" : ""}`.trim(),
     `saved ${overview.savedAt.slice(0, 10)}`,
     overview.verdict === null ? null : overview.verdict.novelty.replace("_", " "),
     overview.verdict?.dubious === true ? "dubious" : null,
@@ -229,7 +230,7 @@ const PLAN_SCHEMA = {
       properties: {
         read: { type: "string", enum: ["unread", "read", "any"] },
         favourite: { type: "string", enum: ["only", "any"] },
-        kinds: { type: "array", items: { type: "string", enum: ["video", "article", "recipe", "episode"] } },
+        kinds: { type: "array", items: { type: "string", enum: ["video", "article", "post", "recipe", "episode"] } },
         topics: { type: "array", items: { type: "string" } },
         savedFrom: { type: "string" },
         savedTo: { type: "string" },

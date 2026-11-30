@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  answeredFromOverviewAlone,
   isSocialSource,
   isWrittenNote,
   isWrittenSource,
@@ -58,7 +59,7 @@ export const PLAN_SHAPE: ReplyShape = {
         properties: {
           read: { type: "string", enum: ["unread", "read", "any"] },
           favourite: { type: "string", enum: ["only", "any"] },
-          kinds: { type: "array", items: { type: "string", enum: ["video", "article", "recipe", "episode"] } },
+          kinds: { type: "array", items: { type: "string", enum: ["video", "article", "post", "recipe", "episode"] } },
           topics: { type: "array", items: { type: "string" } },
           savedFrom: { type: "string" },
           savedTo: { type: "string" },
@@ -100,7 +101,7 @@ const lengthOf = (overview: Overview): string | null => {
     return null;
   }
   const kind = chatSourceKind(overview);
-  return kind === "article" || kind === "recipe" ? `${minutes} min read` : `${minutes} min`;
+  return answeredFromOverviewAlone(kind) ? `${minutes} min read` : `${minutes} min`;
 };
 
 export const factsLine = (overview: Overview, marks: OverviewMarks): string => {
@@ -168,7 +169,7 @@ ${whole.join("\n\n")}`
       : `You answer a reader's questions about ${where(scope)}, listed below in brief. Each overview has an id (O1, O2 and so on) and shows its title, its big picture and its core claim; a recipe shows its ingredients. ${FACTS}
 
 Before answering you are asked for a plan:
-- filters: narrow the overviews to the ones the question is about, using only these: read ("unread", "read" or "any"), favourite ("only" or "any"), kinds (video, article, recipe, episode), topics (exact names from the list below), savedFrom and savedTo (YYYY-MM-DD, or empty), novelty (common_knowledge, fresh_angle, original). Leave a filter at "any" or empty unless the question asks for it. Code applies them exactly.
+- filters: narrow the overviews to the ones the question is about, using only these: read ("unread", "read" or "any"), favourite ("only" or "any"), kinds (video, article, post, recipe, episode), topics (exact names from the list below), savedFrom and savedTo (YYYY-MM-DD, or empty), novelty (common_knowledge, fresh_angle, original). Leave a filter at "any" or empty unless the question asks for it. Code applies them exactly.
 - mode: "broad" when the answer has to cover, sort or rank many overviews; "deep" when it rests on a few.
 - picks: up to ${MAX_CHAT_PICKS} overviews whose full notes the answer will rest on, from inside the filters.
 You are then given the ids code kept after your filters, and the overviews you picked in full, with their items' ids (such as O12.kp3).
