@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { ArticleDetails } from "./ArticleDetails.js";
-import { OverviewId } from "./Brands.js";
+import { OverviewId, SourceKey } from "./Brands.js";
 import { makeOverview } from "./OverviewFactory.testHelper.js";
 import { overviewMarkdown } from "./overviewMarkdown.js";
 import { overviewNoteCaptions } from "./overviewNoteCaptions.js";
@@ -69,6 +69,28 @@ test("a key point carries its chapter, and says once that the link leaves the ap
     [0, 1, undefined],
   );
   assert.match(overviewNoteCaptions(article())["Key points"]!, /Chapter links open the article on Example News/);
+});
+
+test("a post's chapters have no page to open, so its key points don't link and no caption promises one", () => {
+  const web = article();
+  const post = {
+    ...web,
+    source: {
+      kind: "instagram" as const,
+      id: SourceKey.parse("C9xYz12AbCd"),
+      url: "https://www.instagram.com/p/C9xYz12AbCd/",
+      title: web.source.title,
+      handle: "examplenews",
+      authorName: "Example News",
+      media: "photo" as const,
+      wordCount: 900,
+      durationMs: null,
+      publishedAt: null,
+      imageUrl: null,
+    },
+  };
+  assert.ok(overviewNoteLines(post).every((line) => line.chapterIndex === undefined));
+  assert.equal(overviewNoteCaptions(post)["Key points"], undefined);
 });
 
 test("one chapter has nowhere to link to, so nothing links", () => {

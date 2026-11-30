@@ -170,3 +170,23 @@ test("a shared reel says where its words came from after its meta line", async (
   await expect(page.getByTestId("SharedOverviewPage.kindChip")).toHaveText("Instagram reel");
   await expect(page.getByTestId("WordsCameFromLine.root")).toHaveText("From the video and its caption");
 });
+
+test("a post with several chapters lists them in its Chapters tab, with no page to open and no caption promising one", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.overviews.seed(post("5", { title: "Planting dates for this winter at the allotment", wordCount: 2070 }));
+  const library = await launcher.launchExpectingLibrary();
+  await library.nthCard(0).openReader();
+
+  await expect(page.getByText(/Chapter links open the article/)).toHaveCount(0);
+  await page.getByRole("tab", { name: "Chapters" }).click();
+  await expect(page.getByTestId("ArticleChaptersPanel.row")).toHaveCount(3);
+  await expect(page.getByTestId("ArticleChaptersPanel.open")).toHaveCount(0);
+  await expect(page.getByText(/Each chapter opens the article/)).toHaveCount(0);
+  await expect(page.getByTestId("ArticleChaptersPanel.row").last()).toBeVisible();
+  if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/437-chapters.png`, animations: "disabled" });
+  }
+});

@@ -125,8 +125,9 @@ const spokenReadAnswer = ({ answer }: ReadAnyway, chapters: readonly string[], s
   return chapters.length === 0 ? "Yes, it's worth reading one part." : `Yes, it's worth reading part of it: ${chapters.join(", and ")}.`;
 };
 
-// One chapter has nowhere to link but the top of the page (design 77p).
-export const hasChapterLinks = (overview: SharedNote): boolean => (overview.article?.chapters.length ?? 0) > 1;
+// Only a web page's chapters, two or more, have places to open (design 77p, OV-437).
+export const hasChapterLinks = (overview: SharedNote): boolean =>
+  overview.source.kind === "web" && (overview.article?.chapters.length ?? 0) > 1;
 
 export interface ShownRecipeParts {
   ingredients?: readonly string[];
