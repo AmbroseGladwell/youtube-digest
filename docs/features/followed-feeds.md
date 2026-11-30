@@ -325,6 +325,45 @@ it still says what the change does to them.
 Events: `feeds.settings.paceChanged` / `orderChanged` / `unfollowed` and
 `feeds.fromLine.manageChosen`, each with `plan`; never a feed URL or title.
 
+## Digests
+
+OV-433. Many newsletters are digests: an issue is a run of short blurbs, each summarising an
+article elsewhere and linking to it. Made whole, an issue becomes key points of summaries, a
+remove from every source. So the server splits a digest issue into its stories when it reads the
+feed (`digestStories`, called from `createFeedReader`). Each story is an ordinary article entry:
+the headline as its title, the link to the original as its page (tracking parameters dropped),
+the blurb as its description, and the issue's date. Its id is the issue's with `#n`, and
+`fromIssue` names the issue, so a split issue counts as known and is never read or split again.
+Making a story reads the original article, as for any post.
+
+Decided with the owner (29 Nov 2026): **stories only**, the issue isn't offered whole as well;
+**the cap stays 20**, about two issues of a daily digest, since digests go stale fast; **no
+Design round**, a story is an ordinary entry under the feed's heading.
+
+**Spotting a digest, in code.** A story starts at a *lead link*: a link that opens its block (a
+heading or paragraph, with nothing but an emoji before it) with at least three words of
+headline, and runs to the next one. An issue is a digest when it has at least 6 stories of 15
+to 250 words, holding at least 45% of its words. Links to the newsletter's own pages don't count,
+except its redirects (`/link/…`, `/click/…`), nor do links to social sites, sign-up forms and the
+like. A block marked "(Sponsor)", "Sponsored by", "Presented by" or "In partnership with" is left
+out.
+
+Measured on 29 Nov 2026 against public feeds: 20 digest issues from four newsletters (a daily
+tech digest read from its pages, a daily AI newsletter on a hosted platform, and two weeklies
+that send every link through their own redirect) and 88 posts from eleven blogs and newsletters,
+link-heavy essays and link blogs among them. Digests held 9 to 18 stories with 54% to 99% of
+their words in them; 19 of the 20 split. Ordinary posts held at most 3 stories, apart from one
+roundup of reader essays (18 stories, 34%); none split.
+
+**When the feed has no text.** Some digests' feeds carry only a title and a link. For a new
+article with no text at all, the reader reads its page (at most 3 a read, inside the feed's own
+fetch slot) and splits that. Feeds with an excerpt aren't followed to their pages: in the
+measurement an excerpt led to a page drawn by script, which can't be split. An issue that
+isn't a digest, or whose page can't be read, stays one entry.
+
+**Not yet:** an entry's row doesn't say it came from a digest (it would need a field on the
+synced capture), and the dashboard doesn't count digests apart.
+
 ## Validation events
 
 For the PostHog validation dashboard (CLAUDE.md, habit 6). Each carries `plan`, and none carries a

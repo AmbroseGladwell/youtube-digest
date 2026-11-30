@@ -258,3 +258,58 @@ test("a link that isn't a web address, and one that can't be reached, say so", a
   assert.deepEqual(await reader.lookUp("not a link", log.logger), { status: "failed", reason: "notAFeed" });
   assert.deepEqual(await reader.lookUp("https://nowhere.example/feed", log.logger), { status: "failed", reason: "missing" });
 });
+
+const storyBlock = (i: number) =>
+  `<article><a href="https://source${i}.example/story-${i}?utm_source=letter"><h3>The story numbered ${i} today</h3></a><div>${Array.from({ length: 40 }, (_, w) => `word${i}x${w}`).join(" ")}</div></article>`;
+const digestHtml = (stories: number) => Array.from({ length: stories }, (_, i) => storyBlock(i)).join("");
+const bareIssue = (day: number) =>
+  `<item><title>Issue ${day}</title><link>https://letter.example/issues/${day}</link><guid>issue${day}</guid><pubDate>${dayOf(day)}</pubDate></item>`;
+const fullIssue = (day: number) =>
+  `<item><title>Issue ${day}</title><link>https://letter.example/issues/${day}</link><guid>issue${day}</guid><pubDate>${dayOf(day)}</pubDate><content:encoded><![CDATA[${digestHtml(7)}]]></content:encoded></item>`;
+
+test("a digest issue with no text in the feed is read from its page and becomes its stories, and is never read again", async () => {
+  const { web, reader, clock, log } = await setUp();
+  web.answers.set(FEED, { body: rssOf(bareIssue(12)) });
+  web.answers.set("https://letter.example/issues/12", { body: `<html><body>${digestHtml(8)}</body></html>`, type: "text/html" });
+
+  const first = feedOf(await reader.read(FEED, log.logger));
+  clock.advance(31 * MINUTE_MS);
+  web.answers.set(FEED, { body: rssOf(bareIssue(12)) });
+  const second = feedOf(await reader.read(FEED, log.logger));
+
+  assert.equal(first.entries.length, 8);
+  assert.deepEqual(first.entries[0], {
+    id: "issue12#1",
+    kind: "article",
+    title: "The story numbered 0 today",
+    pageUrl: "https://source0.example/story-0",
+    publishedAt: new Date(Date.UTC(2026, 10, 12, 9)).toISOString(),
+    durationSeconds: null,
+    audioUrl: null,
+    youTubeVideoId: null,
+    imageUrl: null,
+    description: Array.from({ length: 40 }, (_, w) => `word0x${w}`).join(" "),
+    fromIssue: "issue12",
+  });
+  assert.deepEqual(
+    second.entries.map(({ id }) => id),
+    first.entries.map(({ id }) => id),
+  );
+  assert.equal(web.calls.filter(({ url }) => url.includes("/issues/")).length, 1);
+});
+
+test("a digest whose feed carries the whole issue is split without reading a page, and an ordinary post stays whole", async () => {
+  const { web, reader, log } = await setUp();
+  web.answers.set(FEED, { body: rssOf(fullIssue(14), datedItem(13, dayOf(13))) });
+
+  const read = feedOf(await reader.read(FEED, log.logger));
+
+  assert.deepEqual(
+    read.entries.map(({ id }) => id),
+    ["issue14#1", "issue14#2", "issue14#3", "issue14#4", "issue14#5", "issue14#6", "issue14#7", "p13"],
+  );
+  assert.deepEqual(
+    web.calls.map(({ url }) => url),
+    [FEED],
+  );
+});

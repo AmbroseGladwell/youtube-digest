@@ -11,6 +11,8 @@ export interface FeedListing {
   siteUrl: string | null;
   imageUrl: string | null;
   entries: FeedEntry[];
+  // An article's full text as the feed gave it, for splitting a digest (digestStories).
+  htmlOf: Map<string, string>;
   entriesRead: number;
   reachedKnown: boolean;
 }
@@ -140,6 +142,7 @@ export const readFeedItems = async (chunks: AsyncIterable<string>, options: Read
   let previousDate: string | null = null;
   let entriesRead = 0;
   let entries: FeedEntry[] = [];
+  const htmlOf = new Map<string, string>();
   let draft: EntryDraft | null = null;
   const feed = { title: null as string | null, siteUrl: null as string | null, imageUrl: null as string | null };
   const open: string[] = [];
@@ -272,6 +275,9 @@ export const readFeedItems = async (chunks: AsyncIterable<string>, options: Read
         if (ENTRY_TAGS.has(name) && draft !== null) {
           entriesRead += 1;
           const entry = entryOf(draft);
+          if (entry?.kind === "article") {
+            htmlOf.set(entry.id, firstOf(draft.texts, LONG_TEXT_TAGS) ?? firstOf(draft.texts, SHORT_TEXT_TAGS) ?? "");
+          }
           draft = null;
           if (entry !== null) {
             keep(entry);
@@ -305,6 +311,6 @@ export const readFeedItems = async (chunks: AsyncIterable<string>, options: Read
   }
   return {
     status: "feed",
-    feed: { format, ...feed, entries: newestFirst(entries).slice(0, mostEntries), entriesRead, reachedKnown },
+    feed: { format, ...feed, entries: newestFirst(entries).slice(0, mostEntries), htmlOf, entriesRead, reachedKnown },
   };
 };
