@@ -35,7 +35,7 @@ import { useStartArticleFromLink } from "../../useStartArticleFromLink.js";
 import { PastedLinkStatus } from "../PastedLinkStatus/PastedLinkStatus.js";
 import { isPlatformPodcastLink, usePodcastLink } from "../../usePodcastLink.js";
 import { isTikTokLink, useTikTokLink } from "../../useTikTokLink.js";
-import { isSocialLink, useSocialLink } from "../../useSocialLink.js";
+import { isSocialLink, startsWithoutAsking, useSocialLink } from "../../useSocialLink.js";
 import { useNewOverviewRunController } from "../../NewOverviewRunContext.js";
 import { pastedLinkState } from "../../util/pastedLinkState.js";
 import { resetDate } from "../../util/usageLine.js";
@@ -244,7 +244,7 @@ export const GenerateOverviewForm = ({
     if (socialShown) {
       const transcribe = transcribeChoiceOf(episodeAction);
       const link = social.link;
-      if (link.status === "found" && generateOffered && (link.words !== null || link.post.media !== "video" || transcribe !== undefined)) {
+      if (link.status === "found" && generateOffered && (startsWithoutAsking(link) || transcribe !== undefined)) {
         setValidationError(null);
         startSocial({ post: link.post, words: link.words, transcribe, from: "dialog", saveInstead });
       }

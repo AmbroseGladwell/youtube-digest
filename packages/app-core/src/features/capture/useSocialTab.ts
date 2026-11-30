@@ -12,7 +12,7 @@ import {
   type TranscribeChoice,
   type TranscriptionOffer,
 } from "@overview/domain";
-import { saysTooLittle } from "@overview/generation";
+import { captionAloneIsEnough, saysTooLittle } from "@overview/generation";
 import { createFetchSocialApi } from "@overview/sync";
 import { useActivePage } from "../../app/ArticlePagesContext.js";
 import { useStores } from "../../stores/StoresContext.js";
@@ -23,6 +23,7 @@ import type { SocialWords } from "../newOverview/api/generationPipeline.js";
 import type { ArticleFailureCopy } from "../newOverview/util/articleFailureCopy.js";
 import { socialLinkFailureCopy, socialStopCopy } from "../newOverview/util/socialLinkFailureCopy.js";
 import { isTranscribable } from "../newOverview/useTikTokLink.js";
+import { startsWithoutAsking } from "../newOverview/useSocialLink.js";
 
 // Nothing is read until the press: a read costs a credit, and the page itself is never read (docs/features/social-posts.md).
 export type SocialTabState =
@@ -61,7 +62,7 @@ const stoppedCopy = (read: SocialRead): ArticleFailureCopy | null => {
   }
   const words = wordsOf(read);
   if (words === null) {
-    return isTranscribable(read.transcription ?? null) ? null : quiet(socialStopCopy("no-words"));
+    return isTranscribable(read.transcription ?? null) || captionAloneIsEnough(post.description) ? null : quiet(socialStopCopy("no-words"));
   }
   return saysTooLittle(words.transcript.segments, post.description) ? quiet(socialStopCopy("no-speech")) : null;
 };
@@ -115,7 +116,7 @@ export const useSocialTab = (): SocialTab | null => {
             return;
           }
           const words = wordsOf(read);
-          if (read.post.media === "video" && words === null) {
+          if (!startsWithoutAsking({ post: read.post, words, transcription: read.transcription ?? null })) {
             setState({ url, state: { status: "transcribable", post: read.post, transcription: read.transcription! } });
             return;
           }

@@ -240,7 +240,7 @@ export const useRunSocialGeneration = (apiKeys: ApiKeys) => {
           return words;
         }
         if (knownApiUrl === null || request.transcribe === undefined) {
-          throw new Error("This video has no words, and transcribing it wasn't chosen");
+          return null;
         }
         const api = createFetchSocialApi({ baseUrl: knownApiUrl, token: connection.token });
         const tracked = {

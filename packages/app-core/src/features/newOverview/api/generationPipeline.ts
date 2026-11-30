@@ -20,6 +20,7 @@ import {
   type CaptureTranscriptSource,
   type ClientTimingReport,
   type ExtractedArticle,
+  type SocialSource,
   type NoteKind,
   type Overview,
   type OverviewStore,
@@ -40,6 +41,8 @@ import {
   clipAsVideo,
   episodeAsVideo,
   kindSampleOfVideo,
+  captionAloneIsEnough,
+  NoSpeechError,
   postAsArticle,
   type KindSample,
   postAsVideo,
@@ -59,6 +62,7 @@ import { ArticleAlreadyHeldError } from "./ArticleAlreadyHeldError.js";
 import { ArticleReadError } from "./ArticleReadError.js";
 import { CaptureStopwatch } from "./CaptureStopwatch.js";
 import { GenerationCancelledError } from "./GenerationCancelledError.js";
+import { SocialNoWordsError } from "./SocialNoWordsError.js";
 import { SocialPostTooShortError } from "./SocialPostTooShortError.js";
 import { SavedWithoutOverview } from "./SavedWithoutOverview.js";
 import { SavedSourceNeedsReadingError } from "./SavedSourceNeedsReadingError.js";
@@ -295,7 +299,7 @@ export interface SocialWords {
 // A video from its words and whole description; a photo or text post from the description alone (social-posts.md).
 export const runSocialOverviewGeneration = async (
   post: SocialPost,
-  findWords: (post: SocialPost) => Promise<SocialWords>,
+  findWords: (post: SocialPost) => Promise<SocialWords | null>,
   deps: Pick<
     GenerationPipelineDeps,
     "makeOverview" | "overviewStore" | "settingsStore" | "transcriptStore" | "projectStore" | "captureStore" | "checkKind"
@@ -318,7 +322,18 @@ export const runSocialOverviewGeneration = async (
     stopIfCancelled(options);
     return writeOverview({ social, article }, deps, options);
   }
-  const { transcript, source: transcriptSource } = await findWords(post);
+  const fromCaption = () => {
+    stopIfCancelled(options);
+    return writeOverview({ social, article: captionArticleOf(social, post.description)! }, deps, options);
+  };
+  const words = await findWords(post);
+  if (words === null) {
+    if (captionArticleOf(social, post.description) === null) {
+      throw new SocialNoWordsError();
+    }
+    return fromCaption();
+  }
+  const { transcript, source: transcriptSource } = words;
   stopIfCancelled(options);
   await deps.transcriptStore.saveTranscript({ ...transcript, videoId: key });
   const video = postAsVideo(social, post.description);
@@ -333,8 +348,17 @@ export const runSocialOverviewGeneration = async (
     { social, video, transcript: transcript.segments, ...(options.noteKind === undefined ? {} : { noteKind: options.noteKind }) },
     deps,
     options,
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof NoSpeechError && error.reason === "nothing-to-summarise" && captionArticleOf(social, post.description) !== null) {
+      return fromCaption();
+    }
+    throw error;
+  });
 };
+
+// Only lyrics or nothing said, and a caption that carries it: docs/features/social-posts.md, "From the caption alone".
+const captionArticleOf = (social: SocialSource, caption: string): ExtractedArticle | null =>
+  captionAloneIsEnough(caption) ? postAsArticle(social, caption) : null;
 
 // Its overview from what was kept: docs/features/kept-links.md, "Opening one".
 export const runSavedOverviewGeneration = async (

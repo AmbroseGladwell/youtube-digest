@@ -149,3 +149,21 @@ test("no answer at all is no-answer, at no cost", async () => {
     vendorStatus: null,
   });
 });
+
+test("a Facebook photo post arrives with a video object of nulls, and is still read as a photo under the post's id", async () => {
+  const empty = {
+    id: null,
+    sd_url: null,
+    hd_url: null,
+    height: null,
+    width: null,
+    length_in_second: null,
+    thumbnail: null,
+    captions_url: null,
+  };
+  const { vendor } = vendorAnswering(200, makeFacebookAnswer({ image_url: "https://scontent.fbcdn.example/photo.jpg" }, empty));
+  const answer = await vendor.post("facebook", "https://www.facebook.com/somepage/posts/pfbid02AbCdEf", { withTranscript: true });
+  assert.equal(answer.status === "found" && answer.post.media, "photo");
+  assert.equal(answer.status === "found" && answer.post.id, "25118300000000001");
+  assert.equal(answer.status === "found" && answer.mediaUrl, null);
+});

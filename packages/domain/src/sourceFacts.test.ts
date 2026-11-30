@@ -7,6 +7,7 @@ import {
   articleSourceId,
   keptSharedLink,
   hasTooFewWords,
+  isWrittenNote,
   isWrittenSource,
   socialSource,
   socialTitle,
@@ -262,4 +263,22 @@ test("a recipe's image carries its video's length, or its total time on a page",
   assert.equal(noteLengthBadge(makeRecipeOverview({}, { source: { ...makeOverview().source, durationMs: 698_000 } })), "11:38");
   assert.equal(noteLengthBadge(makeRecipeOverview()), "1 hr 5 min");
   assert.equal(noteLengthBadge(makeRecipeOverview({ totalMinutes: null })), null);
+});
+
+test("a reel written from its caption is a written note, while one written from its words is not", () => {
+  const reel = socialSource({
+    platform: "instagram",
+    id: "DAbCdEfGh12",
+    url: "https://www.instagram.com/reel/DAbCdEfGh12/",
+    handle: "windowsillgarden",
+    authorName: "Windowsill Garden",
+    description: "Basil care",
+    media: "video",
+    durationSeconds: 8,
+    coverUrl: null,
+    postedAt: null,
+  });
+  assert.equal(isWrittenNote({ source: reel, article: null }), false);
+  assert.equal(isWrittenNote({ source: reel, article: { chapters: [] } }), true);
+  assert.equal(isWrittenNote(makeOverview()), false);
 });

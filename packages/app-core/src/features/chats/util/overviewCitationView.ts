@@ -10,7 +10,7 @@ import {
   type Overview,
   type OverviewPart,
   type OverviewPartCitation,
-  isWrittenSource,
+  isWrittenNote,
 } from "@overview/domain";
 
 export type OverviewCitationView =
@@ -24,7 +24,7 @@ const anywaySectionOf = (overview: Overview): string => {
   if (overview.source.kind === "podcast") {
     return LISTEN_ANYWAY_HEADING;
   }
-  return isWrittenSource(overview.source) ? READ_ANYWAY_SECTION : WATCH_ANYWAY_SECTION;
+  return isWrittenNote(overview) ? READ_ANYWAY_SECTION : WATCH_ANYWAY_SECTION;
 };
 
 const sectionOf = (part: OverviewPart, overview: Overview): string =>

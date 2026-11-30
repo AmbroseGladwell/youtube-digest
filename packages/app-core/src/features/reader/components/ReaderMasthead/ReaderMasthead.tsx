@@ -17,7 +17,7 @@ import { MadeOnLine } from "../MadeOnLine/MadeOnLine.js";
 import { TopicLine } from "../TopicLine/TopicLine.js";
 import { HeadImage } from "../HeadImage/HeadImage.js";
 import { EpisodeArt } from "../EpisodeArt/EpisodeArt.js";
-import { timedSource } from "../../util/timedSource.js";
+import { timedNoteSource } from "../../util/timedSource.js";
 import { KindChip } from "../../../../components/shared/KindChip/KindChip.js";
 import { useHeadImageSize } from "../../../appearance/useHeadImageSize.js";
 import { useHeadImageMotion } from "./useHeadImageMotion.js";
@@ -290,7 +290,7 @@ export const ReaderMasthead = ({
           <div className={styles.dubiousReasons}>
             <DubiousReasonsPanel
               dubiousClaims={overview.verdict.dubiousClaims}
-              video={timedSource(overview.source) ?? { id: overview.source.id, url: sourceUrl(overview.source) }}
+              video={timedNoteSource(overview) ?? { id: overview.source.id, url: sourceUrl(overview.source) }}
               onClose={() => {
                 setExplainingDubious(false);
                 dubiousFlag.current?.focus();

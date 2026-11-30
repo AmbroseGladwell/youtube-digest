@@ -5,7 +5,6 @@ import {
   type ExtractedArticle,
   type SocialSource,
   type VideoSource,
-  type WrittenPost,
 } from "@overview/domain";
 import type { GenerationInput } from "../GenerationInput.js";
 import type { ArticleGenerationInput } from "../article/ArticleGenerationInput.js";
@@ -36,15 +35,15 @@ export const postAsVideo = (social: SocialSource, description: string): VideoSou
 
 export const isSocialInput = (input: object): input is SocialGenerationInput => "social" in input && "video" in input;
 
-// A photo or text post is its description, so it is written as a short article is (docs/features/social-posts.md).
-export type WrittenPostGenerationInput = ArticleGenerationInput & { social: WrittenPost };
+// A photo or text post, or a reel with only its caption to go on, is written as a short article is (docs/features/social-posts.md).
+export type WrittenPostGenerationInput = ArticleGenerationInput & { social: SocialSource };
 
 export const isWrittenPostInput = (input: object): input is WrittenPostGenerationInput => "social" in input && "article" in input;
 
 const BLANK_LINES = /\n[ \t]*(?:\n[ \t]*)+/g;
 
 // Null for a description with nothing in it, which has nothing to write from.
-export const postAsArticle = (post: WrittenPost, description: string): ExtractedArticle | null => {
+export const postAsArticle = (post: SocialSource, description: string): ExtractedArticle | null => {
   const written = description.trim().slice(0, FULL_DESCRIPTION_MOST).replace(BLANK_LINES, "\n\n");
   if (written === "" || post.wordCount === 0) {
     return null;

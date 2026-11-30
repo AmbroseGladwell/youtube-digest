@@ -170,3 +170,26 @@ test("a video that says little is made once its caption makes up the words, and 
   await expect.poll(() => backendSimulator.ourKey.generations().length).toBe(1);
   expect(backendSimulator.ourKey.generations()[0]?.input).toHaveProperty("video.description", steps);
 });
+
+test("a video with no words and nothing to transcribe it with is written from its caption, when the caption carries it", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.ourKey.isAvailable();
+  backendSimulator.social.answerWith(read({ ...FACEBOOK, description: RECIPE }, null));
+  await launcher.launch(SIGNED_IN);
+  await launcher.appShell.openNewOverview();
+
+  await page.getByTestId(generateOverviewFormTestIds.urlInput).fill(FACEBOOK_LINK);
+  await expect(page.getByTestId(socialLinkStatusTestIds.kicker)).toHaveText("Windowsill Garden · Facebook");
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveCount(0);
+  await page.getByTestId(generateOverviewFormTestIds.generateButton).click();
+
+  await expect.poll(() => backendSimulator.ourKey.generations().length).toBe(1);
+  const input = backendSimulator.ourKey.generations()[0]?.input;
+  expect(input).toHaveProperty("social.media", "video");
+  expect(input).toHaveProperty("article.sections.0.text", RECIPE);
+  expect(input).not.toHaveProperty("video");
+  expect(backendSimulator.social.transcriptionAsks()).toEqual([]);
+});
