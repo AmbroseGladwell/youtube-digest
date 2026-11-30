@@ -3,6 +3,7 @@ import { useBlocker, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   sourceKindWord,
+  clipKindName,
   clipPlatformName,
   isClipSource,
   isSocialSource,
@@ -432,7 +433,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
               <div className={styles.chips} ref={chips}>
                 {isClipSource(note.source) && (
                   <span className={styles.chip} data-testid={sharedOverviewPageTestIds.kindChip}>
-                    {clipPlatformName(note.source)}
+                    {clipKindName(note.source)}
                   </span>
                 )}
                 <span className={styles.channel} data-testid={sharedOverviewPageTestIds.channel}>

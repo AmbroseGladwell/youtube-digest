@@ -209,6 +209,10 @@ export const isClipSource = (source: Source): source is ClipSource => source.kin
 
 export const clipPlatformName = (source: ClipSource): string => (source.kind === "tiktok" ? "TikTok" : SOCIAL_PLATFORM_NAME[source.kind]);
 
+// "Instagram reel" and "Instagram post" read as a pair; TikTok stays "TikTok" (design 434a).
+export const clipKindName = (source: ClipSource): string =>
+  source.kind === "tiktok" ? "TikTok" : `${SOCIAL_PLATFORM_NAME[source.kind]} ${source.media === "video" ? "reel" : "post"}`;
+
 export type WrittenPost = SocialSource & { media: "photo" | "text" };
 
 // A photo or text post is read for its description, so its note is written as an article's is (docs/features/social-posts.md).

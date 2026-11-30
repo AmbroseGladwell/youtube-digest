@@ -6,7 +6,17 @@ import { ReadIcon } from "../../../../components/shared/ReadIcon/ReadIcon.js";
 import { useMediaQuery } from "../../../../util/useMediaQuery.js";
 import { useLongPressTip } from "../../../../util/useLongPressTip.js";
 import { OverviewThumbnail } from "../../../../components/shared/OverviewThumbnail/OverviewThumbnail.js";
-import { noteLengthBadge, NOVELTY_LABEL, overviewMetaParts, overviewTimeSaved, sourceName, type Source } from "@overview/domain";
+import {
+  clipKindName,
+  isSocialSource,
+  noteLengthBadge,
+  NOVELTY_LABEL,
+  overviewMetaParts,
+  overviewTimeSaved,
+  sourceName,
+  type RecipeNote,
+  type Source,
+} from "@overview/domain";
 import { KindChip } from "../../../../components/shared/KindChip/KindChip.js";
 import { SavedChip } from "../../../timeSaved/components/SavedChip/SavedChip.js";
 import { useSavedMoment } from "../../../timeSaved/components/SavedChip/useSavedMoment.js";
@@ -48,8 +58,13 @@ const actionTip = (label: string) => (
   </span>
 );
 
-const bylineOf = (source: Source): string =>
-  source.kind === "web" && source.author !== null ? `${sourceName(source)} · ${source.author}` : sourceName(source);
+// A recipe's chip names the recipe, so a post's platform moves to the byline (design 434a).
+const bylineOf = (source: Source, recipe: RecipeNote | null): string => {
+  if (source.kind === "web" && source.author !== null) {
+    return `${sourceName(source)} · ${source.author}`;
+  }
+  return recipe !== null && isSocialSource(source) ? `${sourceName(source)} · ${clipKindName(source)}` : sourceName(source);
+};
 
 export const LibraryOverviewCard = ({
   overviewWithState,
@@ -167,7 +182,7 @@ export const LibraryOverviewCard = ({
             <span className={styles.title}>{overview.source.title}</span>
             {siteLink === null && (
               <span className={styles.meta}>
-                <span className={styles.channel}>{bylineOf(overview.source)}</span> · {overview.inOneLine}
+                <span className={styles.channel}>{bylineOf(overview.source, overview.recipe)}</span> · {overview.inOneLine}
               </span>
             )}
           </PageLink>

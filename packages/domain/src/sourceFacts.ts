@@ -2,7 +2,7 @@ import { formatClock } from "./formatClock.js";
 import { parsePodcastLink } from "./parsePodcastLink.js";
 import type { RecipeNote } from "./RecipeNote.js";
 import { recipeMinutes } from "./recipeFacts.js";
-import { clipPlatformName, isClipSource, isSocialSource, type Source } from "./Source.js";
+import { clipKindName, clipPlatformName, isClipSource, isSocialSource, isWrittenPost, type Source } from "./Source.js";
 import { SOCIAL_PLATFORM_NAME } from "./SocialPost.js";
 
 const ARTICLE_WORDS_PER_MINUTE = 230;
@@ -78,11 +78,9 @@ const SOURCE_KIND: Record<Exclude<Source["kind"], "instagram" | "facebook">, str
   podcast: "episode",
   tiktok: "video",
 };
-const KIND_CHIP: Record<Exclude<Source["kind"], "youtube">, string> = {
+const KIND_CHIP: Record<"web" | "podcast", string> = {
   web: "Article",
   podcast: "Podcast",
-  tiktok: "TikTok",
-  ...SOCIAL_PLATFORM_NAME,
 };
 
 // A photo or text post is a "post"; everything else by its kind.
@@ -94,7 +92,7 @@ export const sourceKindWord = (source: Source): string => {
 };
 
 const knownLength = (source: Source): string | null => {
-  if (source.kind === "web") {
+  if (source.kind === "web" || isWrittenPost(source)) {
     return `${articleReadMinutes(source.wordCount)} min`;
   }
   if (source.kind === "podcast") {
@@ -126,11 +124,18 @@ export const kindChip = (note: SourcedNote): string | null => {
   if (note.recipe != null) {
     return note.recipe.yield === null ? "Recipe" : `Recipe · ${note.recipe.yield}`;
   }
-  return note.source.kind === "youtube" ? null : KIND_CHIP[note.source.kind];
+  const { source } = note;
+  if (source.kind === "youtube") {
+    return null;
+  }
+  return isClipSource(source) ? clipKindName(source) : KIND_CHIP[source.kind];
 };
 
-// The page's stated total, never prep plus cook (design 144m); a recipe video by length (122n).
+// The page's stated total, never prep plus cook (144m); a recipe video by length (122n), in a post as the post (434a).
 export const noteSourceLength = (note: SourcedNote): string => {
+  if (note.recipe != null && isWrittenPost(note.source)) {
+    return sourceLength(note.source);
+  }
   if (note.recipe != null && (note.source.kind === "youtube" || isClipSource(note.source))) {
     return note.source.durationMs ? `${formatClock(note.source.durationMs / 1000)} recipe video` : "Recipe video";
   }
@@ -142,6 +147,9 @@ export const noteSourceLength = (note: SourcedNote): string => {
 
 // The length alone, for the corner of a library row's image (OV-407); null when it isn't known.
 export const noteLengthBadge = (note: SourcedNote): string | null => {
+  if (note.recipe != null && isWrittenPost(note.source)) {
+    return knownLength(note.source);
+  }
   if (note.recipe != null && (note.source.kind === "youtube" || isClipSource(note.source))) {
     return note.source.durationMs ? formatClock(note.source.durationMs / 1000) : null;
   }
