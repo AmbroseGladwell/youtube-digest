@@ -66,6 +66,34 @@ test("an Instagram reel comes back as its post, with no words of its own, offere
   await testApp.close();
 });
 
+const LOOPING_SRT = `1
+00:00:00,000 --> 00:00:00,000
+${Array.from({ length: 40 }, () => "que é").join(" ")}
+`;
+
+test("a Facebook video whose captions only loop one phrase has no words of its own, and is offered to transcribe", async () => {
+  const { logger, lines } = recordingLogger();
+  const testApp = await createTestApp(
+    {},
+    {
+      socialReader: createSocialPostReader({ vendor: scriptedSocialVendor(foundPost(FACEBOOK_VIDEO, LOOPING_SRT)).vendor }),
+      transcriber: makeScriptedTranscriber(),
+      logger,
+    },
+  );
+  const account = await makeAccount(testApp);
+
+  const response = await account.inject({ method: "POST", url: READ_PATH, body: { url: FACEBOOK_LINK } });
+
+  assert.equal(response.json().transcript, null);
+  assert.equal(response.json().transcription.status, "needed");
+  assert.deepEqual(
+    saying(lines, "social post read").map(({ segments, loopingSegments }) => ({ segments, loopingSegments })),
+    [{ segments: 0, loopingSegments: 1 }],
+  );
+  await testApp.close();
+});
+
 test("a Facebook video with captions comes back with its words, as the account's own transcript, and nothing to offer", async () => {
   const { testApp } = await transcribingApp(captionedFacebookVideo());
   const account = await makeAccount(testApp);

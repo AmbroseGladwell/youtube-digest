@@ -220,6 +220,23 @@ heard as music, and **those lines never count and are never written from**.
   `musicSegments`, `words` and `musicWords`, counts only; the server's `episode transcribed`
   line carries `musicSegments`.
 
+## Looping words
+
+OV-438. A Facebook reel's own captions came back as one short phrase, in the wrong language,
+repeated for the whole reel. Whisper gets stuck the same way on music, and the lyrics rule
+above misses it because the loop is fast. **A line that loops one phrase isn't words, on any route.**
+
+- **The rule (`loops`, domain):** a line of 12 words or more where fewer than 40% of its
+  three-word runs are different. Talk sits near 100%. A stuck loop sits near 0%. A chorus inside
+  talk stays words.
+- **Where it applies:** the line is dropped before anything is kept: from Facebook's captions
+  through the vendor, from TikTok's captions (vendor and the extension's own read), and from our
+  transcriber. Nothing left: platform captions count as none, so the reel is offered to our
+  transcriber, and our transcriber ends with `no-speech`, which leads to the caption alone or
+  the existing stop.
+- **Measured live:** `social post read` and `episode transcribed` carry `loopingSegments`,
+  a count only.
+
 ## The Post kind
 
 Owner, 29 Nov 2026: Instagram and Facebook photo, carousel and text posts leave Articles for a

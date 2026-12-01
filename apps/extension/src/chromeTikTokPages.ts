@@ -1,4 +1,4 @@
-import { parseTikTokLink, sourceKey, VideoId, type StoredTranscript, type TikTokVideo } from "@overview/domain";
+import { parseTikTokLink, sourceKey, VideoId, withoutLoops, type StoredTranscript, type TikTokVideo } from "@overview/domain";
 import type { OwnTikTokRead, TikTokPages } from "@overview/app-core";
 import { parsePodcastTranscript, readTikTokPage, spokenCaptionTrack, type TikTokCaptionLink } from "@overview/transcripts";
 
@@ -37,7 +37,7 @@ const wordsOf = async (
     return null;
   }
   const answer = await fetcher(track.url, { credentials: "omit" });
-  const segments = answer.ok ? parsePodcastTranscript(await answer.text(), "vtt") : [];
+  const segments = answer.ok ? withoutLoops(parsePodcastTranscript(await answer.text(), "vtt")).kept : [];
   return segments.length === 0
     ? null
     : {

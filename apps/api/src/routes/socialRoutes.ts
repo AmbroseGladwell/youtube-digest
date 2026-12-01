@@ -79,7 +79,7 @@ export const socialRoutes = (app: FastifyInstance, { reader, transcriptions, pla
       await reserveTrialRead(request, reply, { trials, clock });
       const startedAt = clock().getTime();
       const { spend, spent } = spendFor(request, request.log);
-      const { read, mediaUrl } = await social.look(url, spend, { withTranscript: true });
+      const { read, mediaUrl, loopingSegments } = await social.look(url, spend, { withTranscript: true });
       const link = parseSocialPostLink(url);
       request.log.info(
         apiLogLines.social.read({
@@ -88,6 +88,7 @@ export const socialRoutes = (app: FastifyInstance, { reader, transcriptions, pla
           outcome: read.status === "read" ? "read" : read.reason,
           media: read.status === "read" ? read.post.media : null,
           segments: read.status === "read" ? (read.transcript?.segments.length ?? 0) : null,
+          loopingSegments,
           ...spent,
           ms: clock().getTime() - startedAt,
         }),
