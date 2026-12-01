@@ -6,21 +6,20 @@ import {
   readStoredRecord,
   sourceKey,
   stampSchemaVersion,
-  StoredTranscript,
   type OverviewId,
 } from "@overview/domain";
 import type { AccountId } from "../auth/AccountId.js";
 import type { RecordsRepository } from "../records/RecordsRepository.js";
 import type { TranscriptPassagesRepository } from "../transcripts/TranscriptPassagesRepository.js";
 import type { TranscriptsRepository } from "../transcripts/TranscriptsRepository.js";
-import { transcriptPassages, type Passage } from "./transcriptPassages.js";
+import { byPlace, sourcePassagesOf, type SourcePassage } from "./SourcePassage.js";
 
 export const KEYWORD_MINUTES = 8;
 
 export interface OverviewMinutes {
   overviewId: OverviewId;
   overview: Overview;
-  passages: Passage[];
+  passages: SourcePassage[];
 }
 
 export interface KeywordMinutesDeps {
@@ -72,7 +71,7 @@ export const keywordMinutes = async (
     }
     grouped.set(overview.id, held);
   }
-  return [...grouped.values()].map((minutes) => ({ ...minutes, passages: minutes.passages.sort((a, b) => a.startMs - b.startMs) }));
+  return [...grouped.values()].map((minutes) => ({ ...minutes, passages: minutes.passages.sort(byPlace) }));
 };
 
 // Cut again, so an earlier question's minutes rebuild as they were sent.
@@ -80,16 +79,16 @@ export const transcriptMinutes = async (
   transcripts: TranscriptsRepository,
   accountId: AccountId,
   overviews: ReadonlyArray<Overview>,
-): Promise<Map<string, Passage[]>> => {
-  const cut = new Map<string, Passage[]>();
+): Promise<Map<string, SourcePassage[]>> => {
+  const cut = new Map<string, SourcePassage[]>();
   for (const overview of overviews) {
     const key = sourceKey(overview.source);
     if (key === null || cut.has(overview.id)) {
       continue;
     }
-    const stored = StoredTranscript.safeParse(await transcripts.get(accountId, key as never));
-    if (stored.success) {
-      cut.set(overview.id, transcriptPassages(stored.data.segments));
+    const passages = sourcePassagesOf(await transcripts.get(accountId, key as never));
+    if (passages !== null) {
+      cut.set(overview.id, passages);
     }
   }
   return cut;

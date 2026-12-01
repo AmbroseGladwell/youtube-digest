@@ -1,4 +1,5 @@
 import { formatTimestamp, type OtherOverviewCitation, type OverviewPart } from "@overview/domain";
+import { ARTICLE_PARAGRAPH_STATE } from "../../../reader/util/articleParagraphFromLocation.js";
 import { CITED_PLACE_STATE } from "../../../reader/util/citedPlaceFromLocation.js";
 import { Routes } from "../../../../app/Routes.js";
 import { ChatSourceChip } from "../ChatSourceChip/ChatSourceChip.js";
@@ -26,7 +27,16 @@ const SECTION: Record<OverviewPart, string> = {
   method: "Method",
 };
 
-export const otherOverviewCitationPlace = ({ item, range }: Pick<OtherOverviewCitation, "item" | "range">): string | undefined => {
+export const PAGE_TEXT_PLACE = "The page's text";
+
+export const otherOverviewCitationPlace = ({
+  item,
+  range,
+  paragraph,
+}: Pick<OtherOverviewCitation, "item" | "range" | "paragraph">): string | undefined => {
+  if (paragraph !== undefined) {
+    return PAGE_TEXT_PLACE;
+  }
   if (range !== undefined) {
     return formatTimestamp(range.startMs);
   }
@@ -35,6 +45,13 @@ export const otherOverviewCitationPlace = ({ item, range }: Pick<OtherOverviewCi
   }
   const numbered = NUMBERED[item.part];
   return numbered === undefined ? SECTION[item.part] : `${numbered} ${item.index + 1}`;
+};
+
+const arrivalState = ({ item, paragraph }: OtherOverviewCitation): { state?: Record<string, unknown> } => {
+  if (paragraph !== undefined) {
+    return { state: { [ARTICLE_PARAGRAPH_STATE]: paragraph } };
+  }
+  return item === null ? {} : { state: { [CITED_PLACE_STATE]: item } };
 };
 
 export const ChatOtherOverviewCitation = ({ citation, held, imageUrl, wide, onFollowed }: ChatOtherOverviewCitationProps) => {
@@ -50,7 +67,7 @@ export const ChatOtherOverviewCitation = ({ citation, held, imageUrl, wide, onFo
       deleted={!held}
       deletedDetail="an overview you deleted"
       to={Routes.overview(citation.overviewId)}
-      {...(citation.item === null ? {} : { state: { [CITED_PLACE_STATE]: citation.item } })}
+      {...arrivalState(citation)}
       onFollow={() => onFollowed(citation)}
       testId={held ? chatOtherOverviewCitationTestIds.link : chatOtherOverviewCitationTestIds.gone}
     />

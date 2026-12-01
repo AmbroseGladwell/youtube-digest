@@ -5,7 +5,7 @@ export const citationKey = (citation: ChatCitation): string => {
     return `c:${citation.chatId}`;
   }
   if ("overviewId" in citation) {
-    return `o:${citation.overviewId}:${citation.item?.part ?? ""}:${citation.item?.index ?? ""}:${citation.range?.startMs ?? ""}`;
+    return `o:${citation.overviewId}:${citation.item?.part ?? ""}:${citation.item?.index ?? ""}:${citation.range?.startMs ?? ""}:${citation.paragraph ?? ""}`;
   }
   return "startMs" in citation ? `t:${citation.startMs}` : `p:${JSON.stringify(citation)}`;
 };

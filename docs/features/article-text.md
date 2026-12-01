@@ -72,9 +72,9 @@ assistant checks a claim against the page instead of fetching it again.
   of `start_ms`/`end_ms` (migration V0054; a row has one or the other). A match names the
   paragraph and its sentence, words in bold. Rows kept before the index are indexed by the
   same backfill a transcript's are.
-- **Not yet in the app's search or chat's minutes.** The app's own search
-  (`/search/transcripts`) and chat's keyword minutes from other overviews leave paragraph rows
-  out; an overview's own chat reads its whole text ("In chat" below).
+- **Not yet in the app's search.** The app's own search (`/search/transcripts`) leaves
+  paragraph rows out. Chat's keyword minutes from other overviews read them (slice 5, "In
+  chat" below), and an overview's own chat reads its whole text.
 - **Missing.** An older page says no text was kept and points to its link.
 
 ## The Article tab
@@ -123,6 +123,14 @@ recipe pages"). A page with no text kept is answered from its overview alone, as
 - **Over MCP**, `get_chat` names a citation "paragraph n of the page's text", the number
   `get_transcript` takes as `paragraph`.
 - **Logs:** `api.chat.answered` and `api.chat.failed` carry `pageText: true` when it was read.
+- **Other pages' paragraphs** (slice 5). The search by words for details across other sources
+  (`chats.md`, "Details from other transcripts") takes paragraph rows too: a hit is a
+  `SourcePassage`, a minute or a paragraph, with its neighbours either side. A paragraph goes in
+  as `[S2.p14] …` (no time), and an answer citing it gets
+  `{ overviewId, title, item: null, paragraph }` (chat schema 9, client 36). `get_chat` names it
+  "paragraph n of the page's text for" that overview. In the app the chip reads "Title · The
+  page's text" and opens that page's Article tab at the paragraph (`ARTICLE_PARAGRAPH_STATE`).
+  Overview and library chats change together.
 - **Measured through the endpoint** on 30 Nov 2026 (`chatHarnessCheck.ts`, with each page's
   `article.json` stored as its text): three articles and three recipe pages from the library, 21 to
   155 paragraphs, 12 questions each asked twice, 144 answers on Luna.

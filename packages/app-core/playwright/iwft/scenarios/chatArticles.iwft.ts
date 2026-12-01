@@ -2,7 +2,7 @@ import { articlePlaceUrl, overviewPartHash, type ChatCitation, type Overview } f
 import { test, expect } from "../../support/fixtures.testHelper.js";
 import { SIMULATED_EMAIL } from "../../network/BackendSimulator.testHelper.js";
 import { makeArticleTextOverview, makeStoredArticleText } from "@overview/store-conformance";
-import { makeArticleOverview, makeRecipeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
+import { makeArticleOverview, makeOverview, makeRecipeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
 
 const SIGNED_IN = {
   sync: true,
@@ -96,6 +96,32 @@ test.describe("Chat about an article or a recipe page", () => {
 
     await reader.verifyActiveTabIs("Article");
     await reader.chat.verifyArticleParagraphCited(spring);
+  });
+
+  test("another chat's answer cites a paragraph of a page's kept text: the chip names the page's text and opens its Article tab at that paragraph", async ({
+    launcher,
+    backendSimulator,
+  }) => {
+    const page = makeArticleTextOverview({ savedAt: "2026-11-01T09:00:00.000Z" });
+    backendSimulator.overviews.seedSynced(page);
+    backendSimulator.transcripts.seed(makeStoredArticleText());
+    backendSimulator.overviews.seedSynced(makeOverview({ savedAt: "2026-11-10T09:00:00.000Z" }));
+    backendSimulator.chats.answerWith({
+      text: "Bridge repairs says the county offered half.",
+      inSource: false,
+      citations: [{ overviewId: page.id, title: page.source.title, item: null, paragraph: 1 }],
+    });
+    const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+    const reader = await library.nthCard(0).openReader();
+    await reader.chat.askInNote("What did the county offer, in my other overviews?");
+
+    await reader.chat.verifyOtherOverviewCitationsNamed(0, [`Open your overview ${page.source.title} · The page's text`]);
+
+    await reader.chat.followOtherOverviewCitation(0, 0);
+
+    await reader.verifyTitle(page.source.title);
+    await reader.verifyActiveTabIs("Article");
+    await reader.chat.verifyArticleParagraphCited("The county offered half, on one condition.");
   });
 
   test("an article whose text was kept says a question it doesn't answer is not from the article", async ({

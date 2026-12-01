@@ -61,7 +61,8 @@ import { keywordMinutes, transcriptMinutes } from "./keywordMinutes.js";
 import { otherChatsInPrompt } from "./otherChatsInPrompt.js";
 import { otherSourcesInPrompt, type OtherSourcesInPrompt, type SourcesTurn } from "./otherSourcesInPrompt.js";
 import { streamChatCompletion, type ChatCompletionStream, type PromptMessage } from "./streamChatCompletion.js";
-import { transcriptPassages, type Passage } from "./transcriptPassages.js";
+import type { SourcePassage } from "./SourcePassage.js";
+import { transcriptPassages } from "./transcriptPassages.js";
 
 export interface ChatAnswererOptions {
   apiKey: string;
@@ -86,7 +87,7 @@ export interface ChatCaller {
 interface OtherSourcesTurn {
   added: ChatSource[];
   setAside: string[];
-  minutes: Array<{ overviewId: OverviewId; passages: Passage[] }>;
+  minutes: Array<{ overviewId: OverviewId; passages: SourcePassage[] }>;
   searched: boolean;
   inPrompt: OtherSourcesInPrompt;
 }
@@ -397,7 +398,7 @@ export class ChatAnswerer {
     const earlier = asked.flatMap((message) => message.minutes ?? []);
     const cut =
       earlier.length === 0
-        ? new Map<string, Passage[]>()
+        ? new Map<string, SourcePassage[]>()
         : await transcriptMinutes(
             transcripts,
             accountId,

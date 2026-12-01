@@ -68,7 +68,7 @@ import { recordChatCost } from "./recordChatCost.js";
 import { reserveChatMessage } from "./reserveChatMessage.js";
 import { arrivedSections } from "./arrivedSections.js";
 import { streamChatCompletion, type ChatCompletionStream, type PromptMessage, type ReplyShape } from "./streamChatCompletion.js";
-import type { Passage } from "./transcriptPassages.js";
+import { otherSourcePlace, type SourcePassage } from "./SourcePassage.js";
 import { withoutCitationMarks } from "./withoutCitationMarks.js";
 import { ChatReply, type ChatReplySection } from "./ChatReply.js";
 import { outsideCode } from "./outsideCode.js";
@@ -113,7 +113,7 @@ export interface LibraryQuestion {
 
 export interface OverviewPassages {
   overviewId: string;
-  passages: readonly Passage[];
+  passages: readonly SourcePassage[];
 }
 
 export interface Pins {
@@ -236,7 +236,7 @@ export class LibraryChatAnswerer {
             overviewId: overview.id as OverviewId,
             title: overview.source.title,
             item: null,
-            range: { startMs: passage.startMs, endMs: passage.endMs },
+            ...otherSourcePlace(passage),
           });
         }
         return [[label, overview, passages] as const];
@@ -246,7 +246,7 @@ export class LibraryChatAnswerer {
     const earlier = history.flatMap((message) => (message.from === "reader" ? (message.minutes ?? []) : []));
     const cut =
       earlier.length === 0 || this.#options.transcripts == null
-        ? new Map<string, Passage[]>()
+        ? new Map<string, SourcePassage[]>()
         : await transcriptMinutes(
             this.#options.transcripts,
             accountId,
@@ -454,7 +454,9 @@ export class LibraryChatAnswerer {
             sourcesCited: citations.length,
             otherOverviewCitations: citations.length,
             keywordMinutes: keywordMinuteCount,
-            minuteCitations: citations.filter((citation) => "overviewId" in citation && citation.range !== undefined).length,
+            minuteCitations: citations.filter(
+              (citation) => "overviewId" in citation && (citation.range !== undefined || citation.paragraph !== undefined),
+            ).length,
             inSource: false,
             used: reservation.used,
             limit: reservation.limit,

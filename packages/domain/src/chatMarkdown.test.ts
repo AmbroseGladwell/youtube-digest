@@ -271,3 +271,13 @@ test("an answer's notes stay inside its item from the tenth message on (OV-374)"
 
   assert.match(read, /10\. \*\*The answer\*\* \(2026-11-15\): An answer\.\n {4}Cites: /);
 });
+
+test("a paragraph of another overview's page is named as that page's, not this one's (OV-432)", () => {
+  const overview = makeOverview();
+  const other = makeOverview();
+  const markdown = chatMarkdown(
+    answeredWith(overview.id, [{ overviewId: other.id, title: "Bridge repairs", item: null, paragraph: 3 }], false),
+    overview,
+  );
+  assert.match(markdown, /Cites: paragraph 3 of the page's text for the reader's overview "Bridge repairs"/);
+});

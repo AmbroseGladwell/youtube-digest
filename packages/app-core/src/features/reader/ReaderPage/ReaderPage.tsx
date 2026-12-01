@@ -29,6 +29,7 @@ import {
 } from "@overview/domain";
 import { CITED_PLACE_STATE, citedPlaceFromLocation } from "../util/citedPlaceFromLocation.js";
 import { TRANSCRIPT_MOMENT_STATE, transcriptMomentFromLocation } from "../util/transcriptMomentFromLocation.js";
+import { ARTICLE_PARAGRAPH_STATE, articleParagraphFromLocation } from "../util/articleParagraphFromLocation.js";
 import { CONVERSATION_STATE, conversationFromLocation } from "../util/conversationFromLocation.js";
 import { timedNoteSource } from "../util/timedSource.js";
 import { useEpisodeEngine } from "../episode/useEpisodeEngine.js";
@@ -531,6 +532,21 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
       openTranscriptAt(arrivedAtMoment);
     }
   }, [arrivedAtMoment]);
+  const arrivedAtParagraph = overview === null ? null : articleParagraphFromLocation(location.state);
+  const articleShown = tabsShown.includes("Article");
+  const paragraphTaken = useRef<string | null>(null);
+  useEffect(() => {
+    if (arrivedAtParagraph === null || !articleShown || paragraphTaken.current === location.key) {
+      return;
+    }
+    paragraphTaken.current = location.key;
+    const history = window.history.state as { usr?: Record<string, unknown> } | null;
+    if (history?.usr !== undefined) {
+      window.history.replaceState({ ...history, usr: { ...history.usr, [ARTICLE_PARAGRAPH_STATE]: undefined } }, "");
+    }
+    changeTab("Article");
+    setArticleOpenAt({ paragraph: arrivedAtParagraph, followed: 1 });
+  }, [arrivedAtParagraph, articleShown]);
   const backToAnswer = () => {
     const pill = citedPill.current;
     setSheetRest("raised");
