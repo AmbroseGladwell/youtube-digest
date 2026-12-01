@@ -1,6 +1,7 @@
 import type { CaptureFailure } from "@overview/domain";
 import { GenerationError, NoSpeechError } from "@overview/generation";
 import { TranscriptFetchError } from "@overview/transcripts";
+import { TranscriptionFailedError } from "../../podcasts/api/TranscriptionFailedError.js";
 import { NoTranscriptSourceError } from "../../transcripts/api/NoTranscriptSourceError.js";
 import { ArticleReadError } from "../api/ArticleReadError.js";
 import { ChosenModelFailedError } from "../api/ChosenModelFailedError.js";
@@ -31,7 +32,7 @@ export const captureFailureOf = (error: unknown, { transcriptResolved }: { trans
   if (error instanceof ChosenModelFailedError) {
     return "model-refused";
   }
-  if (error instanceof NoSpeechError) {
+  if (error instanceof NoSpeechError || (error instanceof TranscriptionFailedError && error.reason === "no-speech")) {
     return "no-speech";
   }
   if (error instanceof GenerationError || transcriptResolved) {

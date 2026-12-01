@@ -76,6 +76,7 @@ import { SavedSourceNeedsReadingError } from "./SavedSourceNeedsReadingError.js"
 import { savedCaptureOf } from "./savedCaptureOf.js";
 import type { OverviewMeta } from "./makeOverviewOnKeys.js";
 import type { TranscriptionProgress } from "../../podcasts/api/transcribeAudio.js";
+import { TranscriptionFailedError } from "../../podcasts/api/TranscriptionFailedError.js";
 
 // Receipts rather than "thinking": docs/features/overview-redesign.md, "The receipts".
 export interface GenerationProgress {
@@ -326,6 +327,9 @@ export interface SocialWords {
   source: Extract<CaptureTranscriptSource, "social-vendor" | "social-transcribed">;
 }
 
+// Our transcriber heard no speech at all, so the caption is all there is (OV-439).
+const HEARD_NOTHING = "heard-nothing";
+
 // A video from its words and whole description; a photo or text post from the description alone (social-posts.md).
 export const runSocialOverviewGeneration = async (
   post: SocialPost,
@@ -356,7 +360,18 @@ export const runSocialOverviewGeneration = async (
     stopIfCancelled(options);
     return writeOverview({ social, article: captionArticleOf(social, post.description)! }, deps, options);
   };
-  const words = await findWords(post);
+  const words = await findWords(post).catch((error: unknown) => {
+    if (error instanceof TranscriptionFailedError && error.reason === "no-speech") {
+      return HEARD_NOTHING as typeof HEARD_NOTHING;
+    }
+    throw error;
+  });
+  if (words === HEARD_NOTHING) {
+    if (captionArticleOf(social, post.description) === null) {
+      throw new NoSpeechError("nothing-to-summarise");
+    }
+    return fromCaption();
+  }
   if (words === null) {
     if (captionArticleOf(social, post.description) === null) {
       throw new SocialNoWordsError(post.description);

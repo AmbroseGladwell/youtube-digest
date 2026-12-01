@@ -179,6 +179,9 @@ included. It happens when the cleaned caption reaches 30 words (`captionAloneIsE
   can't). Where transcribing is offered, it is still offered first: it makes the better note.
 - or the kind check hears **only music** (`nothing-to-summarise`): the run catches that stop and
   writes from the caption instead. With a thin caption, the stop stands.
+- or **our transcriber heard no speech at all** and refused with `no-speech` (OV-439). Before
+  OV-439 this failed as `unknown`. Now it writes from the caption. With a thin caption, it is
+  the same song stop as above, and the failure is counted as `no-speech`.
 
 Such a note is **read, not watched**. `isWrittenNote` (domain) asks it of a whole note: a written
 source, or a social source whose note has an `article`. Time saved, chat, "Read it anyway?",

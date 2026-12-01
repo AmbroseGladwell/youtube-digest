@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GenerationError, ModelRefusedError } from "@overview/generation";
 import { TranscriptFetchError, TranscriptFetchFailure } from "@overview/transcripts";
+import { TranscriptionFailedError } from "../../podcasts/api/TranscriptionFailedError.js";
 import { NoTranscriptSourceError } from "../../transcripts/api/NoTranscriptSourceError.js";
 import { ArticleReadError } from "../api/ArticleReadError.js";
 import { ChosenModelFailedError } from "../api/ChosenModelFailedError.js";
@@ -16,6 +17,11 @@ describe("captureFailureOf", () => {
     expect(captureFailureOf(new NoTranscriptSourceError("No rung answered", []), before)).toBe("noTranscriptSource");
     expect(captureFailureOf(new GenerationError("The note didn't parse"), before)).toBe("generation");
     expect(captureFailureOf(new Error("Something else entirely"), before)).toBe("unknown");
+  });
+
+  it("names our transcriber hearing no speech as no speech, not as unknown", () => {
+    expect(captureFailureOf(new TranscriptionFailedError("no-speech", "facebook"), before)).toBe("no-speech");
+    expect(captureFailureOf(new TranscriptionFailedError("failed", "tiktok"), before)).toBe("unknown");
   });
 
   it("names an unreadable article by why, even after the page was reached", () => {

@@ -27,6 +27,7 @@ import {
 } from "@overview/domain";
 import { TranscriptFetchError, TranscriptFetchFailure } from "@overview/transcripts";
 import type { PodcastTranscript } from "../../podcasts/api/podcastTranscript.js";
+import { TranscriptionFailedError } from "../../podcasts/api/TranscriptionFailedError.js";
 import { NoSpeechError, type GenerationInput } from "@overview/generation";
 import {
   makeArticleOverview,
@@ -935,6 +936,26 @@ describe("runSocialOverviewGeneration", () => {
     await expect(
       runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, async () => words, { ...deps, makeOverview }),
     ).rejects.toMatchObject({ reason: "nothing-to-summarise" });
+  });
+
+  it("writes a reel our transcriber heard no speech in from its caption, when the caption carries it", async () => {
+    const { deps, made } = setUp();
+    const heardNothing = async (): Promise<SocialWords> => {
+      throw new TranscriptionFailedError("no-speech", "facebook");
+    };
+    await runSocialOverviewGeneration(reel, heardNothing, deps);
+    expect(made[0]).toHaveProperty("article");
+  });
+
+  it("stops a reel our transcriber heard no speech in when its caption is too thin, as a song", async () => {
+    const { deps, made } = setUp();
+    const heardNothing = async (): Promise<SocialWords> => {
+      throw new TranscriptionFailedError("no-speech", "facebook");
+    };
+    await expect(runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, heardNothing, deps)).rejects.toMatchObject({
+      reason: "nothing-to-summarise",
+    });
+    expect(made).toHaveLength(0);
   });
 
   it("writes a reel whose every line was heard as music from its caption, and keeps those lines for the reader", async () => {
