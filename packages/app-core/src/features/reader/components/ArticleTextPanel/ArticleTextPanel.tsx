@@ -12,9 +12,15 @@ import { paragraphRuns, type ParagraphRun } from "./paragraphRuns.js";
 
 const COPIED_MS = 2000;
 
+export interface ArticleOpenAt {
+  paragraph: number;
+  followed: number;
+}
+
 export interface ArticleTextPanelProps {
   source: WebSource;
   text: StoredArticleText;
+  openAt?: ArticleOpenAt | null;
 }
 
 const canCopy = (): boolean => typeof navigator.clipboard?.writeText === "function";
@@ -29,7 +35,7 @@ const plainTextOf = (source: WebSource, text: StoredArticleText): string =>
   ].join("\n\n");
 
 // The reader's own copy of the page (OV-432): docs/features/article-text.md.
-export const ArticleTextPanel = ({ source, text }: ArticleTextPanelProps) => {
+export const ArticleTextPanel = ({ source, text, openAt = null }: ArticleTextPanelProps) => {
   const paragraphs = useMemo(() => text.sections.flatMap((section) => section.paragraphs), [text]);
   const search = useTranscriptSearch(paragraphs);
   const [head, setHead] = useState<HTMLDivElement | null>(null);
@@ -70,7 +76,7 @@ export const ArticleTextPanel = ({ source, text }: ArticleTextPanelProps) => {
           testIds={articleTextPanelTestIds}
         />
       </div>
-      <ArticleBody sections={text.sections} search={search} head={head} />
+      <ArticleBody sections={text.sections} search={search} head={head} openAt={openAt} />
     </div>
   );
 };
@@ -79,16 +85,26 @@ interface ArticleBodyProps {
   sections: ArticleTextSection[];
   search: TranscriptSearch;
   head: HTMLElement | null;
+  openAt: ArticleOpenAt | null;
 }
 
-const ArticleBody = ({ sections, search, head }: ArticleBodyProps) => {
+const ArticleBody = ({ sections, search, head, openAt }: ArticleBodyProps) => {
   const [currentMatch, setCurrentMatch] = useState<HTMLElement | null>(null);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (currentMatch !== null && head !== null) {
       scrollToRestingLine(currentMatch, head);
     }
   }, [currentMatch, head]);
+
+  useEffect(() => {
+    if (target !== null && head !== null) {
+      scrollToRestingLine(target, head);
+    }
+  }, [target, head, openAt?.followed]);
+
+  const marked: ParagraphMark = { target: openAt?.paragraph ?? null, setTarget };
 
   const textOf = (paragraph: ArticleTextParagraph): ReactNode =>
     blockParts(paragraph.text, search.matchesInBlock(paragraph.number)).map((part, index) => {
@@ -115,7 +131,7 @@ const ArticleBody = ({ sections, search, head }: ArticleBodyProps) => {
         <section key={`${index}-${section.paragraphs[0]!.number}`} className={styles.section}>
           {section.heading !== null && <SectionHeading section={section} />}
           {paragraphRuns(section.paragraphs).map((run) => (
-            <Run key={run.paragraphs[0]!.number} run={run} textOf={textOf} />
+            <Run key={run.paragraphs[0]!.number} run={run} textOf={textOf} marked={marked} />
           ))}
         </section>
       ))}
@@ -132,19 +148,29 @@ const SectionHeading = ({ section }: { section: ArticleTextSection }) => {
   );
 };
 
+interface ParagraphMark {
+  target: number | null;
+  setTarget: (element: HTMLElement | null) => void;
+}
+
 interface RunProps {
   run: ParagraphRun;
   textOf: (paragraph: ArticleTextParagraph) => ReactNode;
+  marked: ParagraphMark;
 }
 
-const Run = ({ run, textOf }: RunProps) => {
+// The paragraph a chat answer cited is marked and brought into view (OV-432).
+const markOf = ({ target, setTarget }: ParagraphMark, paragraph: ArticleTextParagraph) =>
+  paragraph.number === target ? { ref: setTarget, "data-target": "" } : {};
+
+const Run = ({ run, textOf, marked }: RunProps) => {
   const testId = articleTextPanelTestIds.paragraph;
   if (run.kind === "listItem" || run.kind === "numberedItem") {
     const List = run.kind === "listItem" ? "ul" : "ol";
     return (
       <List className={styles.list}>
         {run.paragraphs.map((paragraph) => (
-          <li key={paragraph.number} data-paragraph={paragraph.number} data-testid={testId}>
+          <li key={paragraph.number} data-paragraph={paragraph.number} data-testid={testId} {...markOf(marked, paragraph)}>
             {textOf(paragraph)}
           </li>
         ))}
@@ -152,7 +178,7 @@ const Run = ({ run, textOf }: RunProps) => {
     );
   }
   return run.paragraphs.map((paragraph) => {
-    const shared = { "data-paragraph": paragraph.number, "data-testid": testId };
+    const shared = { "data-paragraph": paragraph.number, "data-testid": testId, ...markOf(marked, paragraph) };
     if (run.kind === "quote") {
       return (
         <blockquote key={paragraph.number} className={styles.quote} {...shared}>

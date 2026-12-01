@@ -10,6 +10,7 @@ import {
   type OtherOverviewCitation,
   type Overview,
   type SpokenAnswerPlace,
+  type StoredArticleText,
   type TimeRange,
   type VideoSource,
 } from "@overview/domain";
@@ -24,6 +25,7 @@ import {
   type ChatOtherOverviewCitationProps,
 } from "../ChatOtherOverviewCitation/ChatOtherOverviewCitation.js";
 import { ChatOverviewCitation, type ChatOverviewCitationProps } from "../ChatOverviewCitation/ChatOverviewCitation.js";
+import { ChatParagraphCitation } from "../ChatParagraphCitation/ChatParagraphCitation.js";
 import type { ShowOnPage } from "../../../reader/useShowOnPage.js";
 import { useDismissOnOutside } from "../../../../util/useDismissOnOutside.js";
 import { SpokenSentenceProvider, useBlockReading, type ReadingAnswer } from "../../readAloud/SpokenSentenceContext.js";
@@ -61,6 +63,8 @@ export interface ChatAnswerProps {
   onConversationFollowed: (chatId: string, message: number) => void;
   holdsOverview: (overviewId: string) => boolean;
   onOtherOverviewFollowed: ChatOtherOverviewCitationProps["onFollowed"];
+  articleText?: StoredArticleText | null | undefined;
+  onOpenArticleAt?: ((paragraph: number) => void) | null | undefined;
   sections?: ChatAnswerSections | undefined;
   imageOf?: ((overviewId: string) => OverviewImage) | undefined;
   onSourcesOpened?: ((count: number) => void) | undefined;
@@ -92,6 +96,9 @@ const conversationsOf = (citations: readonly ChatCitation[]) =>
 const otherOverviewsOf = (citations: readonly ChatCitation[]) =>
   citations.flatMap((citation) => ("overviewId" in citation ? [citation] : []));
 
+const paragraphsOf = (citations: readonly ChatCitation[]): number[] =>
+  citations.flatMap((citation) => ("paragraph" in citation ? [citation.paragraph] : [])).sort((a, b) => a - b);
+
 const stretchesOf = (citations: readonly ChatCitation[]): TimeRange[] =>
   citations.flatMap((citation) => ("startMs" in citation ? [citation] : [])).sort((a, b) => a.startMs - b.startMs);
 
@@ -111,6 +118,8 @@ export const ChatAnswer = ({
   onConversationFollowed,
   holdsOverview,
   onOtherOverviewFollowed,
+  articleText = null,
+  onOpenArticleAt = null,
   sections,
   imageOf,
   onSourcesOpened,
@@ -150,6 +159,10 @@ export const ChatAnswer = ({
               />
             ),
           }));
+    const paragraphs = paragraphsOf(cited).map((paragraph) => ({
+      label: "From the page's text",
+      chip: <ChatParagraphCitation key={`paragraph-${paragraph}`} paragraph={paragraph} text={articleText} onFollowed={onOpenArticleAt} />,
+    }));
     const elsewhere = otherOverviewsOf(cited).map((citation, index) => {
       const image = imageOf?.(citation.overviewId);
       return {
@@ -166,7 +179,7 @@ export const ChatAnswer = ({
         ),
       };
     });
-    return [...own, ...times, ...elsewhere];
+    return [...own, ...times, ...paragraphs, ...elsewhere];
   };
 
   const listed = citations
@@ -185,7 +198,7 @@ export const ChatAnswer = ({
         {notCovered && (
           <p className={styles.notInSourceLabel} data-testid={chatAnswerTestIds.notInSource}>
             <StrokeIcon name="ban" size={14} />
-            {chatWords(about).notCovered}
+            {chatWords(about, articleText !== null).notCovered}
           </p>
         )}
         {sections === undefined ? (

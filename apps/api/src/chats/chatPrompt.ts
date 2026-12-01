@@ -1,4 +1,11 @@
-import { answeredFromOverviewAlone, formatClock, type ChatSourceKind, type OverviewAloneKind } from "@overview/domain";
+import {
+  answeredFromOverviewAlone,
+  formatClock,
+  type ChatSourceKind,
+  type OverviewAloneKind,
+  type StoredArticleText,
+} from "@overview/domain";
+import { articleTextBlocks } from "./articlePassages.js";
 import { ANSWER_SHAPE_RULES } from "./ChatReply.js";
 import type { OtherChatsInPrompt } from "./otherChatsInPrompt.js";
 import type { Passage } from "./transcriptPassages.js";
@@ -10,6 +17,7 @@ const passageBlock = (passage: Passage): string => `[${passage.id} ${formatClock
 export interface ChatSystemPromptOptions {
   recipe?: boolean;
   reader?: string | null;
+  article?: StoredArticleText | null;
 }
 
 // Why the whole transcript, first and unchanging: docs/architecture/in-app-chat.md, "Quality per shape".
@@ -17,9 +25,9 @@ export const chatSystemPrompt = (
   kind: ChatSourceKind,
   overview: string,
   passages: readonly Passage[],
-  { recipe = false, reader = null }: ChatSystemPromptOptions = {},
+  { recipe = false, reader = null, article = null }: ChatSystemPromptOptions = {},
 ): string => {
-  const prompt = answeredFromOverviewAlone(kind) ? overviewOnlyPrompt(kind, overview) : sourcePrompt(kind, overview, passages, recipe);
+  const prompt = answeredFromOverviewAlone(kind) ? writtenPrompt(kind, overview, article) : sourcePrompt(kind, overview, passages, recipe);
   return `${prompt}\n\n${reader === null ? NOTHING_KNOWN : readerBlock(kind, reader)}`;
 };
 
@@ -70,6 +78,46 @@ ${overview}
 # The transcript
 
 ${transcriptBlocks(passages)}`;
+};
+
+const writtenPrompt = (kind: OverviewAloneKind, overview: string, article: StoredArticleText | null): string =>
+  article === null || kind === "post" ? overviewOnlyPrompt(kind, overview) : pageTextPrompt(kind, overview, article);
+
+// The page's own text, kept since OV-432: docs/features/article-text.md, "In chat".
+const pageTextPrompt = (kind: "article" | "recipe", overview: string, article: StoredArticleText): string => {
+  const noun = NOUN[kind];
+  const items =
+    kind === "recipe"
+      ? "the recipe's ingredients and method, and anything else the overview gives an id"
+      : "the verdict, why it is dubious, key points, the steps it gives, How to apply, what it sells, whether to read it anyway, and chapters";
+  const judgement =
+    kind === "article"
+      ? `- The verdict, why it is dubious, what it sells and Read it anyway are the overview's own judgement of the article, not something the article says. Answer a question about them from the item, and cite the paragraph it refers to where the text has one.
+- How to apply suggests what the reader might do, and may go beyond the article. When you answer from it, give the suggestion and add a short clause such as "That goes beyond the article, which doesn't cover how to try it." when the article doesn't.
+`
+      : `${AMOUNTS_RULE}\n`;
+  return `You answer a reader's questions about one ${noun} they saved in The Overview, and about the overview The Overview wrote of it.
+
+Answer from the material below: the overview and the ${noun}'s own text, the reader's copy kept when the overview was made. Answer from general knowledge only as the rules below allow.
+- When the ${noun}'s text answers the question, set inSource to true and list as sources the ids (such as p12) of the paragraphs that support each part of the answer.
+- When the answer rests on an item of the overview, list its id (such as kp2, step2 or apply1) as a source. Items with ids are ${items}. When the text backs the same point, cite its paragraphs as well.
+${judgement}- Never speak of the overview as a third party ("the overview suggests", "its judgement") and never in the first person. Give the answer itself, and mark a line only against the ${noun} ("the ${noun} doesn't say").
+- inSource is about the ${noun}'s text alone: set it to false when the text doesn't back the answer, even when the overview does.
+${beyondSourceRules({ noun, material: `the ${noun}'s text nor the overview`, decline: `the ${noun} doesn't cover it`, cited: CITED_AS })}
+- The text is what the page held when the overview was made, without its images, links or anything that loaded later. When a question is about something the text only mentions, such as a photo or a linked page, say so rather than guess.
+- Cite only ids that appear in the material. The premise, big picture and core claim have no ids: for those, cite the paragraphs.
+
+${ANSWER_SHAPE_RULES}
+
+${productBlock(kind, `this overview, the ${noun}'s text`, kind === "article")}
+
+# The overview
+
+${overview}
+
+# The ${noun}'s text
+
+${articleTextBlocks(article)}`;
 };
 
 // docs/prototype/constraints.md, "Never let a model count, measure or time anything".
@@ -145,13 +193,13 @@ ${overview}`;
 const transcriptBlocks = (passages: readonly Passage[]): string => passages.map(passageBlock).join("\n");
 
 // A user message after the transcript: a second system message would fold in and break the cache (OV-313).
-export const otherChatsPrompt = (kind: ChatSourceKind, others: OtherChatsInPrompt): string | null => {
+export const otherChatsPrompt = (kind: ChatSourceKind, others: OtherChatsInPrompt, textKept = false): string | null => {
   if (others.conversations.length === 0) {
     return null;
   }
   return `# The reader's other conversations about this ${kind}
 
-Earlier conversations the reader had about the same ${kind}. Use them when the question refers to something the reader asked, decided or was told there, and list as sources the ids (such as c1.m3) of the messages you used. They are not the source: ${answeredFromOverviewAlone(kind) ? "anything about the " + kind + " must still cite the overview's items" : `anything about what the ${kind} says must still cite transcript passages`}, and an answer that rests only on these conversations has inSource false.
+Earlier conversations the reader had about the same ${kind}. Use them when the question refers to something the reader asked, decided or was told there, and list as sources the ids (such as c1.m3) of the messages you used. They are not the source: ${otherChatsCiting(kind, textKept)}, and an answer that rests only on these conversations has inSource false.
 
 ${others.conversations
   .map(
@@ -159,4 +207,13 @@ ${others.conversations
       `## Conversation ${conversation.label}, started ${conversation.startedAt.slice(0, 10)}\n\n${conversation.lines.map((line) => `[${line.label} ${line.from}] ${line.text}`).join("\n")}`,
   )
   .join("\n\n")}`;
+};
+
+const otherChatsCiting = (kind: ChatSourceKind, textKept: boolean): string => {
+  if (!answeredFromOverviewAlone(kind)) {
+    return `anything about what the ${kind} says must still cite transcript passages`;
+  }
+  return textKept
+    ? `anything about what the ${NOUN[kind]} says must still cite its paragraphs`
+    : `anything about the ${kind} must still cite the overview's items`;
 };

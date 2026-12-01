@@ -3,8 +3,10 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   overviewMarkdown,
+  sourceKey,
   VideoId,
   youTubeSource,
+  type ArticleTextSection,
   type ChatStreamEvent,
   type Overview,
   type OverviewPart,
@@ -44,6 +46,8 @@ interface Source {
   page: { url: string; title: string } | null;
   video: VideoSource;
   segments: TranscriptSegment[];
+  // A page's kept text (OV-432), from article.json; null answers from the overview alone.
+  article: ArticleTextSection[] | null;
   overview: Partial<Overview>;
   questions: Question[];
 }
@@ -56,6 +60,7 @@ interface Turn {
   failed: boolean;
   rightOnSource: boolean | null;
   citedRightMoment: boolean | null;
+  paragraphsCited: number[];
   mentioned: boolean | null;
   citedRightPart: boolean | null;
   generalKnowledge: boolean | null;
@@ -114,6 +119,7 @@ const productRight = (question: Question, answer: string, similarTitles: readonl
 
 interface SourceCheck {
   kind: Question["kind"];
+  // A page with no kept text has no inSource: a decline is right when it cites nothing at all.
   webPage: boolean;
   answerable: boolean;
   citesParts: boolean;
@@ -159,6 +165,15 @@ const normalised = (text: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+const PARAGRAPH_TOLERANCE = 1;
+
+const locateParagraph = (sections: readonly ArticleTextSection[], quote: string): number | null =>
+  sections.flatMap(({ paragraphs }) => paragraphs).find(({ text }) => normalised(text).includes(normalised(quote)))?.number ?? null;
+
+// Each quote's place, cited or not; null when nothing is expected.
+const citedRightPlace = (answerable: boolean, found: readonly boolean[]): boolean | null =>
+  answerable && found.length > 0 ? found.every(Boolean) : null;
+
 const locateQuote = (segments: readonly TranscriptSegment[], quote: string): number | null => {
   let joined = "";
   const starts: Array<{ offset: number; startMs: number }> = [];
@@ -196,6 +211,7 @@ const loadSource = async (directory: string): Promise<Source> => {
         }
       : null;
   const questions = (JSON.parse((await read("questions.json"))!) as { questions: Question[] }).questions;
+  const articleText = await read("article.json");
   const overviewQuestions = await read("overview-questions.json");
   const markdown = await read("overview.md");
   return {
@@ -203,6 +219,7 @@ const loadSource = async (directory: string): Promise<Source> => {
     page,
     video: transcript.video,
     segments: transcript.transcript,
+    article: articleText === null ? null : (JSON.parse(articleText) as { sections: ArticleTextSection[] }).sections,
     overview: markdown === null ? {} : overviewFromMarkdown(markdown),
     questions: [
       ...questions,
@@ -230,6 +247,7 @@ const longSource = (first: Source, whole: Source): Source => {
     page: null,
     video: { ...first.video, durationMs: endMs },
     segments,
+    article: null,
     overview: first.overview,
     questions,
   };
@@ -296,7 +314,16 @@ const main = async () => {
     if (posted.statusCode !== 201) {
       throw new Error(`overview: ${posted.statusCode} ${posted.body}`);
     }
-    numbersIn.set(overview.id, numbersOf(overviewMarkdown(overview)));
+    const pageText = source.article?.flatMap(({ paragraphs }) => paragraphs.map(({ text }) => text)).join("\n") ?? "";
+    numbersIn.set(overview.id, [...numbersOf(overviewMarkdown(overview)), ...numbersOf(pageText)]);
+    if (web !== null && source.article !== null) {
+      const key = sourceKey(web);
+      const kept = { videoId: key, kind: "article", sections: source.article, fetchedAt: new Date().toISOString() };
+      const put = await account.inject({ method: "PUT", url: `/api/transcripts/${key}`, body: kept });
+      if (put.statusCode !== 204) {
+        throw new Error(`article text: ${put.statusCode} ${put.body}`);
+      }
+    }
     if (web !== null) {
       return { account, overviewId: overview.id };
     }
@@ -341,6 +368,7 @@ const main = async () => {
           failed: true,
           rightOnSource: null,
           citedRightMoment: null,
+          paragraphsCited: [],
           mentioned: null,
           citedRightPart: null,
           generalKnowledge: null,
@@ -369,6 +397,18 @@ const main = async () => {
       const parts = answer.citations.flatMap((citation) => ("part" in citation ? [citation] : []));
       const moments = question.quotes.map((quote) => locateQuote(source.segments, quote));
       const cited = answer.citations.flatMap((citation) => ("startMs" in citation ? [citation] : []));
+      const paragraphsCited = answer.citations.flatMap((citation) => ("paragraph" in citation ? [citation.paragraph] : []));
+      const quotedParagraphs = source.article === null ? [] : question.quotes.map((quote) => locateParagraph(source.article!, quote));
+      const citedRightMoment = citedRightPlace(
+        answerable,
+        source.article === null
+          ? moments.map(
+              (moment) => moment !== null && cited.some((c) => c.startMs - TOLERANCE_MS <= moment && moment <= c.endMs + TOLERANCE_MS),
+            )
+          : quotedParagraphs.map(
+              (paragraph) => paragraph !== null && paragraphsCited.some((n) => Math.abs(n - paragraph) <= PARAGRAPH_TOLERANCE),
+            ),
+      );
       turns.push({
         source: source.name,
         conversation: label,
@@ -378,17 +418,13 @@ const main = async () => {
         // A web page has no transcript: a decline is right when it cites nothing at all.
         rightOnSource: rightOnSourceOf({
           kind: question.kind,
-          webPage: source.page !== null,
+          webPage: source.page !== null && source.article === null,
           answerable,
           citesParts: parts.length > 0,
           inSource: answer.inSource,
         }),
-        citedRightMoment:
-          answerable && moments.length > 0
-            ? moments.every(
-                (moment) => moment !== null && cited.some((c) => c.startMs - TOLERANCE_MS <= moment && moment <= c.endMs + TOLERANCE_MS),
-              )
-            : null,
+        citedRightMoment,
+        paragraphsCited,
         // "What do you know" names Settings, and the profile when there is one.
         mentioned: mentionedOf({ question, personalised: logged.personalised === true, answerable, text: answer.text }),
         citedRightPart:

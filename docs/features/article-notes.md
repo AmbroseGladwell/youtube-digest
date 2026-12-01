@@ -5,13 +5,13 @@ What generation makes of an article, and how it reads. Trello OV-77's third slic
 
 **What is built, and where:**
 
-| The decision | Where it lives |
-|---|---|
-| The forked sections | `packages/generation/src/article/sections/` |
-| The prompt, and the article as numbered paragraphs | `composeArticlePrompt.ts`, `articleParagraphs.ts` |
-| Paragraph numbers turned into places | `assembleArticleOverview.ts` |
-| Calling the model, with one correction | `requestGeneratedOutput`, shared with videos |
-| The result | `ArticleDetails`, `ArticlePlace`, `articlePlaceUrl`, `WebSource` in `packages/domain` |
+| The decision                                       | Where it lives                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| The forked sections                                | `packages/generation/src/article/sections/`                                           |
+| The prompt, and the article as numbered paragraphs | `composeArticlePrompt.ts`, `articleParagraphs.ts`                                     |
+| Paragraph numbers turned into places               | `assembleArticleOverview.ts`                                                          |
+| Calling the model, with one correction             | `requestGeneratedOutput`, shared with videos                                          |
+| The result                                         | `ArticleDetails`, `ArticlePlace`, `articlePlaceUrl`, `WebSource` in `packages/domain` |
 
 ## Forked, not conditional
 
@@ -72,13 +72,13 @@ in the library run about 2 sentences a point at 15 to 17 words each: a short pla
 evidence, with the speaker named. The prompt now asks for that shape, says who claims what, limits
 comma lists, and the budget gives a 1,500 word article what an 11 minute video gets.
 
-| Article | Words | Note length | Key points reach | Sentences a point | Words a sentence |
-|---|---|---|---|---|---|
-| BBC news item | 335 | 58% | 72% | 2.0 | 13 |
-| Blog post | 1,241 | 29% | 82% | 2.0 | 19 |
-| BBC investigation | 1,529 | 20% | 91% | 2.2 | 15 |
-| Listicle | 2,786 | 12% | 87% | 2.0 | 15 |
-| Essay | 10,535 | 4% | 87% | 2.0 | 18 |
+| Article           | Words  | Note length | Key points reach | Sentences a point | Words a sentence |
+| ----------------- | ------ | ----------- | ---------------- | ----------------- | ---------------- |
+| BBC news item     | 335    | 58%         | 72%              | 2.0               | 13               |
+| Blog post         | 1,241  | 29%         | 82%              | 2.0               | 19               |
+| BBC investigation | 1,529  | 20%         | 91%              | 2.2               | 15               |
+| Listicle          | 2,786  | 12%         | 87%              | 2.0               | 15               |
+| Essay             | 10,535 | 4%          | 87%              | 2.0               | 18               |
 
 Note length counts the main note, not the chapters. Measured 2026-11-02 on one run each, so treat
 these as a first reading rather than a guarantee. Voice costs length: the tighter budget had the
@@ -138,7 +138,8 @@ to the top. Time saved uses 230 words a minute in place of a video's length.
 ## Chat
 
 An article can be asked about from the reader (OV-320, `chats.md`, "Articles and recipe pages").
-No article text is kept, so answers come from the note alone: its key points, How to apply, Read
+A page saved before 30 Nov 2026 kept no text, so its answers come from the note alone (a newer one
+also reads its kept text: `article-text.md`, "In chat"): its key points, How to apply, Read
 it anyway? and chapters, each cited as a pill that scrolls to that part of the note. A key point or
 chapter that carries a place has a "Show on the page" link beside its pill, which moves the page
 when it is open beside the note and otherwise opens it at that place in a new tab. When the note

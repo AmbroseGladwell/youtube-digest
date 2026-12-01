@@ -408,7 +408,7 @@ about in the last 30 minutes, the cache's lifetime on Chat Completions (`spend.m
 on a source that long, $0.002 at 89 minutes. Every later question, in any conversation about it,
 is about a tenth of that.
 
-Run from `apps/api` after a build: `node --env-file=../../.env dist/scripts/chatHarnessCheck.js <OV-267 chat data dir> <out.json> [long-only <questions> | profile | product]`. With no mode it runs OV-267's question set and a worst case of 30-question conversations on a source over two hours with another conversation sent. `long-only` skips the question set and asks each long conversation only its first few questions, enough to see whether a second conversation reads the transcript from the cache. `profile` (OV-343) asks every source's questions twice, with nothing known about the reader and with the harness's `READER` profile, plus two questions about the reader; code scores the source rules and the "what do you know" one. `product` (OV-342) asks every source the `PRODUCT` questions: ones a general assistant would answer by offering a photo, a link or the web, one about the rest of the library, and one about where onboarding's answers go, scored by `productRight`. A source with no `transcript.json` is a web page, answered from its overview alone, and every answer is checked for numbers the overview does not hold; the long-source part needs two sources with transcripts.
+Run from `apps/api` after a build: `node --env-file=../../.env dist/scripts/chatHarnessCheck.js <OV-267 chat data dir> <out.json> [long-only <questions> | profile | product]`. With no mode it runs OV-267's question set and a worst case of 30-question conversations on a source over two hours with another conversation sent. `long-only` skips the question set and asks each long conversation only its first few questions, enough to see whether a second conversation reads the transcript from the cache. `profile` (OV-343) asks every source's questions twice, with nothing known about the reader and with the harness's `READER` profile, plus two questions about the reader; code scores the source rules and the "what do you know" one. `product` (OV-342) asks every source the `PRODUCT` questions: ones a general assistant would answer by offering a photo, a link or the web, one about the rest of the library, and one about where onboarding's answers go, scored by `productRight`. A source with no `transcript.json` is a web page: with an `article.json` (`{ sections }`, as `articleTextOf` cuts them) it is stored as the page's kept text and scored like a transcript, by the paragraph each quote is in, give or take one; without one it is answered from its overview alone. Every web answer is checked for numbers neither the overview nor the text holds; the long-source part needs two sources with transcripts.
 
 `chatCacheProbe.ts` is run from `apps/api` after a build as `node dist/scripts/chatCacheProbe.js <a sources/<id> dir with transcript.json>`: each probe follows the first within seconds on one `prompt_cache_key` and reports what OpenAI says it read and wrote.
 
@@ -499,9 +499,10 @@ way: it is answered from its overview alone (below).
 
 ## Articles and recipe pages
 
-OV-320. Until OV-432 the server kept no text from a web page, and chat doesn't read the text it
-now keeps (`article-text.md`) yet, so `{ paragraph }` citations still wait, but the overview is kept, and for many questions it is enough: an article's key points,
-its chapters and Read it anyway?, a recipe page's ingredients and method.
+OV-320, then OV-432. A page whose text was kept (from 30 Nov 2026) is answered from that text
+and its overview, cited by `{ paragraph }` (`article-text.md`, "In chat"). An older page has no
+text, and is answered from its overview alone, as below: for many questions it is enough, an
+article's key points, its chapters and Read it anyway?, a recipe page's ingredients and method.
 
 - **What a chat is about.** `chatSourceKind` says `video`, `episode`, `article`, `post` (an
   Instagram or Facebook note written from words on the page, OV-434) or `recipe` (a written
@@ -516,12 +517,13 @@ its chapters and Read it anyway?, a recipe page's ingredients and method.
   recipe, a page's or a video's, the prompt forbids scaling a quantity, changing the servings
   or converting a unit or temperature, and points to the servings control above the
   ingredients, which scales them in code (OV-231).
-- **`inSource` is always false** for them: `citationsOf` only counts transcript passages. An
+- **`inSource` is always false** without kept text: `citationsOf` only counts transcript
+  passages and paragraphs. An
   answer that cites the overview is `answeredFromOverview`; one that cites nothing is a decline,
   or general knowledge.
 - **Logs and analytics:** `api.chat.answered` and `api.chat.failed` carry `about`, and so do
   `reader.chat.answered` and `reader.chat.waited`.
-- **Over MCP**, `get_chat` says an article's answers come from its overview, not the page, and
+- **Over MCP**, `get_chat` says an article's answers come from its overview and any kept text, and
   notes only a decline; a cited Read it anyway? is named as such.
 - **Measured through the endpoint** on 17 Nov 2026 (`chatHarnessCheck.ts`, which takes a source
   with no `transcript.json` as a web page, read back from its saved Markdown): three articles

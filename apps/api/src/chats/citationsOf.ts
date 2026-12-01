@@ -7,6 +7,7 @@ import {
   type Overview,
   type OverviewPartItem,
 } from "@overview/domain";
+import type { ParagraphPassage } from "./articlePassages.js";
 import type { CitedIds } from "./ChatReply.js";
 import type { LabelledSource } from "./otherSourcesInPrompt.js";
 import type { Passage } from "./transcriptPassages.js";
@@ -68,10 +69,17 @@ const citable = (sources: ReadonlyMap<string, LabelledSource>): Map<string, Cita
     ]),
   );
 
+export type CitablePassage = Passage | ParagraphPassage;
+
+const placeOf = (passage: CitablePassage): number => ("paragraph" in passage ? passage.paragraph : passage.startMs);
+
+const sourceCitation = (passage: CitablePassage): ChatCitation =>
+  "paragraph" in passage ? { paragraph: passage.paragraph } : { startMs: passage.startMs, endMs: passage.endMs };
+
 // Why only the transcript makes an answer inSource: docs/features/chats.md, "Citing the overview".
 export const citationsOf = (
   reply: CitedIds,
-  passages: readonly Passage[],
+  passages: readonly CitablePassage[],
   parts: readonly OverviewPartItem[],
   chatLabels: ReadonlyMap<string, Extract<ChatCitation, { chatId: string }>>,
   sources: ReadonlyMap<string, LabelledSource> = new Map(),
@@ -84,8 +92,8 @@ export const citationsOf = (
           const passage = byId.get(id);
           return passage === undefined ? [] : [passage];
         })
-        .sort((left, right) => left.startMs - right.startMs)
-        .map(({ startMs, endMs }): ChatCitation => ({ startMs, endMs }))
+        .sort((left, right) => placeOf(left) - placeOf(right))
+        .map(sourceCitation)
     : [];
   const partIds = new Set(reply.overviewParts);
   const overview = parts
