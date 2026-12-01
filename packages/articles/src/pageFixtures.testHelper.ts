@@ -115,3 +115,16 @@ export const MARKUP_METHOD = `<div class="method-list"><h3 class="bubble">Method
 <li><p>Fry the halloumi for 2 mins on each side until golden.&nbsp;</p></li></ol></div>`;
 
 export const MARKUP_RECIPE_PAGE = markupRecipePage(MARKUP_INGREDIENTS + MARKUP_METHOD);
+
+export const STRUCTURED_GUIDE_PAGE = `<!doctype html><html><head><title>Setting up a home server</title></head><body>
+<article><h1>Setting up a home server</h1>
+${paragraphs(3, "A spare laptop is enough.")}
+<h2 id="you-need">What you need</h2>
+<ul><li>A machine that can stay on all day without overheating in a cupboard.</li><li>A wired connection to the router, because wireless drops at the worst moments.</li></ul>
+<h3>Steps</h3>
+<ol><li><p>Install the operating system from a USB stick you made on another computer.</p></li><li>Give the machine a fixed address on your network so you can always find it.</li></ol>
+<blockquote><p>Back up before you change anything, and test that the backup restores.</p></blockquote>
+<pre>sudo apt install openssh-server</pre>
+<figure><img src="/rack.jpg" alt=""><figcaption>The finished server on its shelf.</figcaption></figure>
+${paragraphs(2, "Keep it updated.")}
+</article></body></html>`;

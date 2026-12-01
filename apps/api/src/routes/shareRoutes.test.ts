@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CLIENT_VERSION, CLIENT_VERSION_HEADER, SHARE_TOKEN_PATTERN, type Share } from "@overview/domain";
-import { makeOverview, makeStoredTranscript } from "@overview/store-conformance";
+import { ARTICLE_TEXT_SOURCE, makeOverview, makeStoredArticleText, makeStoredTranscript } from "@overview/store-conformance";
+import { storedOverview } from "../testing/storedRecords.testHelper.js";
 import { createTestApp, TEST_APP_URL } from "../testing/createTestApp.testHelper.js";
 import { makeAccount, type TestAccount } from "../testing/TestAccount.testHelper.js";
 import { MAX_LIVE_SHARES_PER_ACCOUNT } from "./shareRoutes.js";
@@ -114,6 +115,25 @@ test("a narration key travels with the copy, and a transcript a client sends is 
     [response.json().token],
   );
   assert.deepEqual(kept, { no_transcript: true, narrated: true });
+  await app.close();
+});
+
+test("an article's kept text never reaches its shared copy", async () => {
+  const app = await createTestApp();
+  const account = await makeAccount(app);
+  const stored = storedOverview({ source: ARTICLE_TEXT_SOURCE });
+  const { schemaVersion: _version, updatedAt: _at, ...overview } = stored;
+  await account.inject({ method: "POST", url: "/api/overviews", body: stored });
+  const text = makeStoredArticleText();
+  await account.inject({ method: "PUT", url: `/api/transcripts/${encodeURIComponent(text.videoId)}`, body: text });
+
+  const response = await share(account, { overview });
+
+  assert.equal(response.statusCode, 201);
+  const page = await app.app.inject({ method: "GET", url: `/s/${response.json().token}` });
+  assert.doesNotMatch(page.body, /The county offered half, on one condition\./);
+  const [kept] = await app.sql.query<{ snapshot: string }>("select snapshot::text from shares where token = $1", [response.json().token]);
+  assert.doesNotMatch(kept!.snapshot, /The county offered half/);
   await app.close();
 });
 

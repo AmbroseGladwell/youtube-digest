@@ -1,4 +1,4 @@
-import type { Handshake, RecordChangesPage, StoredTranscript, WrittenRecord } from "@overview/domain";
+import type { Handshake, RecordChangesPage, KeptSourceText, WrittenRecord } from "@overview/domain";
 
 // One method per route, so the outbox maps onto it with no translation layer.
 export interface SyncApi {
@@ -30,6 +30,6 @@ export interface SyncApi {
   changeProjectMember(projectId: string, overviewId: string, change: Record<string, unknown>, updatedAt: string): Promise<WrittenRecord>;
   deleteChat(id: string): Promise<WrittenRecord | null>;
   changeSuggestedQuestion(id: string, change: Record<string, unknown>, updatedAt: string): Promise<WrittenRecord>;
-  saveTranscript(transcript: StoredTranscript): Promise<void>;
-  getTranscript(videoId: string): Promise<StoredTranscript | null>;
+  saveTranscript(transcript: KeptSourceText): Promise<void>;
+  getTranscript(videoId: string): Promise<KeptSourceText | null>;
 }

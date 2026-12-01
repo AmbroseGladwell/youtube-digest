@@ -11,3 +11,4 @@ export * from "./followedPlaylistStoreConformanceSuite.js";
 export * from "./followedFeedStoreConformanceSuite.js";
 export * from "./captureQueueStoreConformanceSuite.js";
 export * from "./projectStoreConformanceSuite.js";
+export * from "./makeStoredArticleText.js";

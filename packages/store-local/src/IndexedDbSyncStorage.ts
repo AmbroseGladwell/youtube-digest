@@ -20,7 +20,7 @@ import {
   SUGGESTED_QUESTION_MIGRATIONS,
   CAPTURE_MIGRATIONS,
   QueuedCapture,
-  StoredTranscript,
+  KeptSourceText,
   SYNCED_RECORD_KINDS,
   TOPIC_MIGRATIONS,
   changedFields,
@@ -402,7 +402,7 @@ export class IndexedDbSyncStorage implements SyncStorage {
     return moved;
   }
 
-  async transcriptToPush(videoId: string): Promise<StoredTranscript | null> {
+  async transcriptToPush(videoId: string): Promise<KeptSourceText | null> {
     const transaction = this.#db.transaction([TRANSCRIPTS_STORE, OVERVIEWS_STORE, CAPTURES_STORE], "readonly");
     const [raw, kept] = await Promise.all([
       promisifyRequest<unknown>(transaction.objectStore(TRANSCRIPTS_STORE).get(videoId)),
@@ -414,7 +414,7 @@ export class IndexedDbSyncStorage implements SyncStorage {
     return readableTranscript(raw);
   }
 
-  async keepTranscript(transcript: StoredTranscript): Promise<void> {
+  async keepTranscript(transcript: KeptSourceText): Promise<void> {
     const transaction = this.#db.transaction(TRANSCRIPTS_STORE, "readwrite");
     transaction.objectStore(TRANSCRIPTS_STORE).put(transcript);
     await promisifyTransaction(transaction);
@@ -640,8 +640,8 @@ const forgetFeedFollowing = async (transaction: IDBTransaction, feedId: string):
   }
 };
 
-const readableTranscript = (raw: unknown): StoredTranscript | null => {
-  const read = readStoredRecord(raw, StoredTranscript, []);
+const readableTranscript = (raw: unknown): KeptSourceText | null => {
+  const read = readStoredRecord(raw, KeptSourceText, []);
   return read.status === "read" ? read.record : null;
 };
 
@@ -666,7 +666,7 @@ const keptSources = async (transaction: IDBTransaction): Promise<Array<[key: str
   return [...captures.flatMap(savedCaptureSource), ...overviews.flatMap(notedSource)];
 };
 
-const transcriptWrite = (transcript: StoredTranscript, overviewId: string): PendingWrite => {
+const transcriptWrite = (transcript: KeptSourceText, overviewId: string): PendingWrite => {
   return {
     kind: "transcript",
     id: transcript.videoId,

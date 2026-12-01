@@ -52,7 +52,7 @@ a note without resources and their share hashes are all unchanged. Overview sche
 nothing and holds these records back from clients that would drop the field and write the note
 back without it (client version 19).
 
-**This is new stored data.** No article text is kept (`article-notes.md`), but these few
+**This is new stored data.** No article text was kept then (`article-notes.md`; OV-432 keeps it now, never on a shared copy), but these few
 addresses, their link text and a line about each now are, on the note and on a shared copy of it. The privacy
 policy's library section says so (`legal-pages.md`, revision log, 12 November 2026).
 

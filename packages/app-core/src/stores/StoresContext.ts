@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type {
+  ArticleTextStore,
   CaptureQueueStore,
   CaptureStore,
   ChatStore,
@@ -16,7 +17,7 @@ import type {
 export interface Stores {
   overviewStore: OverviewStore;
   settingsStore: SettingsStore;
-  transcriptStore: TranscriptStore;
+  transcriptStore: TranscriptStore & ArticleTextStore;
   followedPlaylistStore: FollowedPlaylistStore;
   followedFeedStore: FollowedFeedStore;
   captureQueueStore: CaptureQueueStore;

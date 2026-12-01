@@ -17,6 +17,8 @@ import {
   type StoredTranscript,
   type TikTokVideo,
   type ArticleRead,
+  type ArticleTextMissing,
+  type ArticleTextStore,
   type CaptureTranscriptSource,
   type ClientTimingReport,
   spokenSegments,
@@ -38,6 +40,9 @@ import {
   type CaptureSurface,
   type SavedCapture,
   isWrittenSource,
+  articleTextOf,
+  StoredArticleText,
+  type VideoId,
 } from "@overview/domain";
 import {
   clipAsVideo,
@@ -116,6 +121,7 @@ export interface RunOverviewGenerationOptions {
   from?: CaptureEntry | undefined;
   onProgress?: ((progress: GenerationProgress) => void) | undefined;
   onArticleRead?: ((article: ExtractedArticle) => void) | undefined;
+  onArticleText?: ((kept: ArticleTextKept) => void) | undefined;
   onEpisodeWords?: ((words: number) => void) | undefined;
   onTranscription?: ((progress: TranscriptionProgress) => void) | undefined;
   onWriting?: (() => void) | undefined;
@@ -182,10 +188,29 @@ export const runOverviewGeneration = async (
   }
 };
 
+export type ArticleTextKept = { stored: true; characters: number; paragraphs: number } | { stored: false; reason: ArticleTextMissing };
+
+// Kept before the note is written, so the note's journal finds it: docs/features/article-text.md.
+const keepArticleText = async (article: ExtractedArticle, key: VideoId, store: ArticleTextStore): Promise<ArticleTextKept> => {
+  const parsed = StoredArticleText.safeParse(articleTextOf(article, key, new Date()));
+  if (!parsed.success) {
+    return { stored: false, reason: "unreadable" };
+  }
+  try {
+    await store.saveArticleText(parsed.data);
+  } catch {
+    return { stored: false, reason: "notSaved" };
+  }
+  const paragraphs = parsed.data.sections.flatMap((section) => section.paragraphs);
+  return { stored: true, characters: paragraphs.reduce((total, { text }) => total + text.length, 0), paragraphs: paragraphs.length };
+};
+
 // Nothing is reserved until the page is read, so a page that can't be read costs the reader nothing.
 export const runArticleOverviewGeneration = async (
   read: () => Promise<ArticleRead>,
-  deps: Pick<GenerationPipelineDeps, "makeOverview" | "overviewStore" | "settingsStore" | "projectStore" | "captureStore" | "checkKind">,
+  deps: Pick<GenerationPipelineDeps, "makeOverview" | "overviewStore" | "settingsStore" | "projectStore" | "captureStore" | "checkKind"> & {
+    articleTextStore: ArticleTextStore;
+  },
   options: RunOverviewGenerationOptions = {},
 ): Promise<Overview> => {
   const result = await read();
@@ -194,14 +219,16 @@ export const runArticleOverviewGeneration = async (
   }
   stopIfCancelled(options);
   options.onArticleRead?.(result.article);
+  const key = sourceKey({ kind: "web", id: await articleSourceId(result.article.url) })!;
   if (options.overviewId === undefined) {
-    const key = sourceKey({ kind: "web", id: await articleSourceId(result.article.url) })!;
     const held = await heldOverviewOf(deps.overviewStore, key);
     if (held !== null) {
       throw new ArticleAlreadyHeldError(held);
     }
   }
   stopIfCancelled(options);
+  const kept = await keepArticleText(result.article, key, deps.articleTextStore);
+  options.onArticleText?.(kept);
   return writeOverview({ article: result.article }, deps, options);
 };
 

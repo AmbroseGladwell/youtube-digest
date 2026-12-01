@@ -155,13 +155,13 @@ const sections: readonly LegalSection[] = [
           overview.
         </p>
         <p>
-          <strong>Your own copy.</strong> The words behind each of your overviews, a video's captions or an episode's transcript, are your
-          copy. Your device keeps them, and with an account they are stored on our server under your account, so your other devices read the
-          same words. They are never shown to another reader, and a shared link doesn't carry them. When you open an overview on a device
-          that doesn't have its words yet, our server fetches them for you and keeps them as your copy. With an account, searching your
-          library also looks for your words in these copies, and an assistant you connected can search them the same way and read one a part
-          at a time. That search runs on our server, over the search index described under asking questions below, and what it looks for
-          goes nowhere else.
+          <strong>Your own copy.</strong> The words behind each of your overviews, a video's captions, an episode's transcript or an
+          article's text, are your copy. Your device keeps them, and with an account they are stored on our server under your account, so
+          your other devices read the same words. They are never shown to another reader, and a shared link doesn't carry them. When you
+          open an overview on a device that doesn't have its words yet, our server fetches them for you and keeps them as your copy. With an
+          account, searching your library also looks for your words in the copies of videos and episodes, and an assistant you connected can
+          search them the same way and read one a part at a time. That search runs on our server, over the search index described under
+          asking questions below, and what it looks for goes nowhere else.
         </p>
         <p>
           Captions the extension fetched only because a video was open in YouTube stay on your device and are never sent to us unless you
@@ -169,10 +169,13 @@ const sections: readonly LegalSection[] = [
         </p>
         <p>
           <strong>Articles.</strong> When you paste a link to an article on the web app, or regenerate an article's overview without the
-          article open beside the extension, our server fetches the page, turns it into text and sends that text back to your device. We
-          keep the overview and the page's title and address, never the article's text, and the link never appears in our logs. The overview
-          may keep up to five of the links the article makes, each with the words it was linked by and a line on why it is worth opening,
-          and these go with a shared link and to an assistant you connect. When the extension reads an article open in your own browser, our
+          article open beside the extension, our server fetches the page, turns it into text and sends that text back to your device.
+          Whichever way it was read, the article's text, as plain paragraphs with its headings, lists and quotes but without its pictures,
+          is kept with the overview as your own copy, as above: on your device and, with an account, on our server under your account, never
+          shown to another reader or carried by a shared link, and gone when the overview or the account is. Overviews made before 30
+          November 2026 kept no text. We also keep the page's title and address, and the link never appears in our logs. The overview may
+          keep up to five of the links the article makes, each with the words it was linked by and a line on why it is worth opening, and
+          these go with a shared link and to an assistant you connect. When the extension reads an article open in your own browser, our
           server never sees the page.
         </p>
         <p>
@@ -317,8 +320,7 @@ const sections: readonly LegalSection[] = [
           words, the conversation so far, and as much of your other conversations about the same overview as fits, newest first, so an
           answer can build on what you asked or decided there. Your About you sentence and what we have learned from your overviews, once
           you have been shown it, go with it too, so the answer fits you as How to apply does. For an article or a recipe page it sends the
-          overview, and a recipe page's recipe, but no text from the page, because we don't keep it. The answer comes back to you as it is
-          written.
+          overview, and a recipe page's recipe, but no text from the page. The answer comes back to you as it is written.
         </p>
         <p>
           A question can also draw on your other saved overviews. Our server sends the question to OpenAI to make an embedding, and compares
@@ -726,7 +728,10 @@ const sections: readonly LegalSection[] = [
             "while an overview uses it; the short pieces it is first played from, an hour after it is finished; every file your account asked for goes with the account, and is made again for a reader who shared it the next time they play it",
           ],
           ["Shared links", "until you stop them; the copy goes with the account"],
-          ["Your own copy of the words behind your overviews", "while a note of yours uses the video or episode; gone with the account"],
+          [
+            "Your own copy of the words behind your overviews",
+            "while a note of yours uses the video, episode or article; gone with the account",
+          ],
           ["A search index of those words, a minute at a time, without the words", "with your copy of the words, as above"],
           [
             "Where a podcast episode's words were found, with no account on it",

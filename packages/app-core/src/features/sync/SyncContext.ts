@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { OverviewFold, StoredTranscript, VideoId } from "@overview/domain";
+import type { KeptSourceText, OverviewFold, VideoId } from "@overview/domain";
 import { INITIAL_SYNC_STATUS, type SyncStatus } from "@overview/sync";
 import type { SignOutNotice } from "./types/SignOutNotice.js";
 import type { SignOutOptions } from "./types/SignOutOutcome.js";
@@ -20,7 +20,7 @@ export interface SyncState {
   // Just signed in, and the account's library has not finished its first cycle.
   opening: boolean;
   // Null when not signed in.
-  fetchTranscript: ((videoId: VideoId) => Promise<StoredTranscript | null>) | null;
+  fetchTranscript: ((videoId: VideoId) => Promise<KeptSourceText | null>) | null;
   // Latest last: docs/features/one-overview-per-video.md, "The client resolves the refusal".
   folds: OverviewFold[];
   foldNotice: OverviewFold | null;

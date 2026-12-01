@@ -192,6 +192,9 @@ export type CaptureTranscriptSource = z.infer<typeof CaptureTranscriptSource>;
 // Left out for an episode, which every transcription was before TikToks.
 export const TranscribedSource = z.enum(["podcast", "tiktok", "instagram", "facebook"]);
 export type TranscribedSource = z.infer<typeof TranscribedSource>;
+
+export const ArticleTextMissing = z.enum(["unreadable", "notSaved"]);
+export type ArticleTextMissing = z.infer<typeof ArticleTextMissing>;
 // A transcript failure by its TranscriptFetchFailure name, or what went wrong past it.
 export const CaptureFailure = z.enum([
   "no-captions",
@@ -1926,6 +1929,19 @@ export const analyticsEvents = {
         plan: Plan,
         scope: ReadAloudScope,
         quota: z.enum(["month", "day"]),
+      }),
+    },
+  },
+  article: {
+    text: {
+      stored: event("A new article overview keeps the page's text as the reader's own copy: its size, never the words or the page", {
+        plan: Plan,
+        characters: z.number().int().nonnegative(),
+        paragraphs: z.number().int().positive(),
+      }),
+      missing: event("A new article overview was made but its text wasn't kept: it didn't fit the record, or saving it failed", {
+        plan: Plan,
+        reason: ArticleTextMissing,
       }),
     },
   },

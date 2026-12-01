@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CAPTURES_PATH, FOLLOWED_FEEDS_PATH, Handshake, RecordChangesPage, StoredTranscript, WrittenRecord } from "@overview/domain";
+import { CAPTURES_PATH, FOLLOWED_FEEDS_PATH, Handshake, KeptSourceText, RecordChangesPage, WrittenRecord } from "@overview/domain";
 import { answered, createApiRequester, type ApiRequesterOptions } from "./apiRequest.js";
 import type { SyncApi } from "./SyncApi.js";
 import { isSyncRequestError } from "./SyncRequestError.js";
@@ -65,7 +65,7 @@ export const createFetchSyncApi = (options: FetchSyncApiOptions): SyncApi => {
       await request("PUT", `/transcripts/${encodeURIComponent(transcript.videoId)}`, z.unknown(), { body: transcript });
     },
     getTranscript: (videoId) =>
-      answered(request("GET", `/transcripts/${encodeURIComponent(videoId)}`, StoredTranscript)).catch((error: unknown) => {
+      answered(request("GET", `/transcripts/${encodeURIComponent(videoId)}`, KeptSourceText)).catch((error: unknown) => {
         if (isSyncRequestError(error) && error.code === "not_found") {
           return null;
         }

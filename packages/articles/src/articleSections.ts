@@ -1,4 +1,4 @@
-import { wordCount, type ArticleLink, type ArticleSection, type PageLink } from "@overview/domain";
+import { wordCount, type ArticleLink, type ArticleSection, type PageLink, type ParagraphKind } from "@overview/domain";
 import { articleLinks } from "./articleLinks.js";
 
 const HEADINGS = "h1, h2, h3, h4, h5, h6";
@@ -34,15 +34,43 @@ const uniqueLinks = (links: ArticleLink[]): ArticleLink[] =>
 
 const hasBlockInside = (element: Element): boolean => element.querySelector(BLOCKS) !== null;
 
+const headingLevel = (heading: Element): number => Number(heading.tagName.slice(1));
+
+const kindOf = (block: Element): ParagraphKind => {
+  if (block.closest("pre") !== null) {
+    return "code";
+  }
+  if (block.closest("figcaption") !== null) {
+    return "caption";
+  }
+  if (block.closest("td, th") !== null) {
+    return "cell";
+  }
+  const item = block.closest("li");
+  if (item !== null) {
+    return item.parentElement?.tagName === "OL" ? "numberedItem" : "listItem";
+  }
+  return block.closest("blockquote") === null ? "paragraph" : "quote";
+};
+
+interface SectionDraft {
+  heading: string | null;
+  level: number | null;
+  anchor: string | null;
+  blocks: string[];
+  kinds: ParagraphKind[];
+  links: PageLink[];
+}
+
 // Blocks, so a section can be pointed at: docs/features/article-extraction.md, "Sections".
 export const articleSections = (body: HTMLElement, title: string, pageUrl: string): ArticleSection[] => {
-  const sections: Array<{ heading: string | null; anchor: string | null; blocks: string[]; links: PageLink[] }> = [];
+  const sections: SectionDraft[] = [];
   const linked = new Set<string>();
   for (const element of body.querySelectorAll(BLOCKS)) {
     if (element.matches(HEADINGS)) {
       const heading = headingText(element);
       if (heading !== "" && !(sections.length === 0 && repeatsTitle(heading, clean(title)))) {
-        sections.push({ heading, anchor: anchorOf(element), blocks: [], links: [] });
+        sections.push({ heading, level: headingLevel(element), anchor: anchorOf(element), blocks: [], kinds: [], links: [] });
       }
     } else if (!hasBlockInside(element)) {
       const text = clean(element.textContent);
@@ -50,7 +78,7 @@ export const articleSections = (body: HTMLElement, title: string, pageUrl: strin
         continue;
       }
       if (sections.length === 0) {
-        sections.push({ heading: null, anchor: null, blocks: [], links: [] });
+        sections.push({ heading: null, level: null, anchor: null, blocks: [], kinds: [], links: [] });
       }
       const section = sections.at(-1)!;
       const firstSight = (href: string) => {
@@ -63,12 +91,13 @@ export const articleSections = (body: HTMLElement, title: string, pageUrl: strin
       const fresh = articleLinks(element, pageUrl).filter((link) => firstSight(link.href));
       section.links.push(...fresh.map((link) => ({ ...link, paragraph: section.blocks.length })));
       section.blocks.push(text);
+      section.kinds.push(kindOf(element));
     }
   }
 
   const kept = sections
     .filter(({ blocks }) => blocks.length > 0)
-    .map(({ heading, anchor, blocks, links }) => ({ heading, anchor, text: blocks.join("\n\n"), links }));
+    .map(({ heading, level, anchor, blocks, kinds, links }) => ({ heading, level, anchor, text: blocks.join("\n\n"), kinds, links }));
   const whole = clean(body.textContent);
   const keptWords = kept.reduce((total, { text }) => total + wordCount(text), 0);
   if (keptWords >= wordCount(whole) * TOO_MUCH_LOST) {
@@ -79,8 +108,10 @@ export const articleSections = (body: HTMLElement, title: string, pageUrl: strin
     : [
         {
           heading: null,
+          level: null,
           anchor: null,
           text: whole,
+          kinds: ["paragraph"],
           links: uniqueLinks(articleLinks(body, pageUrl)).map((link) => ({ ...link, paragraph: 0 })),
         },
       ];
