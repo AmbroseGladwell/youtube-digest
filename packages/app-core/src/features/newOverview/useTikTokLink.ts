@@ -9,7 +9,7 @@ import {
   type TikTokVideo,
   type TranscriptionOffer,
 } from "@overview/domain";
-import { saysTooLittle } from "@overview/generation";
+import { captionAloneIsEnough, saysTooLittle } from "@overview/generation";
 import { createFetchTikTokApi } from "@overview/sync";
 import { useTikTokPages } from "../../app/TikTokPagesContext.js";
 import { useStores } from "../../stores/StoresContext.js";
@@ -49,10 +49,16 @@ export const isTranscribable = (transcription: TranscriptionOffer | null): trans
 
 const stopOf = (caption: string, words: TikTokWords | null, transcription: TranscriptionOffer | null): TikTokStop | null => {
   if (words === null) {
-    return isTranscribable(transcription) ? null : "no-captions";
+    return isTranscribable(transcription) || captionAloneIsEnough(caption) ? null : "no-captions";
   }
   return saysTooLittle(words.transcript.segments, caption) ? "no-speech" : null;
 };
+
+type FoundTikTokLink = Extract<TikTokLink, { status: "found" }>;
+
+// No words and none to transcribe, but a caption that carries it: docs/features/tiktok-links.md, "From the caption alone".
+export const tiktokStartsWithoutAsking = (link: Pick<FoundTikTokLink, "video" | "words" | "transcription">): boolean =>
+  link.words !== null || (!isTranscribable(link.transcription) && captionAloneIsEnough(link.video.description));
 
 // Read as soon as it settles, the reader's own browser first: docs/features/tiktok-links.md, "Pasting a link".
 export const useTikTokLink = (url: string) => {

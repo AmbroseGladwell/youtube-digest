@@ -455,9 +455,12 @@ export const onboardingSources: { readonly [Kind in Source["kind"]]: OnboardingS
         throw new TikTokReadError(read.reason);
       }
       const { words, transcription } = read;
-      if (words === null && (!isTranscribable(transcription) || transcription.status === "too-long")) {
+      const untranscribable = !isTranscribable(transcription) || transcription.status === "too-long";
+      const fromCaption = words === null && untranscribable && captionAloneIsEnough(read.video.description);
+      if (words === null && untranscribable && !fromCaption) {
         throw new TikTokNoCaptionsError();
       }
+      const transcribing = words === null && !fromCaption;
       const opening = (words?.transcript.segments ?? [])
         .map((segment) => segment.text)
         .join(" ")
@@ -466,15 +469,18 @@ export const onboardingSources: { readonly [Kind in Source["kind"]]: OnboardingS
         source: tiktokSource(read.video),
         recipe: null,
         about: [read.video.description.trim(), opening].filter((part) => part !== "").join("\n\n"),
-        ...(words === null && transcription !== null ? { episodeWords: { words: "none", transcription } } : {}),
+        ...(transcribing && transcription !== null ? { episodeWords: { words: "none", transcription } } : {}),
       });
       await waitToSpend();
       if (isCancelled()) {
         throw new GenerationCancelledError();
       }
+      if (fromCaption) {
+        onSourceWords?.(wordCount(read.video.description));
+      }
       const choice = transcribe ?? (transcription?.status === "free" ? "free" : "chosen");
       return makers.tiktok(
-        { video: read.video, words, transcribe: words === null ? choice : undefined },
+        { video: read.video, words, transcribe: transcribing ? choice : undefined },
         {
           isCancelled,
           onTranscription,

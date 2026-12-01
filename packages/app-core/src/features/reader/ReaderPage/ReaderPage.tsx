@@ -328,7 +328,7 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
   const notePlayer = useNotePlayer(track);
   const player = usePlayer();
   const episode = useEpisodeEngine(overview?.source ?? null);
-  const tiktok = useTikTokEngine(overview?.source ?? null);
+  const tiktok = useTikTokEngine(overview == null || isWrittenNote(overview) ? null : overview.source);
   const tiktokStatus = useTikTokSnapshot(tiktok).status;
   const tiktokStage = useStageInView();
   useEffect(() => {

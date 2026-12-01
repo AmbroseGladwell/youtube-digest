@@ -300,11 +300,7 @@ export const CapturePage = () => {
 
   const makeTikTok = () => {
     analytics.capture.panel.createChosen({ again: false });
-    tiktokTab?.make((video, words) => {
-      if (words !== null) {
-        controller.startTikTok({ video, words, from: "panel" });
-      }
-    });
+    tiktokTab?.make((video, words) => controller.startTikTok({ video, words, from: "panel" }));
   };
 
   const transcribeTikTok = (transcribe: TranscribeChoice) => {

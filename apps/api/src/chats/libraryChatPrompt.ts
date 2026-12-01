@@ -1,7 +1,8 @@
 import { z } from "zod";
 import {
   answeredFromOverviewAlone,
-  isSocialSource,
+  isClipSource,
+  writtenWordsOf,
   isWrittenNote,
   isWrittenSource,
   chatSourceKind,
@@ -88,8 +89,8 @@ const labelled = (label: string, overview: Overview) => overviewMarkdown(overvie
 
 const minutesOf = (overview: Overview): number | null => {
   const { source } = overview;
-  if (isWrittenSource(source) || (isSocialSource(source) && isWrittenNote(overview))) {
-    return Math.max(1, Math.round(source.wordCount / WORDS_A_MINUTE));
+  if (isWrittenSource(source) || (isClipSource(source) && isWrittenNote(overview))) {
+    return Math.max(1, Math.round(writtenWordsOf(source) / WORDS_A_MINUTE));
   }
   return source.durationMs === null ? null : Math.max(1, Math.round(source.durationMs / 60_000));
 };

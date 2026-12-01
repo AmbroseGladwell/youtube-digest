@@ -217,7 +217,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
   );
   const player = usePlayer();
   const episode = useEpisodeEngine(note.source);
-  const tiktok = useTikTokEngine(note.source);
+  const tiktok = useTikTokEngine(isWrittenNote(note) ? null : note.source);
   const wide = useMediaQuery(WIDE_QUERY);
   const { signedIn } = useSharedPageReader();
   // Whose narration plays once a recipe is adjusted: docs/features/recipe-notes.md, "Sharing".
