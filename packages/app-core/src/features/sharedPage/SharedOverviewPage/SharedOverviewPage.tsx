@@ -62,7 +62,7 @@ import { useSettingsQuery } from "../../settings/queries/settingsQuery.js";
 import { sharedNarrationApi } from "../util/sharedNarrationApi.js";
 import { TranscriptPanel } from "../../reader/components/TranscriptPanel/TranscriptPanel.js";
 import { SharedTranscriptPrompt } from "../components/SharedTranscriptPrompt/SharedTranscriptPrompt.js";
-import { ARTICLE_TABS, timedSourceTabs, type ReaderTab } from "../../reader/types/ReaderTab.js";
+import { timedSourceTabs, webPageTabs, type ReaderTab } from "../../reader/types/ReaderTab.js";
 import { useNotePlayer } from "../../reader/ReaderPage/useNotePlayer.js";
 import { useCookingMode } from "../../reader/ReaderPage/useCookingMode.js";
 import { useRecipeVoice } from "../../reader/ReaderPage/useRecipeVoice.js";
@@ -132,7 +132,7 @@ const tabsShownFor = (
   if (articleChapterCount === null) {
     return timedSourceTabs(noteChapterCount, recipeVideo);
   }
-  return articleChapterCount > 1 ? ARTICLE_TABS : ["Overview"];
+  return webPageTabs(false, articleChapterCount);
 };
 
 const channelLine = (source: Source, recipeVideo: boolean, recipePage: boolean): string => {

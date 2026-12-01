@@ -1,8 +1,7 @@
-import type { TranscriptBlock } from "@overview/domain";
 import type { TranscriptMatch } from "../types/TranscriptMatch.js";
 
 // Literal, not a regex: a transcript is full of characters a regex would read as syntax.
-export const transcriptMatches = (blocks: TranscriptBlock[], query: string): TranscriptMatch[] => {
+export const transcriptMatches = (blocks: readonly { text: string }[], query: string): TranscriptMatch[] => {
   const needle = query.trim().toLowerCase();
   if (needle === "") {
     return [];

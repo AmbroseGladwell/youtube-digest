@@ -25,6 +25,7 @@ import {
   citedOverviewPart,
   chatRecordId,
   isWrittenNote,
+  sourceKey,
 } from "@overview/domain";
 import { CITED_PLACE_STATE, citedPlaceFromLocation } from "../util/citedPlaceFromLocation.js";
 import { TRANSCRIPT_MOMENT_STATE, transcriptMomentFromLocation } from "../util/transcriptMomentFromLocation.js";
@@ -103,7 +104,9 @@ import { OnboardingNextSteps } from "../../onboarding/components/OnboardingNextS
 import { readableEntries } from "../../overviews/types/LibraryEntry.js";
 import { overviewTags } from "../../overviews/util/overviewTags.js";
 import { relatedByTag } from "../util/relatedByTag.js";
-import { ARTICLE_TABS, timedSourceTabs, type ReaderTab } from "../types/ReaderTab.js";
+import { timedSourceTabs, webPageTabs, type ReaderTab } from "../types/ReaderTab.js";
+import { ArticleTextPanel } from "../components/ArticleTextPanel/ArticleTextPanel.js";
+import { useArticleTextQuery } from "../../transcripts/queries/articleTextQuery.js";
 import { overviewNeighbours } from "../util/overviewNeighbours.js";
 import { useNotePlayer } from "./useNotePlayer.js";
 import { useSavedOnRead } from "./useSavedOnRead.js";
@@ -224,15 +227,16 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
   const recipePage = overview?.source.kind === "web" && recipe !== null ? { source: overview.source, recipe } : null;
   const recipeNote = overview !== null && recipe !== null ? { source: overview.source, recipe } : null;
   const webPage = webArticle?.source ?? recipePage?.source ?? null;
+  const articleText = useArticleTextQuery(webPage === null ? null : sourceKey(webPage)).data ?? null;
   const tabsShownFor = () => {
     if (recipePage !== null) {
-      return ["Overview" as const];
+      return webPageTabs(articleText !== null, 0);
     }
     const written = overview !== null && overview.article !== null && isWrittenNote(overview) ? overview.article : null;
     if (written === null) {
       return timedSourceTabs(overview?.chapters?.length ?? null, recipeNote !== null);
     }
-    return written.chapters.length > 1 ? ARTICLE_TABS : ["Overview" as const];
+    return webPageTabs(articleText !== null, written.chapters.length);
   };
   const tabsShown = tabsShownFor();
   useEffect(() => setRecipeScale(null), [overviewId]);
@@ -1011,6 +1015,7 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
             {tab === "Chapters" && writtenArticle !== null && (
               <ArticleChaptersPanel {...writtenArticle} onPage={webArticle === null ? null : onPage} />
             )}
+            {tab === "Article" && webPage !== null && articleText !== null && <ArticleTextPanel source={webPage} text={articleText} />}
           </div>
 
           {/* At the foot, not on the bar: the next note is a thing to want once this one is read. */}

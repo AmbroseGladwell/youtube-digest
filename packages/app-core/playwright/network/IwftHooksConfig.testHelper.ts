@@ -13,7 +13,7 @@ import type {
   ProjectMember,
   QueuedCapture,
   Settings,
-  StoredTranscript,
+  KeptSourceText,
   SuggestedQuestion,
   Topic,
   UnreadableRecord,
@@ -34,7 +34,7 @@ export interface IwftHooksConfig {
   seedStates?: OverviewState[];
   seedTopics?: Topic[];
   seedUnreadable?: UnreadableRecord[];
-  seedTranscripts?: StoredTranscript[];
+  seedTranscripts?: KeptSourceText[];
   seedSettings?: Partial<Settings>;
   seedFollowedPlaylists?: FollowedPlaylist[];
   seedPlaylistChecks?: PlaylistCheck[];

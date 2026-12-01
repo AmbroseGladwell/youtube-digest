@@ -36,8 +36,8 @@ export const RegenerateArticleDialog = ({ open, url, onClose }: RegenerateArticl
     }
   >
     <p className={styles.body}>
-      We don’t keep a copy of it, so it needs to be open in Chrome. Open it, then press Regenerate in the side panel. Your current overview
-      stays until the new one is ready.
+      A new overview reads the article afresh, so it needs to be open in Chrome. Open it, then press Regenerate in the side panel. Your
+      current overview stays until the new one is ready.
     </p>
   </BottomSheet>
 );

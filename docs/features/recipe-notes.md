@@ -124,7 +124,8 @@ points. `CoreFields` keeps its minimum, because it is also the model's schema fo
 
 ## On screen
 
-- **One column, no tabs (144a).** Masthead ("{Site} · Recipe", by, published, saved), the time row,
+- **One column, no tabs (144a)**, except the Article tab once the page's text is kept (OV-432,
+  `article-text.md`, "The Article tab"). Masthead ("{Site} · Recipe", by, published, saved), the time row,
   the Summary ending in "See the full recipe on {site} · N min read", then Ingredients on a raised
   card (two columns on the wide web), then Method. Nothing follows the method.
 - **The time row (144f)** is Prep, Cook, Total and Makes, only what the page gives, captioned

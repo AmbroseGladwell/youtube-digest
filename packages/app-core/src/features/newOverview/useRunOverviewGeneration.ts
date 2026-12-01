@@ -58,6 +58,7 @@ import { runProfilePassIfDue } from "../settings/api/runProfilePassIfDue.js";
 import { settingsKeys } from "../settings/settingsKeys.js";
 import { keyOrderFor } from "./util/keyOrderFor.js";
 import { generationKeys } from "./generationKeys.js";
+import { transcriptKeys } from "../transcripts/transcriptKeys.js";
 import { musicHeardProps } from "./util/musicHeardProps.js";
 
 export const missingKeyMessage = (provider: keyof typeof PROVIDER_SHORT_LABEL): string =>
@@ -107,13 +108,18 @@ export const useRunArticleGeneration = (apiKeys: ApiKeys) => {
   const shown = useStores();
   const analytics = useAnalytics();
   const { plan } = usePlan();
+  const queryClient = useQueryClient();
 
   const countArticleText = useCallback(
-    (kept: ArticleTextKept) =>
-      kept.stored
-        ? analytics.article.text.stored({ plan, characters: kept.characters, paragraphs: kept.paragraphs })
-        : analytics.article.text.missing({ plan, reason: kept.reason }),
-    [analytics, plan],
+    (kept: ArticleTextKept) => {
+      if (!kept.stored) {
+        analytics.article.text.missing({ plan, reason: kept.reason });
+        return;
+      }
+      analytics.article.text.stored({ plan, characters: kept.characters, paragraphs: kept.paragraphs });
+      void queryClient.invalidateQueries({ queryKey: transcriptKeys.articles });
+    },
+    [analytics, plan, queryClient],
   );
 
   return useCallback(

@@ -176,6 +176,6 @@ test("with no account to fetch through, regenerating an article explains that it
   await page.getByTestId(overviewActionsMenuTestIds.trigger).click();
   await page.getByRole("menuitem", { name: "Regenerate…" }).click();
 
-  await expect(page.getByTestId(regenerateArticleDialogTestIds.root)).toContainText("We don’t keep a copy of it");
+  await expect(page.getByTestId(regenerateArticleDialogTestIds.root)).toContainText("A new overview reads the article afresh");
   expect(backendSimulator.articles.reads()).toEqual([]);
 });

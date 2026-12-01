@@ -100,7 +100,7 @@ const withOverviewId = <Screens extends ScreenEvents>(screens: Screens): WithOve
     ]),
   ) as WithOverviewId<Screens>;
 
-export const ReaderTabChoice = z.enum(["overview", "transcript", "chapters"]);
+export const ReaderTabChoice = z.enum(["overview", "transcript", "article", "chapters"]);
 export type ReaderTabChoice = z.infer<typeof ReaderTabChoice>;
 const Direction = z.enum(["previous", "next"]);
 const SkipDirection = z.enum(["back", "forward"]);
@@ -316,7 +316,7 @@ export type OverviewMenuItem = z.infer<typeof OverviewMenuItem>;
 // reader.* and sharedPage.*: docs/architecture/analytics.md, "One overview's events".
 export const overviewPageEvents = {
   tabs: {
-    switched: event("The reader switches between the overview, transcript and chapters tabs", { tab: ReaderTabChoice }),
+    switched: event("The reader switches between the overview, transcript, article and chapters tabs", { tab: ReaderTabChoice }),
   },
   headImage: {
     resized: event("The reader clicks or taps the image at the top of the note to show it full width or small, to the size chosen", {
@@ -406,6 +406,14 @@ export const overviewPageEvents = {
     timestampChosen: event("The reader goes to a transcript block's moment in the video", { by: VideoReach }),
     backToChapters: event("The reader goes back to the chapter that opened the transcript"),
     retried: event("The reader tries loading a transcript that failed again"),
+  },
+  articleText: {
+    searched: event("The reader searches an article's kept text, counted once they stop typing; never the words", {
+      matches: z.number().int().nonnegative(),
+    }),
+    searchCleared: event("The reader clears the article text search"),
+    matchStepped: event("The reader steps to the previous or next match in the article's text", { direction: Direction }),
+    copied: event("The reader copies the article's whole kept text"),
   },
   playerBar: {
     mainPressed: event(

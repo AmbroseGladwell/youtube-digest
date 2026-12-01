@@ -1,4 +1,3 @@
-import type { TranscriptBlock } from "@overview/domain";
 import { useMemo, useState } from "react";
 import type { TranscriptMatch } from "../../../transcripts/types/TranscriptMatch.js";
 import { transcriptMatches } from "../../../transcripts/util/transcriptMatches.js";
@@ -12,7 +11,7 @@ export interface TranscriptSearch {
   matchesInBlock: (blockIndex: number) => TranscriptMatch[];
 }
 
-export const useTranscriptSearch = (blocks: TranscriptBlock[]): TranscriptSearch => {
+export const useTranscriptSearch = (blocks: readonly { text: string }[]): TranscriptSearch => {
   const [query, setQueryState] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
 

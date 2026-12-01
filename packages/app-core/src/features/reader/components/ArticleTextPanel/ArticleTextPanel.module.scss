@@ -1,0 +1,121 @@
+@use "../../../../theme/controls.scss" as controls;
+@use "../../../../theme/shortScreens.scss";
+
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+// The transcript's head: search and Copy stay put while the page scrolls under them.
+.head {
+  position: sticky;
+  top: calc(var(--masthead-height) + var(--reader-tabs-height));
+  z-index: 1;
+  background: var(--ground);
+  margin-inline: calc(-1 * var(--reader-gutter, 0px));
+  margin-bottom: 0.25rem;
+  padding: 0.5rem var(--reader-gutter, 0px) 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+
+  @include shortScreens.short-screen {
+    position: relative;
+    top: auto;
+  }
+}
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.125rem;
+}
+
+.label {
+  @include controls.section-label;
+
+  margin: 0;
+}
+
+.tool {
+  @include controls.surface-pill;
+  @include controls.pill-sm;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-top: 0.5rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.heading {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+h4.heading {
+  font-size: 1.0625rem;
+}
+
+.paragraph,
+.aside,
+.quote,
+.list {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.aside {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.quote {
+  padding-left: 1rem;
+  box-shadow: inset 3px 0 0 var(--divider);
+  font-style: italic;
+}
+
+.list {
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.code {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.match {
+  background: var(--brand-tint);
+  color: var(--ink);
+  border-radius: 3px;
+  scroll-margin-block: 25vh;
+}
+
+.matchCurrent {
+  background: var(--action);
+  color: var(--on-action);
+}
