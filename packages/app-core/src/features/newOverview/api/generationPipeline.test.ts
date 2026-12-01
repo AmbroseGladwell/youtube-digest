@@ -27,6 +27,8 @@ import {
 } from "@overview/domain";
 import { TranscriptFetchError, TranscriptFetchFailure } from "@overview/transcripts";
 import type { PodcastTranscript } from "../../podcasts/api/podcastTranscript.js";
+import { TranscriptionFailedError } from "../../podcasts/api/TranscriptionFailedError.js";
+import { TranscriptionRefusedError } from "../../podcasts/api/TranscriptionRefusedError.js";
 import { NoSpeechError, type GenerationInput } from "@overview/generation";
 import {
   makeArticleOverview,
@@ -935,6 +937,38 @@ describe("runSocialOverviewGeneration", () => {
     await expect(
       runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, async () => words, { ...deps, makeOverview }),
     ).rejects.toMatchObject({ reason: "nothing-to-summarise" });
+  });
+
+  it("writes a reel our transcriber heard no speech in from its caption, when the caption carries it", async () => {
+    const { deps, made } = setUp();
+    const heardNothing = async (): Promise<SocialWords> => {
+      throw new TranscriptionFailedError("no-speech", "facebook");
+    };
+    await runSocialOverviewGeneration(reel, heardNothing, deps);
+    expect(made[0]).toHaveProperty("article");
+  });
+
+  it("writes a reel from its caption whenever transcribing fails or is refused, and keeps the failure when the caption is thin", async () => {
+    for (const failure of [new TranscriptionFailedError("failed", "instagram"), new TranscriptionRefusedError("not-enough", 40)]) {
+      const { deps, made } = setUp();
+      const failing = async (): Promise<SocialWords> => {
+        throw failure;
+      };
+      await runSocialOverviewGeneration(reel, failing, deps);
+      expect(made[0]).toHaveProperty("article");
+      await expect(runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, failing, setUp().deps)).rejects.toBe(failure);
+    }
+  });
+
+  it("stops a reel our transcriber heard no speech in when its caption is too thin, as a song", async () => {
+    const { deps, made } = setUp();
+    const heardNothing = async (): Promise<SocialWords> => {
+      throw new TranscriptionFailedError("no-speech", "facebook");
+    };
+    await expect(runSocialOverviewGeneration({ ...reel, description: "vibes #summer" }, heardNothing, deps)).rejects.toMatchObject({
+      reason: "nothing-to-summarise",
+    });
+    expect(made).toHaveLength(0);
   });
 
   it("writes a reel whose every line was heard as music from its caption, and keeps those lines for the reader", async () => {
