@@ -89,8 +89,11 @@ assistant asking "where did someone say X" wants exactly that. It takes `query` 
 optional overview `id` to search one transcript only. Each match gives the title, source,
 how many minutes said it, the overview's id, and its moments: the time, linked to that
 second of the video (`youtubeTimestampUrl`; a time alone for an episode, as `get_chat` does),
-and the snippet with the words in bold. It ends by saying articles and recipes aren't
-searched, since they keep no transcript.
+and the snippet with the words in bold. Since OV-432 it also searches the text kept of
+articles and recipe pages, a paragraph a row, and an article's moment is its paragraph number
+in place of a time (`article-text.md`, "Over MCP"). It ends by saying which aren't searched:
+pages saved before that kept no text, and photo posts keep none. The app's own search and
+chat's keyword minutes still leave articles out.
 
 **`get_transcript` reads in parts.** A transcript over about two hours passes 25,000 tokens,
 where Claude Code refuses a tool result (`mcp-connector.md`, "The context budget"). It now
@@ -148,8 +151,9 @@ an account, looks in the reader's copies, and an assistant can search them and r
 - `transcriptSearchRoutes.test.ts`: a word only the transcript holds, phrases, one-minute
   words, ordering, another account's transcript of the same video, a deleted overview,
   common words only, and the log line.
-- `mcpTranscripts.test.ts`: the tool, one overview by id, an article's id, a transcript over
-  two hours read in parts with no paragraph twice, and reading from a found moment.
+- `mcpTranscripts.test.ts`: the tool, one overview by id, a photo post's id, a transcript over
+  two hours read in parts with no paragraph twice, reading from a found moment, and an
+  article's text found, read under its headings, read in parts and missing on an older one.
 - `transcriptEntries.test.ts`, `transcriptMomentFromLocation.test.ts`, `fetchTranscriptSearchApi.test.ts`.
 - `librarySearchTranscripts.iwft.ts`: a word only the video said is listed as said, with its
   moment and marked word, and opens the Transcript tab there; a source already found by its own

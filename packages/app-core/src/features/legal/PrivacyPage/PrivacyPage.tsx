@@ -160,8 +160,8 @@ const sections: readonly LegalSection[] = [
           your other devices read the same words. They are never shown to another reader, and a shared link doesn't carry them. When you
           open an overview on a device that doesn't have its words yet, our server fetches them for you and keeps them as your copy. With an
           account, searching your library also looks for your words in the copies of videos and episodes, and an assistant you connected can
-          search them the same way and read one a part at a time. That search runs on our server, over the search index described under
-          asking questions below, and what it looks for goes nowhere else.
+          search those and your articles' text the same way and read one a part at a time. That search runs on our server, over the search
+          index described under asking questions below, and what it looks for goes nowhere else.
         </p>
         <p>
           Captions the extension fetched only because a video was open in YouTube stay on your device and are never sent to us unless you

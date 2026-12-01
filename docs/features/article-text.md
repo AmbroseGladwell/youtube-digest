@@ -57,6 +57,25 @@ across devices").
 - **Per reader.** Two readers saving one page hold two copies. A page read in the
   extension, behind the reader's own paywall, never reaches another account.
 
+## Over MCP
+
+`get_transcript` and `search_transcripts` read and search it (OV-432 slice 2), so an
+assistant checks a claim against the page instead of fetching it again.
+
+- **Read.** `get_transcript` gives the page's title, site and link, then the text under its
+  headings, each paragraph as `[n]` with its kind marked (`•` a list item, `>` a quote,
+  "(code)" and so on) and each heading linked to its place on the page. A long page comes in
+  parts of at most 30,000 characters (`articleTextPart`); `paragraph` starts at a number, and
+  the cursor is the next paragraph's number. A part starting mid-section repeats its heading.
+  `from`, a time, is refused on a page, and `paragraph` on a video.
+- **Searched.** `transcript_passages` holds a page a paragraph a row, with `paragraph` in place
+  of `start_ms`/`end_ms` (migration V0054; a row has one or the other). A match names the
+  paragraph and its sentence, words in bold. Rows kept before the index are indexed by the
+  same backfill a transcript's are.
+- **Not yet in the app or chat.** The app's own search (`/search/transcripts`) and chat's
+  keyword minutes leave paragraph rows out; chat reading the text is the card's fourth slice.
+- **Missing.** An older page says no text was kept and points to its link.
+
 ## When it changes
 
 - **Regenerating** reads the page again (`article-panel.md`), so its text is replaced.
