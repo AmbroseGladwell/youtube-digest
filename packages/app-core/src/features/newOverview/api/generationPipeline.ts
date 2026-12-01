@@ -77,6 +77,7 @@ import { savedCaptureOf } from "./savedCaptureOf.js";
 import type { OverviewMeta } from "./makeOverviewOnKeys.js";
 import type { TranscriptionProgress } from "../../podcasts/api/transcribeAudio.js";
 import { TranscriptionFailedError } from "../../podcasts/api/TranscriptionFailedError.js";
+import { TranscriptionRefusedError } from "../../podcasts/api/TranscriptionRefusedError.js";
 
 // Receipts rather than "thinking": docs/features/overview-redesign.md, "The receipts".
 export interface GenerationProgress {
@@ -327,8 +328,8 @@ export interface SocialWords {
   source: Extract<CaptureTranscriptSource, "social-vendor" | "social-transcribed">;
 }
 
-// Our transcriber heard no speech at all, so the caption is all there is (OV-439).
-const HEARD_NOTHING = "heard-nothing";
+// However the words failed, a caption that carries the reel is always tried first (OV-439).
+const WRITE_FROM_CAPTION = "write-from-caption";
 
 // A video from its words and whole description; a photo or text post from the description alone (social-posts.md).
 export const runSocialOverviewGeneration = async (
@@ -361,15 +362,15 @@ export const runSocialOverviewGeneration = async (
     return writeOverview({ social, article: captionArticleOf(social, post.description)! }, deps, options);
   };
   const words = await findWords(post).catch((error: unknown) => {
-    if (error instanceof TranscriptionFailedError && error.reason === "no-speech") {
-      return HEARD_NOTHING as typeof HEARD_NOTHING;
+    if (!(error instanceof TranscriptionFailedError || error instanceof TranscriptionRefusedError)) {
+      throw error;
     }
-    throw error;
+    if (captionArticleOf(social, post.description) !== null) {
+      return WRITE_FROM_CAPTION as typeof WRITE_FROM_CAPTION;
+    }
+    throw error instanceof TranscriptionFailedError && error.reason === "no-speech" ? new NoSpeechError("nothing-to-summarise") : error;
   });
-  if (words === HEARD_NOTHING) {
-    if (captionArticleOf(social, post.description) === null) {
-      throw new NoSpeechError("nothing-to-summarise");
-    }
+  if (words === WRITE_FROM_CAPTION) {
     return fromCaption();
   }
   if (words === null) {
