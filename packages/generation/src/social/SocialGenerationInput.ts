@@ -1,7 +1,9 @@
 import {
+  clipPlatformName,
   FULL_DESCRIPTION_MOST,
-  SOCIAL_PLATFORM_NAME,
   sourceName,
+  wordCount,
+  type ClipSource,
   type ExtractedArticle,
   type SocialSource,
   type VideoSource,
@@ -36,28 +38,29 @@ export const postAsVideo = (social: SocialSource, description: string): VideoSou
 export const isSocialInput = (input: object): input is SocialGenerationInput => "social" in input && "video" in input;
 
 // A photo or text post, or a reel with only its caption to go on, is written as a short article is (docs/features/social-posts.md).
-export type WrittenPostGenerationInput = ArticleGenerationInput & { social: SocialSource };
+export type WrittenPostGenerationInput = ArticleGenerationInput & { social: ClipSource };
 
 export const isWrittenPostInput = (input: object): input is WrittenPostGenerationInput => "social" in input && "article" in input;
 
 const BLANK_LINES = /\n[ \t]*(?:\n[ \t]*)+/g;
 
 // Null for a description with nothing in it, which has nothing to write from.
-export const postAsArticle = (post: SocialSource, description: string): ExtractedArticle | null => {
+export const postAsArticle = (post: ClipSource, description: string): ExtractedArticle | null => {
   const written = description.trim().slice(0, FULL_DESCRIPTION_MOST).replace(BLANK_LINES, "\n\n");
-  if (written === "" || post.wordCount === 0) {
+  const words = post.kind === "tiktok" ? wordCount(description) : post.wordCount;
+  if (written === "" || words === 0) {
     return null;
   }
   return {
     url: post.url,
     title: post.title,
-    siteName: SOCIAL_PLATFORM_NAME[post.kind],
+    siteName: clipPlatformName(post),
     author: sourceName(post),
     publishedAt: post.publishedAt,
     language: null,
     imageUrl: post.imageUrl,
     sections: [{ heading: null, anchor: null, text: written, links: [] }],
-    wordCount: post.wordCount,
+    wordCount: words,
     recipe: null,
   };
 };

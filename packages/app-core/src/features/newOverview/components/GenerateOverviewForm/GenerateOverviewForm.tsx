@@ -34,7 +34,7 @@ import { isArticleLink, useArticleLink } from "../../useArticleLink.js";
 import { useStartArticleFromLink } from "../../useStartArticleFromLink.js";
 import { PastedLinkStatus } from "../PastedLinkStatus/PastedLinkStatus.js";
 import { isPlatformPodcastLink, usePodcastLink } from "../../usePodcastLink.js";
-import { isTikTokLink, useTikTokLink } from "../../useTikTokLink.js";
+import { isTikTokLink, tiktokStartsWithoutAsking, useTikTokLink } from "../../useTikTokLink.js";
 import { isSocialLink, startsWithoutAsking, useSocialLink } from "../../useSocialLink.js";
 import { useNewOverviewRunController } from "../../NewOverviewRunContext.js";
 import { pastedLinkState } from "../../util/pastedLinkState.js";
@@ -235,7 +235,7 @@ export const GenerateOverviewForm = ({
   const startLink = (saveInstead: boolean) => {
     if (tiktokShown) {
       const transcribe = transcribeChoiceOf(episodeAction);
-      if (tiktok.link.status === "found" && generateOffered && (tiktok.link.words !== null || transcribe !== undefined)) {
+      if (tiktok.link.status === "found" && generateOffered && (tiktokStartsWithoutAsking(tiktok.link) || transcribe !== undefined)) {
         setValidationError(null);
         startTikTok({ video: tiktok.link.video, words: tiktok.link.words, transcribe, from: "dialog", saveInstead });
       }

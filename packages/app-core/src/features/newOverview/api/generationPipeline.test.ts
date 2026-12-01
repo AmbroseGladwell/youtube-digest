@@ -809,6 +809,57 @@ describe("runTikTokOverviewGeneration", () => {
     expect(asked).toBe(false);
     expect(made).toHaveLength(0);
   });
+
+  const captioned: TikTokVideo = {
+    ...clip,
+    description: `Sunday jollof, step by step\n\n${"Fry the tomato base until the oil floats on top. ".repeat(6)}Rest it covered for ten minutes.`,
+  };
+  const heardNothing = async (): Promise<TikTokWords> => {
+    throw new TranscriptionFailedError("no-speech", "tiktok");
+  };
+  const sung: TikTokWords = { ...words, transcript: { ...words.transcript, musicSegments: [0] } };
+
+  it("writes a TikTok with no usable words from a caption that carries it, read as a post and kept a TikTok", async () => {
+    for (const findWords of [async () => null, heardNothing, async () => sung]) {
+      const { deps, made } = setUp();
+      await runTikTokOverviewGeneration(captioned, findWords, deps);
+      const input = made[0] as { social: { kind: string }; article: { siteName: string; sections: { text: string }[] }; video?: unknown };
+      expect(input.social.kind).toBe("tiktok");
+      expect(input.article.siteName).toBe("TikTok");
+      expect(input.article.sections[0]?.text.endsWith("Rest it covered for ten minutes.")).toBe(true);
+      expect(input.video).toBeUndefined();
+    }
+  });
+
+  it("writes from the caption when the kind check hears only music, and when transcribing is refused", async () => {
+    const { deps, made } = setUp();
+    const makeOverview: GenerationPipelineDeps["makeOverview"] = async (input, meta) => {
+      made.push(input);
+      if ("video" in input) {
+        throw new NoSpeechError("nothing-to-summarise");
+      }
+      return deps.makeOverview(input, meta);
+    };
+    await runTikTokOverviewGeneration(captioned, async () => words, { ...deps, makeOverview });
+    expect(made[made.length - 1]).toHaveProperty("article");
+    const refused = setUp();
+    await runTikTokOverviewGeneration(
+      captioned,
+      async () => {
+        throw new TranscriptionRefusedError("not-enough", 42);
+      },
+      refused.deps,
+    );
+    expect(refused.made[0]).toHaveProperty("article");
+  });
+
+  it("keeps today's stops for a TikTok whose caption is too thin to write from", async () => {
+    const { deps, made } = setUp();
+    await expect(runTikTokOverviewGeneration(clip, async () => null, deps)).rejects.toThrow(/no captions/);
+    await expect(runTikTokOverviewGeneration(clip, heardNothing, deps)).rejects.toMatchObject({ reason: "nothing-to-summarise" });
+    await expect(runTikTokOverviewGeneration(clip, async () => sung, deps)).rejects.toMatchObject({ reason: "nothing-to-summarise" });
+    expect(made).toHaveLength(0);
+  });
 });
 
 describe("runSocialOverviewGeneration", () => {

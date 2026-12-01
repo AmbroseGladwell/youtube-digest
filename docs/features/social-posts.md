@@ -184,6 +184,7 @@ included. It happens when the cleaned caption reaches 30 words (`captionAloneIsE
   such as the month's hours running out mid-run. Before OV-439 a no-speech refusal failed as
   `unknown`. With a thin caption, the original failure stands, except that no speech heard is
   the same song stop as above, counted as `no-speech`.
+- TikToks follow the same rule (OV-440): `tiktok-links.md`, "From the caption alone".
 
 Such a note is **read, not watched**. `isWrittenNote` (domain) asks it of a whole note: a written
 source, or a social source whose note has an `article`. Time saved, chat, "Read it anyway?",

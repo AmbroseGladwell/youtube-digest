@@ -230,14 +230,18 @@ export type WrittenSource = WebSource | WrittenPost;
 
 export const isWrittenSource = (source: Source): source is WrittenSource => source.kind === "web" || isWrittenPost(source);
 
-// A reel written from its caption alone is read as a post is: docs/features/social-posts.md, "From the caption alone".
+// A reel or TikTok written from its caption alone is read as a post is: docs/features/social-posts.md, "From the caption alone".
 export interface NoteShape {
   source: Source;
   article?: unknown;
 }
 
 export const isWrittenNote = (note: NoteShape): boolean =>
-  isWrittenSource(note.source) || (isSocialSource(note.source) && note.article !== null && note.article !== undefined);
+  isWrittenSource(note.source) || (isClipSource(note.source) && note.article !== null && note.article !== undefined);
+
+// How many words a written note was read from; a TikTok's are its caption's (OV-440).
+export const writtenWordsOf = (source: WrittenSource | ClipSource): number =>
+  source.kind === "tiktok" ? (source.captionWords ?? 0) : source.wordCount;
 
 export const POST_LEAST_WORDS = 30;
 

@@ -1,5 +1,5 @@
 import type { SharedNote } from "./SharedNote.js";
-import { isSocialSource, isWrittenNote, isWrittenSource } from "./Source.js";
+import { isClipSource, isWrittenNote, isWrittenSource, writtenWordsOf } from "./Source.js";
 import { noteTiming } from "./noteTiming.js";
 import { overviewNoteLines } from "./overviewNoteLines.js";
 import { articleReadMs } from "./sourceFacts.js";
@@ -43,8 +43,8 @@ export const overviewTimeSaved = (overview: SharedNote): OverviewTimeSaved => {
     return { kind: "recipe" };
   }
   const { source } = overview;
-  if (isWrittenSource(source) || (isSocialSource(source) && isWrittenNote(overview))) {
-    return articleTimeSaved(overview, source.wordCount);
+  if (isWrittenSource(source) || (isClipSource(source) && isWrittenNote(overview))) {
+    return articleTimeSaved(overview, writtenWordsOf(source));
   }
   const watchAnyway = overview.watchAnyway;
   if (watchAnyway?.answer === "yes") {

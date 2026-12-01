@@ -9,6 +9,7 @@ import {
   hasTooFewWords,
   isWrittenNote,
   isWrittenSource,
+  writtenWordsOf,
   socialSource,
   socialTitle,
   tiktokSource,
@@ -31,6 +32,7 @@ import {
   wordsCameFrom,
 } from "./sourceFacts.js";
 import { sourceKey } from "./sourceKey.js";
+import { chatSourceKind } from "./chatSourceKind.js";
 import type { TikTokVideo } from "./TikTokVideo.js";
 import type { SocialPost } from "./SocialPost.js";
 
@@ -289,6 +291,16 @@ test("a reel written from its caption is a written note, while one written from 
   assert.equal(isWrittenNote({ source: reel, article: null }), false);
   assert.equal(isWrittenNote({ source: reel, article: { chapters: [] } }), true);
   assert.equal(isWrittenNote(makeOverview()), false);
+});
+
+test("a TikTok written from its caption is read as a post, for as long as its caption takes (OV-440)", () => {
+  const captioned = { ...clip, captionWords: 240 };
+  assert.equal(isWrittenNote({ source: captioned, article: null }), false);
+  assert.equal(isWrittenNote({ source: captioned, article: { chapters: [] } }), true);
+  assert.equal(writtenWordsOf(captioned), 240);
+  assert.equal(writtenWordsOf(clip), 0);
+  assert.equal(chatSourceKind({ source: captioned, recipe: null, article: makeArticleOverview().article }), "post");
+  assert.equal(wordsCameFrom({ source: captioned, article: makeArticleOverview().article }), "From the post’s caption");
 });
 
 test("a note says where its words came from only when the caption mattered", () => {

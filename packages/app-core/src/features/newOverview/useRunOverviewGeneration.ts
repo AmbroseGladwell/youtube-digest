@@ -215,7 +215,7 @@ export const useRunTikTokGeneration = (apiKeys: ApiKeys) => {
           return words;
         }
         if (knownApiUrl === null || request.transcribe === undefined) {
-          throw new Error("This TikTok has no captions, and transcribing it wasn't chosen");
+          return null;
         }
         const api = createFetchTikTokApi({ baseUrl: knownApiUrl, token: connection.token });
         const tracked = {

@@ -170,6 +170,23 @@ from the read and writes the note once there is an account.
 **The words are the account's own copy**, returned to the caller and kept nowhere on the server,
 the rule since OV-295.
 
+## From the caption alone
+
+OV-440 (owner, 1 Dec 2026: "always look at the captions"). A TikTok follows the same rule as an
+Instagram or Facebook reel (`social-posts.md`, "From the caption alone"). When there are no
+usable words and the cleaned caption reaches 30 words (`captionAloneIsEnough`), the note is
+**written from the caption** as a post is. This happens when:
+
+- there are no captions and nothing can transcribe it. Where transcribing is offered, it is
+  still offered first.
+- every line was heard as music, or the kind check answers `nothing`.
+- transcribing heard no speech, failed, or was refused.
+
+The note keeps the TikTok's own source. `isWrittenNote` is true for any clip with an `article`,
+so the reader and the shared page show no player and no Transcript tab, and the note says
+"From the post’s caption". Time saved and chat read its length from `captionWords`
+(`writtenWordsOf`). It counts as one overview. With a thin caption, today's stops stand.
+
 ## A TikTok in the library
 
 Step 4 of the card, 22 Nov 2026. `TikTokSource` joins `Source` with the key `tiktok:<id>`, the

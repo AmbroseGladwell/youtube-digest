@@ -19,8 +19,8 @@ import { readTikTokLink, type TikTokLinkRead } from "../tiktok/api/readTikTokLin
 import type { TikTokWords } from "../newOverview/api/generationPipeline.js";
 import type { ArticleFailureCopy } from "../newOverview/util/articleFailureCopy.js";
 import { tiktokLinkFailureCopy, tiktokStopCopy } from "../newOverview/util/tiktokLinkFailureCopy.js";
-import { isTranscribable } from "../newOverview/useTikTokLink.js";
-import { saysTooLittle } from "@overview/generation";
+import { isTranscribable, tiktokStartsWithoutAsking } from "../newOverview/useTikTokLink.js";
+import { captionAloneIsEnough, saysTooLittle } from "@overview/generation";
 
 export type TikTokTabState =
   // Read in the reader's own browser only once TikTok's access is granted, so a tab looked at costs nothing.
@@ -59,7 +59,9 @@ const stoppedCopy = (read: TikTokLinkRead): ArticleFailureCopy | null => {
       : BOTH_FAILED;
   }
   if (read.words === null) {
-    return isTranscribable(read.transcription) ? null : { ...tiktokStopCopy("no-captions"), way: null, wayLabel: null };
+    return isTranscribable(read.transcription) || captionAloneIsEnough(read.video.description)
+      ? null
+      : { ...tiktokStopCopy("no-captions"), way: null, wayLabel: null };
   }
   return saysTooLittle(read.words.transcript.segments, read.video.description)
     ? { ...tiktokStopCopy("no-speech"), way: null, wayLabel: null }
@@ -121,7 +123,7 @@ export const useTikTokTab = (): TikTokTab | null => {
             setState({ url, state: { status: "stopped", video: read.status === "read" ? read.video : video, copy: copy ?? BOTH_FAILED } });
             return;
           }
-          if (read.words === null) {
+          if (!tiktokStartsWithoutAsking(read)) {
             setState({ url, state: { status: "transcribable", video: read.video, transcription: read.transcription! } });
             return;
           }

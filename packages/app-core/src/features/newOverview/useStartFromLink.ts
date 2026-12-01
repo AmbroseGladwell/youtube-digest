@@ -9,7 +9,7 @@ import { usePlaylistApi } from "../playlists/usePlaylistApi.js";
 import { isArticleLink, useArticleLink } from "./useArticleLink.js";
 import { useStartArticleFromLink } from "./useStartArticleFromLink.js";
 import { isPlatformPodcastLink, usePodcastLink } from "./usePodcastLink.js";
-import { isTikTokLink, useTikTokLink } from "./useTikTokLink.js";
+import { isTikTokLink, tiktokStartsWithoutAsking, useTikTokLink } from "./useTikTokLink.js";
 import { isSocialLink, startsWithoutAsking, useSocialLink } from "./useSocialLink.js";
 import { pastedLinkState } from "./util/pastedLinkState.js";
 import { transcribeChoiceOf } from "../podcasts/util/episodeActionOf.js";
@@ -52,7 +52,7 @@ export const useStartFromLink = () => {
       return;
     }
     if (pasted.tiktokShown) {
-      if (tiktok.link.status === "found" && tiktok.link.words !== null && tiktok.link.stop === null) {
+      if (tiktok.link.status === "found" && tiktok.link.stop === null && tiktokStartsWithoutAsking(tiktok.link)) {
         setValidationError(null);
         controller.startTikTok({ video: tiktok.link.video, words: tiktok.link.words, from: "home" });
         controller.open();

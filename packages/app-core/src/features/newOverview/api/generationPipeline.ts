@@ -24,7 +24,7 @@ import {
   spokenSegments,
   type ExtractedArticle,
   type TranscriptSegment,
-  type SocialSource,
+  type ClipSource,
   type NoteKind,
   type Overview,
   type OverviewStore,
@@ -267,6 +267,19 @@ export const runPodcastOverviewGeneration = async (
   return writeOverview({ podcast, video: episodeAsVideo(podcast, episode.notes), transcript: transcript.segments }, deps, options);
 };
 
+// However the words failed, a caption that carries the clip is always tried first (OV-439, OV-440).
+const WRITE_FROM_CAPTION = "write-from-caption";
+
+const wordsFailed = (error: unknown, captionCarries: boolean): typeof WRITE_FROM_CAPTION => {
+  if (!(error instanceof TranscriptionFailedError || error instanceof TranscriptionRefusedError)) {
+    throw error;
+  }
+  if (captionCarries) {
+    return WRITE_FROM_CAPTION;
+  }
+  throw error instanceof TranscriptionFailedError && error.reason === "no-speech" ? new NoSpeechError("nothing-to-summarise") : error;
+};
+
 export interface TikTokRunRequest {
   video: TikTokVideo;
   // None when it has no captions: then it is transcribed, only if the reader chose to.
@@ -282,7 +295,7 @@ export interface TikTokWords {
 // The words come with the read, so a clip that can't be read costs nothing to write (docs/features/tiktok-links.md).
 export const runTikTokOverviewGeneration = async (
   video: TikTokVideo,
-  findWords: (video: TikTokVideo) => Promise<TikTokWords>,
+  findWords: (video: TikTokVideo) => Promise<TikTokWords | null>,
   deps: Pick<
     GenerationPipelineDeps,
     "makeOverview" | "overviewStore" | "settingsStore" | "transcriptStore" | "projectStore" | "captureStore" | "checkKind"
@@ -297,11 +310,32 @@ export const runTikTokOverviewGeneration = async (
       throw new ArticleAlreadyHeldError(held);
     }
   }
-  const { transcript, source: transcriptSource } = await findWords(video);
+  const caption = captionArticleOf(tiktok, video.description);
+  const fromCaption = () => {
+    stopIfCancelled(options);
+    return writeOverview({ social: tiktok, article: caption! }, deps, options);
+  };
+  const words = await findWords(video).catch((error: unknown) => wordsFailed(error, caption !== null));
+  if (words === WRITE_FROM_CAPTION) {
+    return fromCaption();
+  }
+  if (words === null) {
+    if (caption === null) {
+      throw new Error("This TikTok has no captions, and transcribing it wasn't chosen");
+    }
+    return fromCaption();
+  }
+  const { transcript, source: transcriptSource } = words;
   stopIfCancelled(options);
   await deps.transcriptStore.saveTranscript({ ...transcript, videoId: key });
   const clip = clipAsVideo(tiktok, video.description);
-  const said = spokenOrStop(transcript);
+  const said = spokenSegments(transcript);
+  if (said.length === 0) {
+    if (caption === null) {
+      throw new NoSpeechError("nothing-to-summarise");
+    }
+    return fromCaption();
+  }
   const transcriptWords = said.reduce((total, segment) => total + countWords(segment.text), 0);
   const transcriptOpening = said
     .map((segment) => segment.text)
@@ -313,7 +347,12 @@ export const runTikTokOverviewGeneration = async (
     { tiktok, video: clip, transcript: said, ...(options.noteKind === undefined ? {} : { noteKind: options.noteKind }) },
     deps,
     options,
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof NoSpeechError && error.reason === "nothing-to-summarise" && caption !== null) {
+      return fromCaption();
+    }
+    throw error;
+  });
 };
 
 export interface SocialRunRequest {
@@ -327,9 +366,6 @@ export interface SocialWords {
   transcript: StoredTranscript;
   source: Extract<CaptureTranscriptSource, "social-vendor" | "social-transcribed">;
 }
-
-// However the words failed, a caption that carries the reel is always tried first (OV-439).
-const WRITE_FROM_CAPTION = "write-from-caption";
 
 // A video from its words and whole description; a photo or text post from the description alone (social-posts.md).
 export const runSocialOverviewGeneration = async (
@@ -361,15 +397,7 @@ export const runSocialOverviewGeneration = async (
     stopIfCancelled(options);
     return writeOverview({ social, article: captionArticleOf(social, post.description)! }, deps, options);
   };
-  const words = await findWords(post).catch((error: unknown) => {
-    if (!(error instanceof TranscriptionFailedError || error instanceof TranscriptionRefusedError)) {
-      throw error;
-    }
-    if (captionArticleOf(social, post.description) !== null) {
-      return WRITE_FROM_CAPTION as typeof WRITE_FROM_CAPTION;
-    }
-    throw error instanceof TranscriptionFailedError && error.reason === "no-speech" ? new NoSpeechError("nothing-to-summarise") : error;
-  });
+  const words = await findWords(post).catch((error: unknown) => wordsFailed(error, captionArticleOf(social, post.description) !== null));
   if (words === WRITE_FROM_CAPTION) {
     return fromCaption();
   }
@@ -419,7 +447,7 @@ const spokenOrStop = (transcript: StoredTranscript): TranscriptSegment[] => {
 };
 
 // Only lyrics or nothing said, and a caption that carries it: docs/features/social-posts.md, "From the caption alone".
-const captionArticleOf = (social: SocialSource, caption: string): ExtractedArticle | null =>
+const captionArticleOf = (social: ClipSource, caption: string): ExtractedArticle | null =>
   captionAloneIsEnough(caption) ? postAsArticle(social, caption) : null;
 
 // Its overview from what was kept: docs/features/kept-links.md, "Opening one".

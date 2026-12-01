@@ -1,5 +1,5 @@
 import type { Overview } from "./Overview.js";
-import { isSocialSource, isWrittenNote } from "./Source.js";
+import { isClipSource, isWrittenNote } from "./Source.js";
 
 // docs/features/chats.md, "Articles and recipe pages".
 export type ChatSourceKind = "video" | "episode" | "article" | "post" | "recipe";
@@ -15,7 +15,7 @@ export const chatSourceKind = (note: Pick<Overview, "source" | "recipe"> & { art
   if (recipe !== null) {
     return "recipe";
   }
-  return isSocialSource(source) ? "post" : "article";
+  return isClipSource(source) ? "post" : "article";
 };
 
 export type OverviewAloneKind = Exclude<ChatSourceKind, "video" | "episode">;
