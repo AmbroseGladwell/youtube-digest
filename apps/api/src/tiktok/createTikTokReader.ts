@@ -1,4 +1,12 @@
-import { parseTikTokLink, sourceKey, type StoredTranscript, type TikTokRead, type TikTokVideo, VideoId } from "@overview/domain";
+import {
+  parseTikTokLink,
+  sourceKey,
+  type StoredTranscript,
+  type TikTokRead,
+  type TikTokVideo,
+  VideoId,
+  withoutLoops,
+} from "@overview/domain";
 import { parsePodcastTranscript, spokenCaptionTrack } from "@overview/transcripts";
 import type { TikTokVendor } from "./createScrapeCreatorsTikTok.js";
 
@@ -38,7 +46,7 @@ const vendorLinkOf = (link: string): string | null => {
 // Through the vendor only, never TikTok's pages, with the words in the same call (docs/features/tiktok-links.md).
 export const createTikTokReader = ({ vendor, clock = () => new Date() }: TikTokReaderOptions) => {
   const wordsOf = (video: TikTokVideo, vtt: string | null): StoredTranscript | null => {
-    const segments = vtt === null ? [] : parsePodcastTranscript(vtt, "vtt");
+    const segments = withoutLoops(vtt === null ? [] : parsePodcastTranscript(vtt, "vtt")).kept;
     if (segments.length === 0) {
       return null;
     }

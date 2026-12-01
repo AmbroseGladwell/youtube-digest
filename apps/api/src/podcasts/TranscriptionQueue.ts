@@ -1,5 +1,5 @@
 import { gpuDollarsPerHour } from "../costs/gpuDollarsPerHour.js";
-import { apiLogLines, redactErrorMessage, type StoredTranscript, type TranscriptionFailure, VideoId } from "@overview/domain";
+import { apiLogLines, redactErrorMessage, type StoredTranscript, type TranscriptionFailure, VideoId, withoutLoops } from "@overview/domain";
 import { AccountId } from "../auth/AccountId.js";
 import type { AccountCostsRepository, CostPayer } from "../costs/AccountCostsRepository.js";
 import { transcriptFault } from "../transcripts/transcriptFault.js";
@@ -151,10 +151,14 @@ export class TranscriptionQueue {
     const { jobs, costs, clock, log } = this.#options;
     const now = clock();
     const key = VideoId.parse(job.sourceKey);
-    const music = musicSegmentsOf(result.segments);
+    const { kept, looping } = withoutLoops(result.segments);
+    if (kept.length === 0) {
+      return this.#fail(job, "no-speech", "looping");
+    }
+    const music = musicSegmentsOf(kept);
     const transcript: StoredTranscript = {
       videoId: key,
-      segments: result.segments.map(({ startMs, endMs, text }) => ({ startMs, endMs, text })),
+      segments: kept.map(({ startMs, endMs, text }) => ({ startMs, endMs, text })),
       generated: true,
       fetchedAt: now.toISOString(),
       ...(music.length === 0 ? {} : { musicSegments: music }),
@@ -179,8 +183,9 @@ export class TranscriptionQueue {
         cold: result.cold,
         modelLoadSeconds: result.modelLoadSeconds,
         language: result.language,
-        segments: result.segments.length,
+        segments: kept.length,
         musicSegments: music.length,
+        loopingSegments: looping,
         dollars,
         requestToReadySeconds: seconds(job.requestedAt, now),
       }),

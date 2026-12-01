@@ -99,6 +99,32 @@ test("a job finished a second time leaves the month's count as the first finish 
   await testApp.close();
 });
 
+const LOOP = Array.from({ length: 40 }, () => "que é").join(" ");
+
+test("a line that loops one phrase is dropped, and audio that only loops has no speech", async () => {
+  const talk = { text: "Here is the trick for basil.", startMs: 0, endMs: 2000, confidence: -0.03 };
+  const stuck = { text: LOOP, startMs: 2000, endMs: 30_000, confidence: -0.2 };
+  for (const [segments, status, kept] of [
+    [[talk, stuck], "ready", 1],
+    [[stuck], "failed", undefined],
+  ] as const) {
+    const transcriber = makeScriptedTranscriber([{ state: "done", result: transcribedAudio({ segments: [...segments] }) }]);
+    const testApp = await createTestApp({}, { transcriber });
+    const jobs = new PodcastTranscriptionsRepository(testApp.sql);
+    await jobs.request({ ...ASK, now: testApp.clock.now });
+
+    await testApp.drainTranscriptions();
+    testApp.clock.advance(61_000);
+    await testApp.drainTranscriptions();
+
+    const job = await jobs.get(ASK.id, ASK.caller);
+    assert.equal(job?.status, status);
+    assert.equal(job?.transcript?.segments.length, kept);
+    assert.equal(job?.failure, status === "failed" ? "no-speech" : null);
+    await testApp.close();
+  }
+});
+
 test("the words are kept without Whisper's confidences, with the lines heard as music marked", async () => {
   const segments = [
     { text: "Here is the trick for basil.", startMs: 0, endMs: 2000, confidence: -0.03 },

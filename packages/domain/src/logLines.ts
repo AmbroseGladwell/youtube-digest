@@ -498,7 +498,7 @@ export const apiLogLines = coded("api", {
     read: line(
       "info",
       "social post read",
-      "An Instagram or Facebook link was turned into a post through the vendor; `platform` is instagram or facebook, `link` the link's shape (post, share), `outcome` read or why not, `media` video, photo or text, `segments` how many lines of a Facebook video's captions came back, `credits` what the vendor charged and `vendorStatus` its answer when it failed. Never the link, the account, the description or the words.",
+      "An Instagram or Facebook link was turned into a post through the vendor; `platform` is instagram or facebook, `link` the link's shape (post, share), `outcome` read or why not, `media` video, photo or text, `segments` how many lines of a Facebook video's captions came back, `loopingSegments` how many were dropped for looping one phrase (OV-438), `credits` what the vendor charged and `vendorStatus` its answer when it failed. Never the link, the account, the description or the words.",
     ),
   },
   transcription: {
@@ -520,7 +520,7 @@ export const apiLogLines = coded("api", {
     finished: line(
       "info",
       "episode transcribed",
-      "An episode's words came back; `audioSeconds` measured, `workerSeconds` billed, `gpu`, `cold`, `language`, `dollars` at the host's list price, `requestToReadySeconds` end to end, and `segments` with how many of them `musicSegments` heard as music (OV-434). The words are never logged.",
+      "An episode's words came back; `audioSeconds` measured, `workerSeconds` billed, `gpu`, `cold`, `language`, `dollars` at the host's list price, `requestToReadySeconds` end to end, and `segments` with how many of them `musicSegments` heard as music (OV-434) and `loopingSegments` dropped for looping one phrase (OV-438). The words are never logged.",
     ),
     failed: line(
       "warn",
