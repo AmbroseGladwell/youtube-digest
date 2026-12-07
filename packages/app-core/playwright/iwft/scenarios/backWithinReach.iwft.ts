@@ -188,3 +188,16 @@ test("on a phone a section hands Settings to the bar once scrolled, and it lands
     .poll(() => backendSimulator.analytics.events().filter(({ name }) => name === "settings.page.backToSettingsChosen"))
     .toMatchObject([{ props: { from: "bar" } }]);
 });
+
+test("settings opened from an overview goes back to that overview", async ({ launcher, backendSimulator, page }) => {
+  backendSimulator.overviews.seed(LONG_NOTE);
+  await page.setViewportSize(DESKTOP);
+  const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+  const reader = await library.nthCard(0).openReader();
+  const settings = await launcher.appShell.openSettings();
+
+  await settings.verifyBackReads("Overview");
+  await settings.clickBackToOverviews();
+
+  await reader.verifyTitle(LONG_NOTE.source.title);
+});

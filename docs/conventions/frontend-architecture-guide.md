@@ -105,7 +105,8 @@ A parallel string literal in a test silently rots.
 ### 1.3 Every page's back link is lent to the bar
 
 A page with a "← Somewhere" link at its head lends it with `useLentBackLink`, puts the
-returned ref on the link, and sends both the link and the bar through `useBackTo`. On a
+returned ref on the link, and takes its destination, label and click from `useWayBack`,
+which names the page the reader came from and falls back to the page's fixed parent. On a
 phone and in the panel the shell's brand slot then takes the link over once it scrolls
 under the band, and both go back in history when the destination is the entry behind
 (`docs/features/back-within-reach.md`). A back link drawn as a plain `PageLink` scrolls

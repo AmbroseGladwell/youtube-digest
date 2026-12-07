@@ -90,6 +90,35 @@ entries by location key (`historyTrail.ts`, unit-tested) and `useBackToLibrary` 
 entry behind (`useBackTo`, which the settings links use too). A modified click (a new tab)
 is always the plain link.
 
+## Back to where you were
+
+The links used to name a fixed parent: an overview always said `All overviews`, a project
+always `All projects`, settings always `All overviews`. Opening a note from a project and
+tapping back then dropped the reader in the library, not the project they came from. Now
+every way back names **the page behind this one** and goes back in history to it
+(`useWayBack`), so the page comes back where the reader left it, scroll included.
+
+- **What the page behind is called** comes from `placeOf`: the library is `All overviews`
+  (the panel's home name in the panel), All projects is `All projects`, a project is its
+  own name, and Ask, the queue, Settings and a settings section are `Ask`, `Queue` and
+  `Settings`.
+- **An overview is the way back only from settings** (`toOverview`), where the reader
+  stepped out of a note to change something and wants that note back; it is called
+  `Overview`. Behind a project page an overview gives way to the fixed parent,
+  `All projects`, since a project sits above its overviews.
+- **Some entries are passed over.** An overview passes over other overviews, so stepping
+  to neighbours and back still returns to the project or library the first one was
+  opened from, however many steps that is. Settings passes over its own sections, and a
+  section passes over the others, so moving between sections never becomes the way back.
+  Any entry for the page already showing is passed over too.
+- **Anything else falls back to the fixed parent as a plain link**: a cold load, a shared
+  link, or arriving from a page that is never a place to go back to (sign-in,
+  onboarding, the policy pages).
+- A long name, such as a project's, is cut with an ellipsis in the bar's slot, which stays
+  the wordmark's width. The head's link shows it whole.
+
+`useBackTo` still serves the sign-in flow, whose way back is only ever home.
+
 ## Analytics
 
 `reader.page.backFollowed` gained `from: head | bar`, so the bar's link is counted on its

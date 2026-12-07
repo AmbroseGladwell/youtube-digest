@@ -467,6 +467,23 @@ test.describe("on an overview", () => {
   const layout = titled("The kitchen layout mistakes I see every week");
   const project = makeProject();
 
+  test("an overview opened from a project names the project as its way back, and goes back to it", async ({
+    launcher,
+    backendSimulator,
+  }) => {
+    backendSimulator.overviews.seed(layout);
+    backendSimulator.projects.seed(project);
+    backendSimulator.projects.seedMember(makeProjectMember(project, layout.id));
+    const library = await launcher.launchExpectingLibrary();
+    const head = await library.sidebar.openProject("Kitchen renovation");
+
+    const reader = await library.cardWithTitle("The kitchen layout").openReader();
+    await reader.clickBackTo("Kitchen renovation");
+
+    await head.verifyIsShown();
+    await head.verifyNameReads("Kitchen renovation");
+  });
+
   test("Add to project… ticks it in at once, and the line under the byline says where it is", async ({ launcher, backendSimulator }) => {
     backendSimulator.overviews.seed(layout);
     backendSimulator.projects.seed(project);

@@ -14,7 +14,11 @@ export const useHistoryTrail = (): HistoryTrail => {
   const type = useNavigationType();
   const trail = useRef(EMPTY_HISTORY_TRAIL);
   if (trail.current.entries[trail.current.index]?.key !== location.key) {
-    trail.current = advanceHistoryTrail(trail.current, moveOf(type), { key: location.key, pathname: location.pathname });
+    trail.current = advanceHistoryTrail(trail.current, moveOf(type), {
+      key: location.key,
+      pathname: location.pathname,
+      search: location.search,
+    });
   }
   return trail.current;
 };

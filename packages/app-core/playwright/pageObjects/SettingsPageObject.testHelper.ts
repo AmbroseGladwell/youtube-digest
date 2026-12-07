@@ -143,6 +143,8 @@ export class SettingsPageObject extends PageObject {
       return this;
     });
 
+  verifyBackReads = (label: string) =>
+    this.step(`verifyBackReads ${label}`, () => expect(this.get(settingsPageTestIds.overviewsLink)).toHaveText(label));
   clickBackToOverviews = () => this.step("clickBackToOverviews", () => this.click(settingsPageTestIds.overviewsLink));
 
   recheckPlan = () => this.step("recheckPlan", () => this.click(plusPlanPanelTestIds.recheckButton));

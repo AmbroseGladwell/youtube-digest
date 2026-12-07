@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_HISTORY_TRAIL, advanceHistoryTrail, previousPathname, type HistoryMove, type HistoryTrail } from "./historyTrail.js";
+import {
+  EMPTY_HISTORY_TRAIL,
+  advanceHistoryTrail,
+  entryBehind,
+  previousPathname,
+  type HistoryMove,
+  type HistoryTrail,
+} from "./historyTrail.js";
 
 const walk = (steps: Array<[HistoryMove, string, string]>): HistoryTrail =>
   steps.reduce((trail, [type, key, pathname]) => advanceHistoryTrail(trail, type, { key, pathname }), EMPTY_HISTORY_TRAIL);
@@ -71,5 +78,27 @@ describe("advanceHistoryTrail", () => {
 
   it("treats a replace of nothing as the first location", () => {
     expect(walk([["REPLACE", "a", "/"]])).toEqual({ entries: [{ key: "a", pathname: "/" }], index: 0 });
+  });
+});
+
+describe("entryBehind", () => {
+  const isOverview = ({ pathname }: { pathname: string }) => pathname.startsWith("/overview/");
+
+  it("walks back past the overviews stepped through to the project they were opened from", () => {
+    const trail = walk([
+      ["POP", "a", "/projects/p"],
+      ["PUSH", "b", "/overview/1"],
+      ["PUSH", "c", "/overview/2"],
+      ["PUSH", "d", "/overview/3"],
+    ]);
+    expect(entryBehind(trail, isOverview)).toEqual({ entry: { key: "a", pathname: "/projects/p" }, steps: 3 });
+  });
+
+  it("finds nothing when every entry behind is passed over", () => {
+    const trail = walk([
+      ["POP", "a", "/overview/1"],
+      ["PUSH", "b", "/overview/2"],
+    ]);
+    expect(entryBehind(trail, isOverview)).toBeNull();
   });
 });

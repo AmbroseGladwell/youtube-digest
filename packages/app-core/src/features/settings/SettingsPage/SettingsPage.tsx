@@ -1,7 +1,7 @@
 import { useIsPanel } from "../../../app/LayoutContext.js";
 import { Routes } from "../../../app/Routes.js";
-import { useBackTo } from "../../../app/useBackTo.js";
 import { useLentBackLink } from "../../../app/useLentBackLink.js";
+import { useWayBack } from "../../../app/useWayBack.js";
 import { useHomeName } from "../../../app/useHomeName.js";
 import { StrokeIcon } from "../../../components/shared/StrokeIcon/StrokeIcon.js";
 import { useIsPhone } from "../../../util/useIsPhone.js";
@@ -115,21 +115,29 @@ export const SettingsPage = ({ section }: SettingsPageProps) => {
   const rootClass = [styles.root, stacked && styles.rootStacked, !stacked && current?.id === "plan" && styles.rootWide]
     .filter(Boolean)
     .join(" ");
-  const backToSettings = useBackTo(Routes.settings());
-  const backToOverviews = useBackTo(Routes.home());
-  const backLink = useLentBackLink({
+  const homeLabel = backLabel(false, isPanel, homeName);
+  const wayBack = useWayBack({
     to: sectionPage ? Routes.settings() : Routes.home(),
     label: backLabel(sectionPage, isPanel, homeName),
+    libraryLabel: homeLabel,
+    passOver: (place) => place.kind === "settingsSection" || (!sectionPage && place.kind === "settings"),
+    toOverview: true,
+  });
+  const chooseBack = (from: "bar" | "head") => {
+    if (sectionPage) {
+      analytics.settings.page.backToSettingsChosen({ from });
+    } else {
+      analytics.settings.page.overviewsChosen({ from });
+    }
+  };
+  const backLink = useLentBackLink({
+    to: wayBack.to,
+    label: wayBack.label,
     // In the panel the page draws no link of its own, so the bar holds it throughout.
     inPage: !isPanel,
     follow: (event) => {
-      if (sectionPage) {
-        analytics.settings.page.backToSettingsChosen({ from: "bar" });
-        backToSettings(event);
-      } else {
-        analytics.settings.page.overviewsChosen({ from: "bar" });
-        backToOverviews(event);
-      }
+      chooseBack("bar");
+      wayBack.follow(event);
     },
   });
 
@@ -153,14 +161,14 @@ export const SettingsPage = ({ section }: SettingsPageProps) => {
           <PageLink
             ref={backLink}
             className={styles.backLink}
-            to={Routes.settings()}
+            to={wayBack.to}
             onClick={(event) => {
-              analytics.settings.page.backToSettingsChosen({ from: "head" });
-              backToSettings(event);
+              chooseBack("head");
+              wayBack.follow(event);
             }}
             data-testid={settingsPageTestIds.settingsLink}
           >
-            <StrokeIcon name="arrowLeft" /> Settings
+            <StrokeIcon name="arrowLeft" /> {wayBack.label}
           </PageLink>
         )}
         {renderSection(current)}
@@ -174,14 +182,14 @@ export const SettingsPage = ({ section }: SettingsPageProps) => {
         <PageLink
           ref={backLink}
           className={styles.backLink}
-          to={Routes.home()}
+          to={wayBack.to}
           onClick={(event) => {
-            analytics.settings.page.overviewsChosen({ from: "head" });
-            backToOverviews(event);
+            chooseBack("head");
+            wayBack.follow(event);
           }}
           data-testid={settingsPageTestIds.overviewsLink}
         >
-          <StrokeIcon name="arrowLeft" /> All overviews
+          <StrokeIcon name="arrowLeft" /> {wayBack.label}
         </PageLink>
       )}
       <h1 className={styles.title}>Settings</h1>
