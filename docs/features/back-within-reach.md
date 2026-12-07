@@ -103,8 +103,8 @@ every way back names **the page behind this one** and goes back in history to it
   own name, and Ask, the queue, Settings and a settings section are `Ask`, `Queue` and
   `Settings`.
 - **An overview is the way back only from settings** (`toOverview`), where the reader
-  stepped out of a note to change something and wants that note back; it is called
-  `Overview`. Behind a project page an overview gives way to the fixed parent,
+  stepped out of a note to change something and wants that note back; it is named by the
+  note's title, cut to one line with an ellipsis (`Overview` if the title is unknown). Behind a project page an overview gives way to the fixed parent,
   `All projects`, since a project sits above its overviews.
 - **Some entries are passed over.** An overview passes over other overviews, so stepping
   to neighbours and back still returns to the project or library the first one was
@@ -115,7 +115,7 @@ every way back names **the page behind this one** and goes back in history to it
   link, or arriving from a page that is never a place to go back to (sign-in,
   onboarding, the policy pages).
 - A long name, such as a project's, is cut with an ellipsis in the bar's slot, which stays
-  the wordmark's width. The head's link shows it whole.
+  the wordmark's width. Settings' own link cuts a note's title the same way.
 
 `useBackTo` still serves the sign-in flow, whose way back is only ever home.
 

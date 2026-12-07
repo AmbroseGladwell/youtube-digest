@@ -1,5 +1,7 @@
 import type { MouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { useOverviewsWithStateQuery } from "../features/overviews/queries/overviewsWithStateQuery.js";
+import { libraryEntryId, libraryEntryTitle } from "../features/overviews/types/LibraryEntry.js";
 import { useProjectsQuery } from "../features/projects/queries/projectsQuery.js";
 import { entryBehind, type HistoryEntry } from "../shell/AppShell/historyTrail.js";
 import { useHistoryTrailNow } from "./HistoryTrailContext.js";
@@ -42,6 +44,7 @@ export const useWayBack = ({
   const { pathname } = useLocation();
   const trail = useHistoryTrailNow();
   const projects = useProjectsQuery().data;
+  const library = useOverviewsWithStateQuery().data;
 
   const skipped = (entry: HistoryEntry): boolean => {
     const place = placeOf(entry.pathname);
@@ -58,8 +61,10 @@ export const useWayBack = ({
     switch (known.kind) {
       case "library":
         return libraryLabel;
-      case "overview":
-        return "Overview";
+      case "overview": {
+        const entry = library?.find((each) => libraryEntryId(each) === known.overviewId);
+        return (entry === undefined ? null : libraryEntryTitle(entry)) ?? "Overview";
+      }
       case "project":
         return projects?.find((project) => project.id === known.projectId)?.name ?? "Project";
       default:

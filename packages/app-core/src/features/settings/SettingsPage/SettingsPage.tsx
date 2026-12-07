@@ -168,7 +168,8 @@ export const SettingsPage = ({ section }: SettingsPageProps) => {
             }}
             data-testid={settingsPageTestIds.settingsLink}
           >
-            <StrokeIcon name="arrowLeft" /> {wayBack.label}
+            <StrokeIcon name="arrowLeft" />
+            <span className={styles.backLabel}>{wayBack.label}</span>
           </PageLink>
         )}
         {renderSection(current)}
@@ -189,7 +190,8 @@ export const SettingsPage = ({ section }: SettingsPageProps) => {
           }}
           data-testid={settingsPageTestIds.overviewsLink}
         >
-          <StrokeIcon name="arrowLeft" /> {wayBack.label}
+          <StrokeIcon name="arrowLeft" />
+          <span className={styles.backLabel}>{wayBack.label}</span>
         </PageLink>
       )}
       <h1 className={styles.title}>Settings</h1>
