@@ -956,6 +956,68 @@ provider, and passed when asked again.
 - Costs are with the map cached across questions, as follow-ups get. A first question in a new
   conversation also writes the map to the cache, about $0.003 more.
 
+## Answering from the web (OV-315)
+
+OV-315, measured 8 December 2026, before anything was built. The reader picks where answers
+come from in the composer: the source and the web, the source only (the default), or the web
+only. General knowledge stays on in every mode (OV-329).
+
+### The answer
+
+- **It works on Luna, but only through the Responses API.** Chat Completions offers web search
+  only on OpenAI's own search model. On `/v1/responses`, Luna with the `web_search` tool returns
+  our strict `chat_reply` schema unchanged: 40 of 40 web answers parsed.
+- **A web answer costs about $0.023, against $0.0003 without the web, so about 75 times more.**
+  Both web modes cost the same: the overview adds a few hundred tokens to some twenty thousand.
+  This is what the OV-376 meter charges, and the chooser shows no price.
+- **It is slow:** 14.5 s at the median and up to 31 s, against 3.6 s without the web. The answer
+  needs a visible "searching the web" state while it waits.
+- **Citations hold up when code checks them:** 104 of 105 cited URLs were among the pages the
+  search returned. Code keeps only those. The one miss was a returned page cited with a different
+  query string, so code compares URLs without their query.
+
+### How it was measured
+
+Ten claim-check questions, one per overview, across health, finance, technology and news. Each
+overview was saved as dubious and has a claim a web page can settle. Each question was asked in
+the three modes, twice: 60 answers, for $0.96 on the evals key. The prompt held a short version
+of the overview (its core claim and the items the question turns on), not the transcript. A
+transcript adds about $0.001 uncached and is read from the cache after the first question.
+
+Prices checked on 8 December 2026: `web_search` $10 per 1,000 calls, with the pages it reads
+billed as input at the model's rate. Luna is unchanged ($0.10 in, $0.01 cached, $0.50 out per
+million).
+
+|                | Per answer (median) | Mean    | Most    | Searches (median, most) | Input tokens (median) | Time (median, most) |
+| -------------- | ------------------- | ------- | ------- | ----------------------- | --------------------- | ------------------- |
+| Source only    | $0.0003             | $0.0003 | $0.0005 | 0, 0                    | 606                   | 3.6 s, 7.4 s        |
+| Source and web | $0.0227             | $0.0239 | $0.0451 | 2, 4                    | 21,972                | 14.7 s, 30.8 s      |
+| Web only       | $0.0222             | $0.0238 | $0.0450 | 2, 4                    | 21,837                | 14.4 s, 25.9 s      |
+
+- **Opening a page:** besides searches, the model opened pages 26 times in 40 answers. The
+  pricing page doesn't say whether an `open_page` action is billed as a call. The figures above
+  count searches only. If opening a page is billed too, a web answer averages about $0.030. The
+  first production month's bill settles it.
+- **Right answers:** every answer that could be checked against a primary source was right: tax
+  rates and allowances against GOV.UK, a central bank decision against the bank's own minutes,
+  and guideline order against the guidelines. Web answers corrected the video where it was
+  wrong and said so.
+- **Mixed answers kept the sources apart:** all 20 source-and-web answers cited the overview
+  for what the video said and the web for the rest. No web-only answer cited the overview.
+- **Dead links can't be judged by fetching:** 24 of 105 cited pages answered 403 to a plain
+  fetch (NCBI, publishers). Those are bot blocks, not dead pages.
+
+### What the build has to handle
+
+- **Links written into the text:** 13 of 40 web answers put a Markdown link to their citation
+  in the text, as `([site](url?utm_source=openai))`, against the rule that ids never appear in
+  the text. Code strips these citation links from the text, as it strips citation marks today
+  (`withoutCitationMarks.ts`), and drops the `utm_source` it adds.
+- **One web citation shape**, `{ url, title }`, with the title taken from the search's own source
+  list, never from the model.
+- **The cache:** search results arrive after the cached prefix, so the transcript stays cached.
+  Responses API calls report `cache_write_tokens`, which are priced at 1.25× input like today's.
+
 ## Running it again
 
 ```
