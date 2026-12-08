@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { MAX_PROJECT_NAME_LENGTH, MAX_PROJECT_PURPOSE_LENGTH, projectMarkdown } from "@overview/domain";
 import { Routes } from "../../../../app/Routes.js";
-import { useBackTo } from "../../../../app/useBackTo.js";
 import { useLentBackLink } from "../../../../app/useLentBackLink.js";
+import { useWayBack } from "../../../../app/useWayBack.js";
 import { PageLink } from "../../../../components/shared/PageLink/PageLink.js";
 import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
 import { projectLongDate, projectShortDate } from "../../util/projectDates.js";
@@ -55,8 +55,8 @@ export const ProjectHead = ({
   const menu = useRef<HTMLButtonElement | null>(null);
   const editButton = useRef<HTMLButtonElement | null>(null);
   const returnTo = useRef<RefObject<HTMLButtonElement | null>>(menu);
-  const backToProjects = useBackTo(Routes.projects());
-  const backLink = useLentBackLink({ to: Routes.projects(), label: "All projects", follow: backToProjects });
+  const wayBack = useWayBack({ to: Routes.projects(), label: "All projects" });
+  const backLink = useLentBackLink(wayBack);
 
   useEffect(() => {
     if (!copied) {
@@ -160,15 +160,9 @@ export const ProjectHead = ({
 
   return (
     <div className={styles.root} data-testid={projectHeadTestIds.root}>
-      <PageLink
-        ref={backLink}
-        className={styles.back}
-        to={Routes.projects()}
-        onClick={backToProjects}
-        data-testid={projectHeadTestIds.backLink}
-      >
+      <PageLink ref={backLink} className={styles.back} to={wayBack.to} onClick={wayBack.follow} data-testid={projectHeadTestIds.backLink}>
         <StrokeIcon name="arrowLeft" size={15} />
-        All projects
+        {wayBack.label}
       </PageLink>
       <p className={styles.kicker} data-testid={projectHeadTestIds.kicker}>
         Project

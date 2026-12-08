@@ -143,6 +143,18 @@ export class SettingsPageObject extends PageObject {
       return this;
     });
 
+  verifyBackReads = (label: string) =>
+    this.step(`verifyBackReads ${label}`, () => expect(this.get(settingsPageTestIds.overviewsLink)).toHaveText(label));
+  verifyBackFitsOneLine = () =>
+    this.step("verifyBackFitsOneLine", async () => {
+      const link = this.get(settingsPageTestIds.overviewsLink);
+      const { height, overflows } = await link.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        overflows: element.scrollWidth > element.clientWidth || element.getBoundingClientRect().right > window.innerWidth,
+      }));
+      expect(overflows).toBe(false);
+      expect(height).toBeLessThan(48);
+    });
   clickBackToOverviews = () => this.step("clickBackToOverviews", () => this.click(settingsPageTestIds.overviewsLink));
 
   recheckPlan = () => this.step("recheckPlan", () => this.click(plusPlanPanelTestIds.recheckButton));

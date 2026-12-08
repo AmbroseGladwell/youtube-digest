@@ -3,6 +3,7 @@ export type HistoryMove = "PUSH" | "REPLACE" | "POP";
 export interface HistoryEntry {
   key: string;
   pathname: string;
+  search?: string;
 }
 
 // Why kept here: docs/features/back-within-reach.md, "Back in history, or home".
@@ -30,4 +31,19 @@ export const advanceHistoryTrail = (trail: HistoryTrail, move: HistoryMove, entr
 
 export const previousPathname = (trail: HistoryTrail): string | null => {
   return trail.entries[trail.index - 1]?.pathname ?? null;
+};
+
+export interface EntryBehind {
+  entry: HistoryEntry;
+  steps: number;
+}
+
+export const entryBehind = (trail: HistoryTrail, passOver: (entry: HistoryEntry) => boolean): EntryBehind | null => {
+  for (let index = trail.index - 1; index >= 0; index -= 1) {
+    const entry = trail.entries[index]!;
+    if (!passOver(entry)) {
+      return { entry, steps: trail.index - index };
+    }
+  }
+  return null;
 };

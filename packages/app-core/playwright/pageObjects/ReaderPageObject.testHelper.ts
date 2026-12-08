@@ -1202,6 +1202,12 @@ export class ReaderPageObject extends PageObject {
       }).toPass({ timeout: 2_000 }),
     );
 
+  clickBackTo = (label: string) =>
+    this.step(`clickBackTo ${label}`, async () => {
+      await expect(this.get(readerMastheadTestIds.backLink)).toHaveText(label);
+      await this.click(readerMastheadTestIds.backLink);
+    });
+
   clickBackToLibrary = (): Promise<LibraryPageObject> =>
     this.step("clickBackToLibrary", async () => {
       await this.click(readerMastheadTestIds.backLink);

@@ -44,7 +44,19 @@
   @include controls.ghost-pill;
   @include controls.pill-sm;
   align-self: flex-start;
+  max-width: calc(100% + 0.875rem);
   margin-left: -0.875rem;
+}
+
+.backLink > svg {
+  flex-shrink: 0;
+}
+
+.backLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .root > .backLink {

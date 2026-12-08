@@ -17,8 +17,8 @@ import { formatPublishedDate } from "../../../../util/formatPublishedDate.js";
 import { FavouriteIcon } from "../../../../components/shared/FavouriteIcon/FavouriteIcon.js";
 import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
 import { useReaderAnalytics } from "../../../analytics/OverviewAnalyticsContext.js";
-import { useBackTo } from "../../../../app/useBackTo.js";
 import { useLentBackLink } from "../../../../app/useLentBackLink.js";
+import { useWayBack } from "../../../../app/useWayBack.js";
 import { useHomeName } from "../../../../app/useHomeName.js";
 import type { OverviewInWebApp } from "../../../sync/useOverviewInWebApp.js";
 import { useCitedOverviewPart } from "../../../chats/CitedOverviewPartContext.js";
@@ -117,15 +117,20 @@ export const ReaderMasthead = ({
 }: ReaderMastheadProps) => {
   const analytics = useReaderAnalytics();
   const feedback = useFeedbackBox();
-  const backToLibrary = useBackTo(Routes.home());
   const homeName = useHomeName();
-  const backLabel = compact ? homeName : "All overviews";
-  const headBackLink = useLentBackLink({
+  const libraryLabel = compact ? homeName : "All overviews";
+  const wayBack = useWayBack({
     to: Routes.home(),
-    label: backLabel,
+    label: libraryLabel,
+    libraryLabel,
+    passOver: (place) => place.kind === "overview",
+  });
+  const headBackLink = useLentBackLink({
+    to: wayBack.to,
+    label: wayBack.label,
     follow: (event) => {
       analytics.page.backFollowed({ from: "bar" });
-      backToLibrary(event);
+      wayBack.follow(event);
     },
   });
   const dubiousFlag = useRef<HTMLButtonElement | null>(null);
@@ -173,15 +178,15 @@ export const ReaderMasthead = ({
       <PageLink
         ref={headBackLink}
         className={styles.backLink}
-        to={Routes.home()}
+        to={wayBack.to}
         onClick={(event) => {
           analytics.page.backFollowed({ from: "head" });
-          backToLibrary(event);
+          wayBack.follow(event);
         }}
         data-testid={readerMastheadTestIds.backLink}
       >
         <StrokeIcon name="arrowLeft" size={15} />
-        {backLabel}
+        {wayBack.label}
       </PageLink>
 
       <div className={styles.actions}>
