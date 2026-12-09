@@ -246,7 +246,12 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
         queueStatus: "waiting",
         problem: null,
       });
-      analytics.keptLinks.queue.linkKept({ plan, captureSurface: captureSurfaceOf(surface), waitingFor: "extension" });
+      analytics.keptLinks.queue.linkKept({
+        plan,
+        captureSurface: captureSurfaceOf(surface),
+        waitingFor: "extension",
+        linkKind: tiktok?.kind === "video" ? "tiktok" : "article",
+      });
       void queryClient.invalidateQueries({ queryKey: captureKeys.all });
     },
     [captureStore, surface, analytics, plan, queryClient],
@@ -277,7 +282,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
         queueStatus: "waiting",
         problem: null,
       });
-      analytics.keptLinks.queue.linkKept({ plan, captureSurface: captureSurfaceOf(surface), waitingFor: "reset" });
+      analytics.keptLinks.queue.linkKept({ plan, captureSurface: captureSurfaceOf(surface), waitingFor: "reset", linkKind: "podcast" });
       void queryClient.invalidateQueries({ queryKey: captureKeys.all });
     },
     [captureStore, surface, analytics, plan, queryClient],
@@ -723,7 +728,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
         queueStatus: "waiting",
         problem: null,
       });
-      analytics.keptLinks.queue.linkKept({ plan, captureSurface: captureSurfaceOf(surface), waitingFor: "server" });
+      analytics.keptLinks.queue.linkKept({ plan, captureSurface: captureSurfaceOf(surface), waitingFor: "server", linkKind: "youtube" });
       setJustNow((current) => current.map((done) => (done.startedAt === kept.startedAt ? { ...done, kept: true } : done)));
       void queryClient.invalidateQueries({ queryKey: captureKeys.all });
     },

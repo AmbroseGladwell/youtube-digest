@@ -74,7 +74,7 @@ test("stopped at our server's cap, Keep it keeps the link, and it is made by its
   expect(await backendSimulator.captureStore.list()).toEqual([]);
   await expect
     .poll(() => propsOf(backendSimulator, "queue.linkKept"))
-    .toEqual([{ plan: "free", captureSurface: "web", waitingFor: "server" }]);
+    .toEqual([{ plan: "free", captureSurface: "web", waitingFor: "server", linkKind: "youtube" }]);
   await expect
     .poll(() => propsOf(backendSimulator, "queue.keptLinkMade"))
     .toEqual([{ plan: "free", captureSurface: "web", keptFrom: "web", waitingFor: "server", waitedMinutes: 151, byExtension: false }]);

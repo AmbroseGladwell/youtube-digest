@@ -27,6 +27,7 @@ const READ: ArticleRead = {
     recipe: null,
   },
 };
+const RECIPE_URL = "https://bakingdays.example/crispy-rice-bars";
 const TIKTOK_URL = "https://www.tiktok.com/@bbcnews/video/7438291055512345678";
 const VIDEO: TikTokVideo = {
   id: "7438291055512345678",
@@ -88,6 +89,34 @@ test("an article our server can't read is kept from the web, to be made in the e
   const [kept] = await backendSimulator.captureStore.list();
   expect(kept).toMatchObject({ stage: "kept", waitingFor: "extension", url: ARTICLE_URL });
   expect(backendSimulator.ourKey.generations()).toHaveLength(0);
+});
+
+test("on a phone, a recipe page our server can't read is kept, to be made in the extension", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  backendSimulator.ourKey.isAvailable();
+  backendSimulator.articles.answerWith({ status: "failed", reason: "blocked" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launcher.launch(SIGNED_IN);
+  await launcher.appShell.openNewOverview();
+  await paste(page, RECIPE_URL);
+  await expect(page.getByTestId(articleFailureNoticeTestIds.title)).toHaveText("bakingdays.example doesn’t let us read it from here");
+
+  await page.getByTestId(keepForExtensionTestIds.keep).click();
+
+  await expect(page.getByTestId(keepForExtensionTestIds.kept)).toBeVisible();
+  const [kept] = await backendSimulator.captureStore.list();
+  expect(kept).toMatchObject({ stage: "kept", waitingFor: "extension", url: RECIPE_URL, keptFrom: "phone" });
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter((event) => event.name === "keptLinks.queue.linkKept")
+        .map((event) => event.props),
+    )
+    .toEqual([{ plan: "free", captureSurface: "phone", waitingFor: "extension", linkKind: "article" }]);
 });
 
 test("a TikTok our server can't read is kept from the web, to be made in the extension", async ({ page, launcher, backendSimulator }) => {

@@ -71,7 +71,7 @@ export const ArticleLinkStatus = ({ link, url, place, onRetry, onClear, onOpened
       return (
         <>
           <ArticleFailureNotice copy={copy} href={copy.href} after={copy.after} onWay={copy.way === "tryAgain" ? onRetry : onClear} />
-          {copy.sentToExtension && place !== "extension" && (
+          {copy.keepable && place !== "extension" && (
             <KeepForExtension onKeep={() => keepForExtension(url, link.failure.siteName ?? null)} />
           )}
         </>

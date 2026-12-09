@@ -241,7 +241,7 @@ Under `keptLinks` in the catalogue, each with `plan` and `captureSurface` (web, 
 never the link. Until 25 Nov it was `surface`, which the event's context overwrote with
 `web` or `extension`, so earlier events don't say where:
 
-- `queue.linkKept`: Keep it pressed, with what the link waits for.
+- `queue.linkKept`: Keep it pressed, with what the link waits for and what kind of link it is (`linkKind`; a recipe counts as an article, since it hasn't been read yet).
 - `queue.keptLinkMade`: an overview written for a kept link, with how many minutes it
   waited, what for, where it was kept, and whether the extension made it.
 - `queue.keptLinkRemoved`, `queue.keptLinkFailed` (with the problem).
@@ -287,7 +287,7 @@ closes first.
 OV-403. A TikTok our server can't read ("TikTok didn't let us read this one", or TikTok links
 not working) and an article our server can't read (a site that blocks us, a paywall: the
 stops that already send a computer to the extension) offer **Keep it** under their stop on
-the web and a phone (`KeepForExtension`), "and it's made the next time the extension is open
+the web and a phone, before Create and after it (`KeepForExtension`; on a phone too since OV-444), "and it's made the next time the extension is open
 on a computer". Never in the extension itself, which reads the link directly. The link is
 kept with `waitingFor: "extension"` and no source yet; a TikTok's key is its video's, an
 article's its address's (`keepForExtension`).

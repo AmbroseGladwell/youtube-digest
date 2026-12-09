@@ -15,7 +15,7 @@ import { TimerSound } from "./TimerSound.js";
 import { MAX_DUBIOUS_CLAIMS, Novelty } from "./Verdict.js";
 import { WatchAnswer } from "./WatchAnyway.js";
 import { QueuedCaptureProblem } from "./QueuedCapture.js";
-import { CaptureSurface, CaptureWait } from "./Capture.js";
+import { CaptureSurface, CaptureWait, KeptLinkKind } from "./Capture.js";
 import { PlaylistOrder } from "./PlaylistOrder.js";
 import { PlaylistPace } from "./PlaylistPace.js";
 import { FeedKind, FeedReadFailure } from "./FeedSnapshot.js";
@@ -1370,6 +1370,7 @@ export const analyticsEvents = {
         plan: Plan,
         captureSurface: CaptureSurface,
         waitingFor: CaptureWait,
+        linkKind: KeptLinkKind,
       }),
       keptLinkMade: event("A kept link's overview is written: how long it waited, what for, where it was kept and which device made it", {
         plan: Plan,

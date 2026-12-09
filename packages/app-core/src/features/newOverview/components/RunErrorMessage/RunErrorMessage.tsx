@@ -10,6 +10,8 @@ import { reelStopCopy } from "../../util/socialLinkFailureCopy.js";
 import { TranscriptionNotice } from "../../../podcasts/components/TranscriptionNotice/TranscriptionNotice.js";
 import { transcriptionCopy } from "../../../podcasts/util/transcriptionCopy.js";
 import { useOverviewUsageQuery } from "../../queries/overviewUsageQuery.js";
+import { KeepForExtension } from "../../../captures/components/KeepForExtension/KeepForExtension.js";
+import { useNewOverviewRunController } from "../../NewOverviewRunContext.js";
 import styles from "./RunErrorMessage.module.scss";
 import type { RunErrorMessageTestIds } from "./RunErrorMessageTestIds.js";
 
@@ -81,15 +83,21 @@ export const RunErrorMessage = ({
 // The read was the run's, so there is no field to try again from: only a way out of the app.
 const ArticleFetchFailure = ({ error }: { error: Extract<RunError, { kind: "articleFetch" }> }) => {
   const place = useReaderPlace();
+  const { keepForExtension } = useNewOverviewRunController();
   const copy = pastedLinkFailureCopy(error.failure, error.url, place);
   const after = copy.after !== null && error.regenerating ? "Then press Regenerate in the side panel." : copy.after;
   return (
-    <ArticleFailureNotice
-      copy={copy.href === null ? { ...copy, way: null, wayLabel: null } : copy}
-      href={copy.href}
-      after={after}
-      onWay={() => undefined}
-    />
+    <>
+      <ArticleFailureNotice
+        copy={copy.href === null ? { ...copy, way: null, wayLabel: null } : copy}
+        href={copy.href}
+        after={after}
+        onWay={() => undefined}
+      />
+      {copy.keepable && place !== "extension" && !error.regenerating && (
+        <KeepForExtension onKeep={() => keepForExtension(error.url, error.failure.siteName ?? null)} />
+      )}
+    </>
   );
 };
 
