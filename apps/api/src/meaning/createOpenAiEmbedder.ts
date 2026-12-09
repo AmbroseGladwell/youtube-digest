@@ -1,3 +1,4 @@
+import { OPENAI_PRICING_URL } from "@overview/generation";
 import { z } from "zod";
 import type { Embedder } from "./Embedder.js";
 
@@ -6,7 +7,7 @@ export const EMBEDDING_DIMENSIONS = 1536;
 export const EMBEDDING_PRICE = {
   dollarsPerMillionTokens: 0.02,
   checkedOn: "2026-11-09",
-  source: "https://developers.openai.com/api/docs/pricing",
+  source: OPENAI_PRICING_URL,
 };
 const BATCH = 256;
 

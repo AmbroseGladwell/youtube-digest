@@ -31,6 +31,7 @@ export class ChatProviderError extends Error {
   }
 }
 
+export const OPENAI_API_URL = "https://api.openai.com/v1";
 const RETRIED_STATUSES = new Set([429, 500, 502, 503, 504]);
 const RETRY_WAITS_MS = [1_000, 3_000];
 const LONGEST_RETRY_WAIT_MS = 5_000;
@@ -44,7 +45,7 @@ export interface ReplyShape {
   model?: string;
 }
 
-const CHAT_REPLY: ReplyShape = { name: "chat_reply", schema: CHAT_REPLY_SCHEMA, maxTokens: MAX_ANSWER_TOKENS };
+export const CHAT_REPLY: ReplyShape = { name: "chat_reply", schema: CHAT_REPLY_SCHEMA, maxTokens: MAX_ANSWER_TOKENS };
 
 export const streamChatCompletion = async (
   { apiKey, http, sleep, retried }: ChatCompletionSetup,
@@ -61,15 +62,23 @@ export const streamChatCompletion = async (
     stream_options: { include_usage: true },
     response_format: { type: "json_schema", json_schema: { name: shape.name, strict: true, schema: shape.schema } },
   });
+  return readStream(await postWithRetries({ apiKey, http, sleep, retried }, `${OPENAI_API_URL}/chat/completions`, body));
+};
+
+export const postWithRetries = async (
+  { apiKey, http, sleep, retried }: ChatCompletionSetup,
+  url: string,
+  body: string,
+): Promise<ReadableStream<Uint8Array>> => {
   for (let attempt = 0; ; attempt += 1) {
-    const response = await http("https://api.openai.com/v1/chat/completions", {
+    const response = await http(url, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
       body,
       signal: AbortSignal.timeout(120_000),
     });
     if (response.ok && response.body !== null) {
-      return readStream(response.body);
+      return response.body;
     }
     const wait = RETRY_WAITS_MS[attempt];
     if (!RETRIED_STATUSES.has(response.status) || wait === undefined) {
@@ -81,36 +90,40 @@ export const streamChatCompletion = async (
   }
 };
 
+export const sseData = async function* (body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  let buffered = "";
+  for await (const bytes of body as unknown as AsyncIterable<Uint8Array>) {
+    buffered += decoder.decode(bytes, { stream: true });
+    const lines = buffered.split("\n");
+    buffered = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.startsWith("data:")) {
+        yield line.slice(5).trim();
+      }
+    }
+  }
+};
+
 const readStream = (body: ReadableStream<Uint8Array>): ChatCompletionStream => {
   let usage: TokenUsage | null = null;
   let finishReason: string | null = null;
   const pieces = async function* (): AsyncGenerator<string> {
-    const decoder = new TextDecoder();
-    let buffered = "";
-    for await (const bytes of body as unknown as AsyncIterable<Uint8Array>) {
-      buffered += decoder.decode(bytes, { stream: true });
-      const lines = buffered.split("\n");
-      buffered = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) {
-          continue;
-        }
-        const data = line.slice(5).trim();
-        if (data === "[DONE]") {
-          return;
-        }
-        const chunk = JSON.parse(data) as { choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }>; usage?: unknown };
-        if (chunk.usage !== undefined && chunk.usage !== null) {
-          usage = tokenUsageOf("openai", chunk);
-        }
-        const finished = chunk.choices?.[0]?.finish_reason;
-        if (typeof finished === "string") {
-          finishReason = finished;
-        }
-        const content = chunk.choices?.[0]?.delta?.content;
-        if (typeof content === "string" && content.length > 0) {
-          yield content;
-        }
+    for await (const data of sseData(body)) {
+      if (data === "[DONE]") {
+        return;
+      }
+      const chunk = JSON.parse(data) as { choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }>; usage?: unknown };
+      if (chunk.usage !== undefined && chunk.usage !== null) {
+        usage = tokenUsageOf("openai", chunk);
+      }
+      const finished = chunk.choices?.[0]?.finish_reason;
+      if (typeof finished === "string") {
+        finishReason = finished;
+      }
+      const content = chunk.choices?.[0]?.delta?.content;
+      if (typeof content === "string" && content.length > 0) {
+        yield content;
       }
     }
   };

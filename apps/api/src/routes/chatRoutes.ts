@@ -31,7 +31,7 @@ const AnyChatIdParams = z.object({
 });
 const OverviewParams = z.object({ overviewId: OverviewId });
 const ProjectParams = z.object({ projectId: ProjectId });
-const LibraryQuestion = ChatQuestionRequest.pick({ conversationId: true, text: true, pins: true, setAside: true });
+const LibraryQuestion = ChatQuestionRequest.pick({ conversationId: true, text: true, pins: true, setAside: true, answersFrom: true });
 
 const serverSentEvents = async function* (events: AsyncIterable<ChatStreamEvent>): AsyncGenerator<string> {
   for await (const event of events) {

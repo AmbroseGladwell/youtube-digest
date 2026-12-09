@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import {
   apiLogLines,
+  isWebCitation,
+  type ChatAnswerSources,
   Chat,
   CHAT_MIGRATIONS,
   chatQuestionCount,
@@ -67,7 +69,8 @@ import { ChatPlan, planScope, type OverviewMarks } from "./planScope.js";
 import { recordChatCost } from "./recordChatCost.js";
 import { reserveChatMessage } from "./reserveChatMessage.js";
 import { arrivedSections } from "./arrivedSections.js";
-import { streamChatCompletion, type ChatCompletionStream, type PromptMessage, type ReplyShape } from "./streamChatCompletion.js";
+import { streamChatCompletion, type PromptMessage, type ReplyShape } from "./streamChatCompletion.js";
+import { costDetail, openAnswer, recordWebSearchCost, webLogged, webRules, type OpenedAnswer, type WebMode } from "./webAnswer.js";
 import { otherSourcePlace, type SourcePassage } from "./SourcePassage.js";
 import { withoutCitationMarks } from "./withoutCitationMarks.js";
 import { ChatReply, type ChatReplySection } from "./ChatReply.js";
@@ -109,6 +112,7 @@ export interface LibraryQuestion {
   text: string;
   pins?: Pins;
   setAside?: readonly string[];
+  answersFrom?: ChatAnswerSources;
 }
 
 export interface OverviewPassages {
@@ -283,12 +287,14 @@ export class LibraryChatAnswerer {
     };
     const ask = (messages: readonly PromptMessage[], shape: ReplyShape) => streamChatCompletion(setup, messages, cacheKey, shape);
     const options = this.#options;
+    const answersFrom = question.answersFrom ?? "source";
+    const webMaterial = owner.kind === "project" ? "this project's overviews" : "the reader's overviews";
 
     const answer = async function* (): AsyncGenerator<ChatStreamEvent> {
       let pickUsage: TokenUsage | null = null;
       let keywordMinuteCount = 0;
       let sentMinutes: Array<{ overviewId: OverviewId; passages: string[] }> = [];
-      let stream: ChatCompletionStream | null = null;
+      let opened: OpenedAnswer | null = null;
       let settled = false;
       try {
         let picked: OverviewId[] = [];
@@ -344,12 +350,18 @@ export class LibraryChatAnswerer {
               },
             ]),
         );
+        let webOnly = false;
         const cite = (ids: readonly string[]): ChatCitation[] => [
-          ...overviewCitationsOf(
-            ids.filter((id) => !TRANSCRIPT_MINUTE_ID.test(id)),
-            citable,
-          ),
-          ...[...new Set(ids)].flatMap((id) => minuteLabels.get(id) ?? []),
+          ...(webOnly
+            ? []
+            : [
+                ...overviewCitationsOf(
+                  ids.filter((id) => !TRANSCRIPT_MINUTE_ID.test(id)),
+                  citable,
+                ),
+                ...[...new Set(ids)].flatMap((id) => minuteLabels.get(id) ?? []),
+              ]),
+          ...(opened?.web?.pages.citationsOf(ids) ?? []),
         ];
         const sectionOf = (section: ChatReplySection) =>
           structuredAnswer({ intro: "", introSources: [], sections: [section], takeaway: "" }, cite, { library: true }).sections[0]!;
@@ -361,22 +373,30 @@ export class LibraryChatAnswerer {
         const minutes = found.map((each) => ({ overviewId: each.overviewId, passages: each.passages }));
         keywordMinuteCount = minutes.reduce((total, each) => total + each.passages.length, 0);
         sentMinutes = minutes.map(({ overviewId, passages: sent }) => ({ overviewId, passages: sent.map((passage) => passage.id) }));
-        stream = await ask(
-          [
-            ...before,
-            marksMessage,
-            ...(filtered || (broad && material.mode === "map") ? [scopeBlock(kept, { filtered, broad })] : []),
-            ...block([...pinnedNew.map((overview) => overview.id), ...picked]),
-            ...minutesMessage(minutes),
-            ...setAsideLine(setAsideNow),
-            { role: "user", content: question.text },
-          ],
-          broad ? BROAD_SHAPE : SECTIONED_SHAPE,
-        );
+        const answerPrompt = (web: WebMode | null): PromptMessage[] => [
+          ...before,
+          marksMessage,
+          ...(filtered || (broad && material.mode === "map") ? [scopeBlock(kept, { filtered, broad })] : []),
+          ...block([...pinnedNew.map((overview) => overview.id), ...picked]),
+          ...minutesMessage(minutes),
+          ...setAsideLine(setAsideNow),
+          ...(web === null ? [] : [{ role: "user" as const, content: webRules(web, webMaterial) }]),
+          { role: "user", content: question.text },
+        ];
+        opened = await openAnswer(setup, answersFrom, answerPrompt, cacheKey, broad ? BROAD_SHAPE : SECTIONED_SHAPE, log);
+        const { stream, web } = opened;
+        webOnly = answersFrom === "web" && web !== null;
+        if (web !== null) {
+          yield { type: "searching" };
+        }
         let raw = "";
         let sent = "";
         let sectionsSent = 0;
         for await (const piece of stream.pieces) {
+          if (typeof piece !== "string") {
+            yield { type: "reading", pages: piece.pages };
+            continue;
+          }
           raw += piece;
           const intro = outsideCode(answerSoFar(raw, "intro"), (prose) =>
             withoutDashes(withoutCitationMarks(prose, { arriving: true, library: true })),
@@ -410,6 +430,7 @@ export class LibraryChatAnswerer {
             ...(pinnedSources.length === 0 ? {} : { sources: pinnedSources }),
             ...(setAsideNow.length === 0 ? {} : { setAside: setAsideNow.map((source) => source.label) }),
             ...(sentMinutes.length === 0 ? {} : { minutes: sentMinutes }),
+            ...(answersFrom === "source" ? {} : { answersFrom }),
           },
           {
             from: "answer",
@@ -423,12 +444,15 @@ export class LibraryChatAnswerer {
               read: material.mode === "whole" ? overviews.length : picked.length + pinnedNew.length,
               ...(looked === undefined ? {} : { looked }),
             },
+            ...(opened.webUnavailable ? { webUnavailable: true as const } : {}),
           },
         ];
         const written = await appendChatMessages(records, accountId, { owner, conversationId: question.conversationId, messages }, clock());
         settled = true;
         const pickCost = await recordChatCost(options, accountId, pickUsage, "pick", log);
-        const cost = await recordChatCost(options, accountId, stream.usage(), "message", log);
+        const tokenCost = await recordChatCost(options, accountId, stream.usage(), costDetail("message", web, answersFrom), log);
+        const webSearchDollars = await recordWebSearchCost(options, accountId, web, costDetail("search", web, answersFrom), log);
+        const cost = { ...tokenCost, costDollars: tokenCost.costDollars === null ? null : tokenCost.costDollars + webSearchDollars };
         const usageUnits = chatUnitsOf((cost.costDollars ?? 0) + (pickCost.costDollars ?? 0));
         await usage.settle(reservation.day, accountId, usageUnits, "library");
         log.info(
@@ -458,6 +482,8 @@ export class LibraryChatAnswerer {
               (citation) => "overviewId" in citation && (citation.range !== undefined || citation.paragraph !== undefined),
             ).length,
             inSource: false,
+            ...webLogged(answersFrom, opened),
+            ...(web === null ? {} : { webCitations: citations.filter(isWebCitation).length, webSearchDollars }),
             used: reservation.used,
             limit: reservation.limit,
             ms: clock().getTime() - startedAt,
@@ -468,11 +494,21 @@ export class LibraryChatAnswerer {
         settled = true;
         await release();
         const pickCost = await recordChatCost(options, accountId, pickUsage, "pick-failed", log);
-        const cost = await recordChatCost(options, accountId, stream?.usage() ?? null, "message-failed", log);
+        const web = opened?.web ?? null;
+        const cost = await recordChatCost(
+          options,
+          accountId,
+          opened?.stream.usage() ?? null,
+          costDetail("message", web, answersFrom, true),
+          log,
+        );
+        const webSearchDollars = await recordWebSearchCost(options, accountId, web, costDetail("search", web, answersFrom, true), log);
         log.warn(
           apiLogLines.chat.failed({
             ...logged,
             ...cost,
+            ...webLogged(answersFrom, opened),
+            ...(web === null ? {} : { webSearchDollars }),
             pickInputTokens: pickCost.inputTokens,
             reason: reasonOf(error),
             status: statusOf(error),
@@ -483,9 +519,9 @@ export class LibraryChatAnswerer {
       } finally {
         // Stopped before the answer was stored: docs/features/chats.md, "Asking".
         if (!settled) {
-          await stream?.pieces.return(undefined);
+          await opened?.stream.pieces.return(undefined);
           await release();
-          log.info(apiLogLines.chat.stopped({ ...logged, ms: clock().getTime() - startedAt }));
+          log.info(apiLogLines.chat.stopped({ ...logged, ...webLogged(answersFrom, opened), ms: clock().getTime() - startedAt }));
         }
       }
     };

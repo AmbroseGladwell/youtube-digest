@@ -110,7 +110,10 @@ export const useAskOver = (owner: AskOwner, api?: ChatApi) => {
               if (event.type === "sources") {
                 return { ...current, sources: { pinned: event.pinned, found: event.found } };
               }
-              return { ...current, sections: [...current.sections, event.section] };
+              if (event.type === "section") {
+                return { ...current, sections: [...current.sections, event.section] };
+              }
+              return current;
             }),
         );
         if (outcome.type === "failed") {

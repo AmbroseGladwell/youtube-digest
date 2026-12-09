@@ -59,3 +59,11 @@ test("a response with no usage reports none rather than zero, so its cost cannot
   assert.equal(tokenUsageOf("gemini", { candidates: [] }), null);
   assert.equal(tokenUsageOf("openai", undefined), null);
 });
+
+test("OpenAI's Responses API usage reads as input and output, with cache reads and writes apart", () => {
+  const usage = tokenUsageOf("openai", {
+    usage: { input_tokens: 13_291, input_tokens_details: { cached_tokens: 2_000, cache_write_tokens: 4_901 }, output_tokens: 526 },
+  });
+
+  assert.deepEqual(usage, { uncachedInputTokens: 6_390, cachedInputTokens: 2_000, cacheWriteTokens: 4_901, outputTokens: 526 });
+});

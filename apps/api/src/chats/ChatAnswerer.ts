@@ -60,7 +60,8 @@ import { citationsOf } from "./citationsOf.js";
 import { keywordMinutes, transcriptMinutes } from "./keywordMinutes.js";
 import { otherChatsInPrompt } from "./otherChatsInPrompt.js";
 import { otherSourcesInPrompt, type OtherSourcesInPrompt, type SourcesTurn } from "./otherSourcesInPrompt.js";
-import { streamChatCompletion, type ChatCompletionStream, type PromptMessage } from "./streamChatCompletion.js";
+import type { PromptMessage } from "./streamChatCompletion.js";
+import { costDetail, openAnswer, recordWebSearchCost, webLogged, webRules, type OpenedAnswer, type WebMode } from "./webAnswer.js";
 import type { SourcePassage } from "./SourcePassage.js";
 import { transcriptPassages } from "./transcriptPassages.js";
 
@@ -164,25 +165,29 @@ export class ChatAnswerer {
       const block = sources.inPrompt.blocks[turn] ?? null;
       return block === null ? [] : [{ role: "user", content: block }];
     };
-    let readerTurn = 0;
-    const prompt: PromptMessage[] = [
-      {
-        role: "system",
-        content: chatSystemPrompt(kind, overviewMarkdown(overview, { partIds: true }), passages, {
-          recipe: overview.recipe !== null,
-          reader,
-          article,
-        }),
-      },
-      ...(othersText === null ? [] : [{ role: "user" as const, content: othersText }]),
-      ...history.flatMap((message): PromptMessage[] =>
-        message.from === "reader"
-          ? [...sourcesBlock(readerTurn++), { role: "user", content: message.text }]
-          : [{ role: "assistant", content: message.text }],
-      ),
-      ...sourcesBlock(readerTurn),
-      { role: "user", content: question.text },
-    ];
+    const prompt = (web: WebMode | null): PromptMessage[] => {
+      let readerTurn = 0;
+      return [
+        {
+          role: "system",
+          content: chatSystemPrompt(kind, overviewMarkdown(overview, { partIds: true }), passages, {
+            recipe: overview.recipe !== null,
+            reader,
+            article,
+          }),
+        },
+        ...(othersText === null ? [] : [{ role: "user" as const, content: othersText }]),
+        ...history.flatMap((message): PromptMessage[] =>
+          message.from === "reader"
+            ? [...sourcesBlock(readerTurn++), { role: "user", content: message.text }]
+            : [{ role: "assistant", content: message.text }],
+        ),
+        ...sourcesBlock(readerTurn),
+        ...(web === null ? [] : [{ role: "user" as const, content: webRules(web, `the ${kind}`) }]),
+        { role: "user", content: question.text },
+      ];
+    };
+    const { answersFrom } = question;
     const logged = {
       plan,
       about: kind,
@@ -200,27 +205,40 @@ export class ChatAnswerer {
     const startedAt = askedAt.getTime();
     const release = () => usage.release(reservation.day, accountId);
 
-    let stream: ChatCompletionStream;
+    let opened: OpenedAnswer;
     try {
-      stream = await streamChatCompletion(
+      opened = await openAnswer(
         {
           apiKey: this.#options.apiKey,
           http: this.#options.http,
           sleep: this.#options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
           retried: (status) => log.info(apiLogLines.chat.retried({ status })),
         },
+        answersFrom,
         prompt,
         `chat-${overviewId}`,
+        undefined,
+        log,
       );
     } catch (error) {
       await release();
-      log.warn(apiLogLines.chat.failed({ ...logged, reason: reasonOf(error), status: statusOf(error), ms: clock().getTime() - startedAt }));
+      log.warn(
+        apiLogLines.chat.failed({
+          ...logged,
+          ...webLogged(answersFrom, null),
+          reason: reasonOf(error),
+          status: statusOf(error),
+          ms: clock().getTime() - startedAt,
+        }),
+      );
       if (statusOf(error) === 401 || statusOf(error) === 403) {
         throw new ApiError("unavailable", "Questions on us aren't available right now");
       }
       throw new ApiError("generation_failed", FAILED);
     }
 
+    const { stream, web, webUnavailable } = opened;
+    const webOnly = answersFrom === "web" && web !== null;
     const answer = async function* (this: ChatAnswerer): AsyncGenerator<ChatStreamEvent> {
       let raw = "";
       let sent = "";
@@ -233,17 +251,27 @@ export class ChatAnswerer {
             found: sources.added.filter((source) => source.how === "found"),
           };
         }
-        const cite = (ids: readonly string[], inSource: boolean) =>
-          citationsOf(
-            citedIds(ids, inSource),
-            citable,
-            overviewParts(overview),
-            othersInPrompt.labels,
-            sources.inPrompt.labels,
-            sources.inPrompt.minuteLabels,
+        if (web !== null) {
+          yield { type: "searching" };
+        }
+        const cite = (ids: readonly string[], inSource: boolean) => {
+          const cited = citationsOf(
+            citedIds(ids, inSource && !webOnly),
+            webOnly ? [] : citable,
+            webOnly ? [] : overviewParts(overview),
+            webOnly ? new Map() : othersInPrompt.labels,
+            webOnly ? new Map() : sources.inPrompt.labels,
+            webOnly ? new Map() : sources.inPrompt.minuteLabels,
           );
+          const pages = web?.pages.citationsOf(ids) ?? [];
+          return { ...cited, citations: [...cited.citations, ...pages], webCitations: pages.length };
+        };
         let sectionsSent = 0;
         for await (const piece of stream.pieces) {
+          if (typeof piece !== "string") {
+            yield { type: "reading", pages: piece.pages };
+            continue;
+          }
           raw += piece;
           const text = outsideCode(answerSoFar(raw, "intro"), (prose) =>
             withoutDashes(withoutCitationMarks(prose, { arriving: true })),
@@ -279,6 +307,7 @@ export class ChatAnswerer {
             ...(sources.added.length === 0 ? {} : { sources: sources.added }),
             ...(sources.setAside.length === 0 ? {} : { setAside: sources.setAside }),
             ...(question.searchLibrary ? {} : { searchedLibrary: false as const }),
+            ...(answersFrom === "source" ? {} : { answersFrom }),
             ...(sources.minutes.length === 0
               ? {}
               : {
@@ -295,6 +324,7 @@ export class ChatAnswerer {
             citations: cited.citations,
             inSource: cited.inSource,
             sections: answerSections,
+            ...(webUnavailable ? { webUnavailable: true as const } : {}),
           },
         ];
         const written = await appendChatMessages(
@@ -304,7 +334,9 @@ export class ChatAnswerer {
           clock(),
         );
         settled = true;
-        const cost = await this.#recordCost(accountId, stream.usage(), "message", log);
+        const tokenCost = await this.#recordCost(accountId, stream.usage(), costDetail("message", web, answersFrom), log);
+        const webSearchDollars = await recordWebSearchCost(this.#options, accountId, web, costDetail("search", web, answersFrom), log);
+        const cost = { ...tokenCost, costDollars: tokenCost.costDollars === null ? null : tokenCost.costDollars + webSearchDollars };
         const usageUnits = chatUnitsOf(cost.costDollars ?? 0);
         await usage.settle(reservation.day, accountId, usageUnits, "overview");
         log.info(
@@ -319,6 +351,8 @@ export class ChatAnswerer {
             chatCitations: cited.chatCitations,
             otherOverviewCitations: cited.otherOverviewCitations,
             minuteCitations: cited.minuteCitations,
+            ...webLogged(answersFrom, opened),
+            ...(web === null ? {} : { webCitations: cited.webCitations, webSearchDollars }),
             used: reservation.used,
             limit: reservation.limit,
             ms: clock().getTime() - startedAt,
@@ -328,11 +362,20 @@ export class ChatAnswerer {
       } catch (error) {
         settled = true;
         await release();
-        const cost = await this.#recordCost(accountId, stream.usage(), "message-failed", log);
+        const tokenCost = await this.#recordCost(accountId, stream.usage(), costDetail("message", web, answersFrom, true), log);
+        const webSearchDollars = await recordWebSearchCost(
+          this.#options,
+          accountId,
+          web,
+          costDetail("search", web, answersFrom, true),
+          log,
+        );
         log.warn(
           apiLogLines.chat.failed({
             ...logged,
-            ...cost,
+            ...tokenCost,
+            ...webLogged(answersFrom, opened),
+            ...(web === null ? {} : { webSearchDollars }),
             reason: reasonOf(error),
             status: statusOf(error),
             ms: clock().getTime() - startedAt,
@@ -344,7 +387,7 @@ export class ChatAnswerer {
         if (!settled) {
           await stream.pieces.return(undefined);
           await release();
-          log.info(apiLogLines.chat.stopped({ ...logged, ms: clock().getTime() - startedAt }));
+          log.info(apiLogLines.chat.stopped({ ...logged, ...webLogged(answersFrom, opened), ms: clock().getTime() - startedAt }));
         }
       }
     };

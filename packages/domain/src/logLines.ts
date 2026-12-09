@@ -346,7 +346,7 @@ export const apiLogLines = coded("api", {
     answered: line(
       "info",
       "chat answered",
-      "A chat question answered on our key: plan, model, tokens (input counts cache reads), the cached share, cost in dollars, whether the source covered it, whether the answer added general knowledge beyond the source, how many citations of the source, of the overview, of other chats and of other overviews, how many other chats' messages went with it, whether search ran and how many other overviews this question added (pinned, found, in brief) or set aside, and, for a library or project chat, its `owner`, whether its overviews went `whole` or by the `map`, how many it `picked` and the picking pass's tokens, the plan's `answerMode` (`deep` or `broad`), whether it `filtered`, how many overviews it was `lookedAcross` and how many of those the answer cited (`scopeCited`), and how many `sections` and `points` the answer has, whether the reader's profile went with it (`personalised`), the usage it spent (`usageUnits`, OV-376), the month's usage before it (`used`) against its allowance (`limit`), in units, and how long it took. Never the question, the answer or the profile.",
+      "A chat question answered on our key: plan, model, tokens (input counts cache reads), the cached share, cost in dollars, whether the source covered it, whether the answer added general knowledge beyond the source, how many citations of the source, of the overview, of other chats and of other overviews, how many other chats' messages went with it, whether search ran and how many other overviews this question added (pinned, found, in brief) or set aside, and, for a library or project chat, its `owner`, whether its overviews went `whole` or by the `map`, how many it `picked` and the picking pass's tokens, the plan's `answerMode` (`deep` or `broad`), whether it `filtered`, how many overviews it was `lookedAcross` and how many of those the answer cited (`scopeCited`), and how many `sections` and `points` the answer has, whether the reader's profile went with it (`personalised`), the usage it spent (`usageUnits`, OV-376), the month's usage before it (`used`) against its allowance (`limit`), in units, where the reader chose answers come from (`answersFrom`: `source`, `both` or `web`, OV-315) with, for the web, how many searches ran (`webSearches`), pages it opened (`webPagesOpened`) and read (`webPagesRead`), web citations (`webCitations`), whether the search failed so the answer came from the source alone (`webUnavailable`) and the search fee (`webSearchDollars`, within `costDollars`), and how long it took. Never the question, the answer or the profile.",
     ),
     failed: line(
       "warn",
@@ -362,6 +362,11 @@ export const apiLogLines = coded("api", {
       "info",
       "chat provider retried",
       "The provider refused a chat question for now (`status`) and it was asked again after a wait.",
+    ),
+    webSearchFailed: line(
+      "warn",
+      "chat web search failed",
+      "A chat question asked to use the web couldn't reach the search (`reason`, `status`), so it was answered from the source alone and said so (OV-315).",
     ),
     keywordSearchFailed: line(
       "warn",

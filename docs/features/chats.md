@@ -585,8 +585,65 @@ because the prompt forbade general knowledge.
   - **Questions the source answers** kept their citations: right moment 12 of 12, right part
     of the overview 2 of 2, never `generalKnowledge`.
   - One answer began "The overview notes", the wording slip OV-319 measured at 4 of 76.
-- **Not yet:** how such an answer looks (Claude Design, with OV-315's button). Until then it
+- **How it looks** was designed with OV-315 (below): a lightbulb and "Not from the video" in
+  muted type, and its own "Beyond the video" section in a mixed answer. Until that UI ships it
   keeps the decline's muted label, reworded.
+
+## Answering from the web
+
+OV-315. The reader chooses where answers come from, in every chat scope: only the source
+(`source`, the default), the source and the web (`both`), or the web only (`web`). General
+knowledge (above) is always on and isn't a mode. Measured before building:
+`docs/architecture/in-app-chat.md`, "Answering from the web (OV-315)".
+
+- **The question carries it:** `ChatQuestionRequest.answersFrom`, defaulting to `source`, so a
+  client that doesn't send it is answered as before. The reader's message stores
+  `answersFrom` only for `both` and `web` (chat schema 10, client 37).
+- **The web modes go through the Responses API** (`streamWebAnswer.ts`), with OpenAI's
+  `web_search` tool and the same strict `chat_reply` schema; Chat Completions can't search on
+  Luna. `source` still goes through `streamChatCompletion`, so it never searches. Overview and
+  library or project chat share `openAnswer` in `webAnswer.ts`.
+- **The rule goes last,** as a `user` message just before the question (`webRules`), never in
+  the system message, so the transcript's cached prefix stays whole (OV-313). It names the
+  material: "the video" (or the overview's kind), "the reader's overviews", "this project's
+  overviews".
+- **Web citations are code's.** A cited id that is a URL becomes `{ url, title }` only when the
+  search returned that page (`WebPages`, matched without the query string or a trailing
+  slash). The `utm_` parameters are dropped. The title comes from the search's own citation of
+  the page where it gave one, otherwise the page's host; never from the model. A web citation
+  is never `inSource`.
+- **Web only cites nothing else:** in `web` mode, code drops any transcript, overview, other
+  chat or other overview id the model cited, and the answer is never `inSource`. The overview
+  or library still goes with the question as context.
+- **Links in the text go:** `withoutCitationMarks` drops "([site](url))" citations the model
+  wrote into the text, keeps the words of an inline search link, and holds back a link still
+  arriving so the stream never shows half of one (13 of 40 measured answers wrote them).
+- **The stream** sends `searching` before the answer, then `reading` with each batch of pages
+  as the search returns them (`{ url, title }`, usually the host, since the search names a page
+  only when the answer cites it), then the answer as before.
+- **A search that can't be reached** (refused, or still failing after the usual retries) is
+  answered from the source alone through Chat Completions, without the web rule. The answer
+  stores `webUnavailable: true`, so the app can say so, and `api.chat.webSearchFailed` logs
+  why. A failure once the answer is streaming fails as any answer does.
+- **Cost:** tokens under area `chat`, detail `message-both` or `message-web` (`message` for
+  `source`, and `-failed` after a failed answer). Each search is $0.01
+  (`WEB_SEARCH_PRICE`, checked 8 Dec 2026), recorded as `search-both` or `search-web` with the
+  number of searches as its quantity, and added to the answer's cost and so its usage on the
+  meter (OV-376). Opening a page isn't charged separately, as far as the price page says;
+  `webPagesOpened` is logged so the first bill can check it.
+- **Logged:** `api.chat.answered` and `failed` carry `answersFrom`, and for the web
+  `webSearches`, `webPagesOpened`, `webPagesRead`, `webCitations`, `webSearchDollars` and
+  `webUnavailable`.
+- **Over MCP,** `get_chat` names a question asked with the web ("asked to answer from the web
+  only") and a web citation as "the web page [title](url)".
+- **Checked live** on 9 Dec 2026 through `streamWebAnswer` (two claim-check questions, one
+  `both` and one `web`, $0.035): 14 s and 15 s, text from 10 s and 12 s; one and two searches;
+  each search returned about 30 pages, so a `reading` event can hold that many; every cited
+  page was one the search returned; no links were left in the text. Neither answer wrote an
+  inline link, so every web citation was titled by its host: expect chips to show the domain
+  alone most of the time.
+- **The UI** (the chooser, the wait, web chips, kept-apart rows) follows from the design on
+  the card (frames 315a to 315n); until it ships, the app ignores `searching` and `reading`.
 
 ## Knowing the product
 
@@ -1010,5 +1067,7 @@ writes chats: what goes to OpenAI, that it is always on our key, how conversatio
 deleted, what is counted and logged. OV-320 added articles and recipe pages: their overview, and
 a recipe page's recipe, go to OpenAI, never text from the page. OV-355 added other overviews: the
 question goes to OpenAI for an embedding to search the library by meaning, and the other
-overviews found or pinned go to OpenAI with the question. `/terms` names the allowance and
+overviews found or pinned go to OpenAI with the question. OV-315 added answers from the web:
+OpenAI's web search, the queries it writes, and the cited pages' addresses kept with the
+conversation; `/terms` says web answers use more of the allowance. `/terms` names the allowance and
 who can ask (`legal-pages.md`).
