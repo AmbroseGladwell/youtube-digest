@@ -1370,7 +1370,7 @@ export const analyticsEvents = {
         plan: Plan,
         captureSurface: CaptureSurface,
         waitingFor: CaptureWait,
-        linkKind: KeptLinkKind,
+        linkKind: KeptLinkKind.optional(),
       }),
       keptLinkMade: event("A kept link's overview is written: how long it waited, what for, where it was kept and which device made it", {
         plan: Plan,
@@ -1379,19 +1379,19 @@ export const analyticsEvents = {
         waitingFor: CaptureWait,
         waitedMinutes: z.number().int().nonnegative(),
         byExtension: z.boolean(),
-        linkKind: KeptLinkKind,
+        linkKind: KeptLinkKind.optional(),
       }),
       keptLinkRemoved: event("The reader takes a kept link out of the queue before it's made", {
         plan: Plan,
         captureSurface: CaptureSurface,
         waitingFor: CaptureWait,
-        linkKind: KeptLinkKind,
+        linkKind: KeptLinkKind.optional(),
       }),
       keptLinkFailed: event("A kept link couldn't be made, and why; the reader can try it again", {
         plan: Plan,
         captureSurface: CaptureSurface,
         problem: QueuedCaptureProblem,
-        linkKind: KeptLinkKind,
+        linkKind: KeptLinkKind.optional(),
       }),
     },
     saved: {
