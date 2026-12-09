@@ -1379,16 +1379,19 @@ export const analyticsEvents = {
         waitingFor: CaptureWait,
         waitedMinutes: z.number().int().nonnegative(),
         byExtension: z.boolean(),
+        linkKind: KeptLinkKind,
       }),
       keptLinkRemoved: event("The reader takes a kept link out of the queue before it's made", {
         plan: Plan,
         captureSurface: CaptureSurface,
         waitingFor: CaptureWait,
+        linkKind: KeptLinkKind,
       }),
       keptLinkFailed: event("A kept link couldn't be made, and why; the reader can try it again", {
         plan: Plan,
         captureSurface: CaptureSurface,
         problem: QueuedCaptureProblem,
+        linkKind: KeptLinkKind,
       }),
     },
     saved: {

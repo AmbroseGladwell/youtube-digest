@@ -245,6 +245,8 @@ never the link. Until 25 Nov it was `surface`, which the event's context overwro
 - `queue.keptLinkMade`: an overview written for a kept link, with how many minutes it
   waited, what for, where it was kept, and whether the extension made it.
 - `queue.keptLinkRemoved`, `queue.keptLinkFailed` (with the problem).
+- All four carry `linkKind` (`youtube`, `podcast`, `tiktok`, `article`, from `keptLinkKind`), so
+  kept, made, removed and failed can be compared kind by kind.
 - `saved.savedWithoutOverview`: whether it was transcribed and whether it was a kept link.
 - `saved.overviewMadeLater`: hours waited, and `after`: `reset` when the UTC month turned
   since it was saved, `sameMonth` when more overviews came another way (a plan, a key).

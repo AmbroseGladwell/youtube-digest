@@ -152,6 +152,14 @@ test("the extension reads a kept article in a tab of its own and makes it under 
   await expect.poll(() => overviewIds(backendSimulator), { timeout: 20_000 }).toEqual([kept.id]);
   expect(await page.evaluate(() => window.__iwftArticlePages__?.readAddresses)).toEqual([ARTICLE_URL]);
   expect(await backendSimulator.captureStore.list()).toEqual([]);
+  await expect
+    .poll(() =>
+      backendSimulator.analytics
+        .events()
+        .filter((event) => event.name === "keptLinks.queue.keptLinkMade")
+        .map((event) => event.props),
+    )
+    .toMatchObject([{ waitingFor: "extension", byExtension: true, linkKind: "article" }]);
 });
 
 test("without leave to read the site, the banner asks first, and Allow makes it", async ({ launcher, backendSimulator, page }) => {

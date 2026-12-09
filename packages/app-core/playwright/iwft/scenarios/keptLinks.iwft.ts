@@ -77,7 +77,17 @@ test("stopped at our server's cap, Keep it keeps the link, and it is made by its
     .toEqual([{ plan: "free", captureSurface: "web", waitingFor: "server", linkKind: "youtube" }]);
   await expect
     .poll(() => propsOf(backendSimulator, "queue.keptLinkMade"))
-    .toEqual([{ plan: "free", captureSurface: "web", keptFrom: "web", waitingFor: "server", waitedMinutes: 151, byExtension: false }]);
+    .toEqual([
+      {
+        plan: "free",
+        captureSurface: "web",
+        keptFrom: "web",
+        waitingFor: "server",
+        waitedMinutes: 151,
+        byExtension: false,
+        linkKind: "youtube",
+      },
+    ]);
 });
 
 test("once overviews are back, Make all on No overview yet makes every saved one, one after another", async ({
@@ -240,5 +250,5 @@ test("removing a kept link offers Undo, which puts it back, and it goes only onc
   await expect.poll(() => backendSimulator.captureStore.list()).toEqual([]);
   await expect
     .poll(() => propsOf(backendSimulator, "queue.keptLinkRemoved"))
-    .toEqual([{ plan: "free", captureSurface: "web", waitingFor: "server" }]);
+    .toEqual([{ plan: "free", captureSurface: "web", waitingFor: "server", linkKind: "youtube" }]);
 });

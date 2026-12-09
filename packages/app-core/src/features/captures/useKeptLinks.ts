@@ -17,6 +17,7 @@ import { nextUsageMonth } from "./util/nextUsageMonth.js";
 import { overviewKeys } from "../overviews/overviewKeys.js";
 import { usePlan } from "../plus/usePlan.js";
 import { captureKeys } from "./captureKeys.js";
+import { keptLinkKind } from "./util/keptLinkKind.js";
 import { useKeptLinksQuery } from "./queries/keptLinksQuery.js";
 import { captureSurfaceOf } from "./util/captureSurfaceOf.js";
 import { keptLinkDue } from "./util/keptLinkDue.js";
@@ -109,6 +110,7 @@ export const useKeptLinks = ({ busy }: KeptLinksOptions): KeptLinksController =>
           waitingFor: link.waitingFor,
           waitedMinutes: Math.max(0, Math.floor((Date.now() - new Date(link.keptAt).getTime()) / MINUTE_MS)),
           byExtension: surface === "panel",
+          linkKind: keptLinkKind(link),
         });
       } catch (error) {
         if (error instanceof SavedWithoutOverview) {
@@ -131,7 +133,7 @@ export const useKeptLinks = ({ busy }: KeptLinksOptions): KeptLinksController =>
           return;
         }
         const failed = isQueueHoldReason(problem) ? "failed" : problem;
-        analytics.keptLinks.queue.keptLinkFailed({ plan, captureSurface: surface, problem: failed });
+        analytics.keptLinks.queue.keptLinkFailed({ plan, captureSurface: surface, problem: failed, linkKind: keptLinkKind(link) });
         await captureStore.saveCapture({ ...link, queueStatus: "failed", problem: failed });
       } finally {
         void claimApi?.release(link.sourceKey, holder).catch(() => undefined);
@@ -172,7 +174,12 @@ export const useKeptLinks = ({ busy }: KeptLinksOptions): KeptLinksController =>
     (id: OverviewId) => {
       const link = links.find((candidate) => candidate.id === id);
       if (link !== undefined) {
-        analytics.keptLinks.queue.keptLinkRemoved({ plan, captureSurface: surface, waitingFor: link.waitingFor });
+        analytics.keptLinks.queue.keptLinkRemoved({
+          plan,
+          captureSurface: surface,
+          waitingFor: link.waitingFor,
+          linkKind: keptLinkKind(link),
+        });
       }
       void captureStore.removeCapture(id).then(refresh);
     },
