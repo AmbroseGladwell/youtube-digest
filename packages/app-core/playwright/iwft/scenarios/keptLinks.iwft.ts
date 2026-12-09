@@ -5,6 +5,7 @@ import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimu
 import { Routes } from "../../../src/app/Routes.js";
 import { EndpointKey } from "../../network/EndpointKey.testHelper.js";
 import { keptHereBannerTestIds } from "../../../src/features/captures/components/KeptHereBanner/KeptHereBannerTestIds.js";
+import { queueLineTestIds } from "../../../src/features/captureQueue/components/QueueLine/QueueLineTestIds.js";
 import { keptLinksSectionTestIds } from "../../../src/features/captures/components/KeptLinksSection/KeptLinksSectionTestIds.js";
 import { makeAllSavedTestIds } from "../../../src/features/captures/components/MakeAllSaved/MakeAllSavedTestIds.js";
 import { makeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
@@ -251,4 +252,48 @@ test("removing a kept link offers Undo, which puts it back, and it goes only onc
   await expect
     .poll(() => propsOf(backendSimulator, "queue.keptLinkRemoved"))
     .toEqual([{ plan: "free", captureSurface: "web", waitingFor: "server", linkKind: "youtube" }]);
+});
+
+test("on a phone, the queue line opens the queue, which shows kept links by what they wait for and where they came from", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  await page.clock.install({ time: EVENING });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const kept = (id: string, waitingFor: "server" | "extension", url: string, title: string): Capture => ({
+    id: OverviewId.parse(id),
+    sourceKey: SourceKey.parse(waitingFor === "server" ? IWFT_VIDEO_ID : `kept:${id}`),
+    url,
+    keptAt: "2026-10-06T20:00:00.000Z",
+    keptFrom: "phone",
+    captureReason: null,
+    title,
+    thumbnailUrl: null,
+    fromPlaylist: null,
+    addedAt: null,
+    playlistIndex: null,
+    chosenAt: null,
+    stage: "kept",
+    source: null,
+    waitingFor,
+    resumesAt: waitingFor === "server" ? "2099-01-01T00:00:00.000Z" : null,
+    queueStatus: "waiting",
+    problem: null,
+  });
+  backendSimulator.captureStore.seed(kept("6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c", "server", VALID_URL, "The Simulated Video"));
+  backendSimulator.captureStore.seed(
+    kept("7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d", "extension", "https://bakingdays.example/crispy-rice-bars", "Crispy rice bars"),
+  );
+  backendSimulator.overviews.seed(makeOverview());
+  await launcher.launch(SIGNED_IN);
+
+  await page.getByTestId(queueLineTestIds.link).click();
+
+  const queue = await launcher.appShell.queuePage.verifyIsShown();
+  await queue.verifyKeptLinks(["The Simulated Video", "Crispy rice bars"]);
+  await expect(page.getByTestId(keptLinksSectionTestIds.server)).toContainText("The Simulated Video");
+  await expect(page.getByTestId(keptLinksSectionTestIds.extension)).toContainText("Crispy rice bars");
+  await expect(page.getByTestId(keptLinksSectionTestIds.status)).toHaveText([/From your phone/, /From your phone/]);
+  expect(backendSimulator.ourKey.generations()).toEqual([]);
 });

@@ -322,6 +322,35 @@ test("at the wall, Save it for now keeps the link with its transcript, makes not
   await launcher.savedItem.verifyIsShown("The Simulated Video");
 });
 
+test("on a phone, Save it for now keeps the link from the phone, and Show › No overview yet finds it", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  backendSimulator.ourKey.isAvailable();
+  backendSimulator.ourKey.monthHasMade({ ours: 5 });
+  await launcher.launch(SIGNED_IN_WITHOUT_A_KEY);
+  const dialog = await launcher.appShell.openNewOverview();
+  await dialog.form.submitUrl(VALID_URL);
+  await launcher.softWall.verifyOffersSaving(true);
+
+  await launcher.softWall.saveForNow();
+
+  await launcher.softWall.verifySaved("The Simulated Video");
+  expect(backendSimulator.ourKey.generations()).toEqual([]);
+  await expect
+    .poll(() => keptLinkEvents(backendSimulator, "savedWithoutOverview"))
+    .toEqual([{ plan: "free", captureSurface: "phone", transcribed: false, fromKeptLink: false }]);
+  const [capture] = await backendSimulator.captureStore.list();
+  expect(capture).toMatchObject({ stage: "saved", sourceKey: IWFT_VIDEO_ID, keptFrom: "phone" });
+  await launcher.softWall.savedDone();
+  await launcher.savedItem.showOnlyWithoutOverview();
+  await launcher.savedItem.verifyLibraryRow("The Simulated Video");
+  await launcher.savedItem.openFromLibrary("The Simulated Video");
+  await launcher.savedItem.verifyIsShown("The Simulated Video");
+});
+
 test("near the month's saves the wall counts what's left, and with none left it offers no save", async ({ launcher, backendSimulator }) => {
   backendSimulator.ourKey.isAvailable();
   backendSimulator.ourKey.monthHasMade({ ours: 5 });
