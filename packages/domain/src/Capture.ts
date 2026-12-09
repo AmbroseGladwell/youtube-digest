@@ -11,6 +11,9 @@ export const CAPTURE_CLAIMS_PATH = "/capture-claims";
 export const CaptureWait = z.enum(["turn", "server", "extension", "reset"]);
 export type CaptureWait = z.infer<typeof CaptureWait>;
 
+export const KeptLinkKind = z.enum(["youtube", "podcast", "tiktok", "article"]);
+export type KeptLinkKind = z.infer<typeof KeptLinkKind>;
+
 export const CaptureSurface = z.enum(["web", "phone", "panel", "playlist", "feed"]);
 export type CaptureSurface = z.infer<typeof CaptureSurface>;
 
