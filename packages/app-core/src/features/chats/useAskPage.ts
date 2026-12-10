@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { chatConversationId, chatOwner, chatRecordId, MAX_CHAT_PINS, type Chat, type OverviewId, type ProjectId } from "@overview/domain";
+import {
+  chatConversationId,
+  chatOwner,
+  chatRecordId,
+  MAX_CHAT_PINS,
+  type Chat,
+  type ChatAnswerSources,
+  type OverviewId,
+  type ProjectId,
+} from "@overview/domain";
 import type { AskOwner } from "@overview/sync";
 import { Routes } from "../../app/Routes.js";
 import { CONVERSATION_STATE } from "../reader/util/conversationFromLocation.js";
@@ -11,6 +20,7 @@ import { useDeleteChatMutation } from "./mutations/useDeleteChatMutation.js";
 import { useAskChatsQuery } from "./queries/askChatsQuery.js";
 import { UNDO_DELETE_MS, type PinnedItem } from "./useChatPanel.js";
 import { askScopeOf, useAskOver, type AskOverFrom } from "./useAskOver.js";
+import { useAnswersFrom } from "./useAnswersFrom.js";
 import { conversationSources } from "./util/conversationSources.js";
 
 const newConversationId = (): string => crypto.randomUUID();
@@ -38,6 +48,7 @@ export const useAskPage = (projectId: ProjectId | null, chatParam: string | null
   const [pinned, setPinned] = useState<PinnedItem[]>([]);
   const [removed, setRemoved] = useState<OverviewId[]>([]);
   const field = useRef<HTMLTextAreaElement | null>(null);
+  const answers = useAnswersFrom();
 
   const chats = stored.filter((chat) => chat.id !== deleting?.id);
   const chat = chats.find((each) => each.id === chatRecordId(owner, conversationId)) ?? null;
@@ -59,7 +70,12 @@ export const useAskPage = (projectId: ProjectId | null, chatParam: string | null
     void navigate(Routes.ask(at));
   };
 
-  const ask = (question: string, from: AskOverFrom, alsoPinned: readonly OverviewId[] = []) => {
+  const chooseAnswersFrom = (to: ChatAnswerSources) => {
+    analytics.ask.chat.answersFromChanged({ scope, from: answers.mode, to, plan });
+    answers.choose(to);
+  };
+
+  const ask = (question: string, from: AskOverFrom, alsoPinned: readonly OverviewId[] = [], answersFrom = answers.mode) => {
     const text = question.trim();
     if (text === "") {
       return;
@@ -74,6 +90,7 @@ export const useAskPage = (projectId: ProjectId | null, chatParam: string | null
         topics: pinned.flatMap((item) => (item.kind === "topic" ? [item.id] : [])),
       },
       setAside: removed,
+      answersFrom,
     });
     resetNext();
   };
@@ -183,6 +200,8 @@ export const useAskPage = (projectId: ProjectId | null, chatParam: string | null
     field,
     pinned,
     liveSources,
+    answersFrom: answers.mode,
+    chooseAnswersFrom,
     pin,
     unpin,
     removeSource,

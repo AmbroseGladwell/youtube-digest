@@ -1,3 +1,4 @@
+import { forgetAnswersFrom } from "../chats/answersFromStorage.js";
 import { forgetCaptureQueuePreferences } from "../captureQueue/captureQueuePreferencesStorage.js";
 import { forgetLibraryView } from "../library/libraryViewStorage.js";
 import { forgetReadingPositions } from "../transcripts/readingPositionStorage.js";
@@ -7,4 +8,5 @@ export const forgetAccountOnDevice = (accountId: string, storage: Storage = glob
   forgetLibraryView(accountId, storage);
   forgetCaptureQueuePreferences(accountId, storage);
   forgetReadingPositions(accountId, storage);
+  forgetAnswersFrom(accountId, storage);
 };

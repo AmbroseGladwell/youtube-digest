@@ -3,6 +3,7 @@ import { Routes } from "../../../../app/Routes.js";
 import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
 import type { PickedOverview } from "../../useAskOver.js";
 import { ChatSourceChip } from "../ChatSourceChip/ChatSourceChip.js";
+import { ChatStepMark } from "../ChatStepMark/ChatStepMark.js";
 import styles from "./AskPickingWait.module.scss";
 import { askPickingWaitTestIds } from "./AskPickingWaitTestIds.js";
 
@@ -23,29 +24,7 @@ export interface AskPickingWaitProps {
   onFollow: () => void;
 }
 
-type MarkState = "on" | "todo" | "done";
-
 const overviews = (count: number) => `${count} ${count === 1 ? "overview" : "overviews"}`;
-
-const Mark = ({ state }: { state: MarkState }) => {
-  return (
-    <svg className={`${styles.mark} ${styles[state]}`} viewBox="0 0 30 30" fill="none" aria-hidden="true">
-      {state === "done" ? (
-        <>
-          <circle className={styles.fill} cx="15" cy="13" r="8" />
-          <path className={styles.tick} d="M10.5 13.5l3 3 6-6.5" />
-        </>
-      ) : (
-        <>
-          <g className={styles.arc}>
-            <circle cx="15" cy="13" r="8" strokeDasharray="36 50" />
-          </g>
-          <rect className={styles.bar} x="8" y="25" width="14" height="2.5" rx="1.25" />
-        </>
-      )}
-    </svg>
-  );
-};
 
 const readingStep = (reading: boolean, picked: number, looked: number | undefined): string => {
   if (!reading) {
@@ -87,7 +66,7 @@ export const AskPickingWait = ({ phase, picked, looked, imageOf, holds, onOpened
           }}
           data-testid={askPickingWaitTestIds.read}
         >
-          <Mark state="done" />
+          <ChatStepMark state="done" drawn={false} />
           Read {overviews(picked.length)}
           <span className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`}>
             <StrokeIcon name="chevronDown" size={14} />
@@ -121,7 +100,7 @@ export const AskPickingWait = ({ phase, picked, looked, imageOf, holds, onOpened
   return (
     <div className={styles.root} data-testid={askPickingWaitTestIds.root}>
       <p className={`${styles.step} ${reading ? styles.stepDone : styles.stepOn}`} data-testid={askPickingWaitTestIds.step}>
-        <Mark state={reading ? "done" : "on"} />
+        <ChatStepMark state={reading ? "done" : "on"} />
         {reading ? (
           "Chosen"
         ) : (
@@ -136,7 +115,7 @@ export const AskPickingWait = ({ phase, picked, looked, imageOf, holds, onOpened
         </p>
       )}
       <p className={`${styles.step} ${reading ? styles.stepOn : styles.stepTodo}`} data-testid={askPickingWaitTestIds.step}>
-        <Mark state={reading ? "on" : "todo"} />
+        <ChatStepMark state={reading ? "on" : "todo"} />
         <span>
           {readingStep(reading, picked.length, looked)}
           {reading && <small> · Then the answer</small>}

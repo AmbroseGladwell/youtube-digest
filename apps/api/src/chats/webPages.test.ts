@@ -32,3 +32,19 @@ test("a page returned twice is read once, and an address that isn't a web page i
   assert.equal(pages.add("javascript:alert(1)"), null);
   assert.equal(withoutTracking("not a url"), null);
 });
+
+test("the reader's message keeps how many pages were read and the first twelve, in the order they came (design 315f)", () => {
+  const pages = new WebPages();
+  assert.deepEqual(pages.kept(), {});
+
+  for (let page = 1; page <= 30; page += 1) {
+    pages.add(`https://example.com/${page}`);
+  }
+
+  const kept = pages.kept();
+  assert.equal(kept.webPagesRead, 30);
+  assert.deepEqual(
+    kept.webPages?.map((page) => page.url),
+    Array.from({ length: 12 }, (_, at) => `https://example.com/${at + 1}`),
+  );
+});

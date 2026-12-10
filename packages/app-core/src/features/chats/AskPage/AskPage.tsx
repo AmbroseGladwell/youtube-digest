@@ -39,6 +39,11 @@ import { ChatMeterLine } from "../components/ChatMeterLine/ChatMeterLine.js";
 import { prefersReducedMotion } from "../../../util/prefersReducedMotion.js";
 import { ChatMonthLimit } from "../components/ChatMonthLimit/ChatMonthLimit.js";
 import { QuestionsOffer } from "../components/QuestionsOffer/QuestionsOffer.js";
+import { AnswersFromChooser } from "../components/AnswersFromChooser/AnswersFromChooser.js";
+import { AskedWithTag } from "../components/AskedWithTag/AskedWithTag.js";
+import { WebSearchWait } from "../components/WebSearchWait/WebSearchWait.js";
+import { answersFromWords } from "../util/answersFromWords.js";
+import { useAnswersFromLayout } from "../useAnswersFromLayout.js";
 import styles from "./AskPage.module.scss";
 import { askPageTestIds } from "./AskPageTestIds.js";
 
@@ -103,6 +108,7 @@ export const AskPage = () => {
   const { connection } = useSyncConnection();
   const analytics = useAnalytics();
   const isPhone = useIsPhone();
+  const fromLayout = useAnswersFromLayout();
   const online = useOnline();
   const usage = useChatUsageQuery().data ?? null;
   const projects = useProjectsQuery().data ?? [];
@@ -322,6 +328,7 @@ export const AskPage = () => {
     }
     return null;
   };
+  const fromWords = answersFromWords({ kind: scope });
   const field = waitInFieldOf() ?? (
     <ChatComposer
       ref={page.field}
@@ -332,9 +339,18 @@ export const AskPage = () => {
       onRemoveSource={page.removeSource}
       onClear={page.clearSources}
       value={draft}
-      placeholder={placeholderOf(isPhone, scope)}
+      placeholder={page.answersFrom === "web" ? fromWords.webPlaceholder : placeholderOf(isPhone, scope)}
       answering={answering}
       large={empty}
+      chooser={
+        <AnswersFromChooser
+          mode={page.answersFrom}
+          words={fromWords}
+          iconOnly={fromLayout.iconOnly}
+          asSheet={fromLayout.asSheet}
+          onChoose={page.chooseAnswersFrom}
+        />
+      }
       onChange={setDraft}
       onSend={() => send(draft)}
       onStop={page.stop}
@@ -350,6 +366,13 @@ export const AskPage = () => {
     </>
   );
 
+  const askAgain = (answerAt: number) => {
+    const asked = messages[answerAt - 1];
+    if (asked?.from === "reader") {
+      page.ask(asked.text, "typed", [], asked.answersFrom ?? "source");
+    }
+  };
+
   const answerOf = (message: Extract<ChatMessage, { from: "answer" }>, index: number) => (
     <AskAnswer
       reading={readAloudOf(index).reading}
@@ -364,6 +387,9 @@ export const AskPage = () => {
       imageOf={imageOf}
       onFollowed={followed}
       onSourcesOpened={(sources) => analytics.ask.chat.sourcesMenuOpened({ scope, sources })}
+      webUnavailable={message.webUnavailable === true}
+      onAskAgain={() => askAgain(index)}
+      onWebFollowed={() => analytics.ask.chat.webFollowed({ scope })}
       actions={(sources) => (
         <ChatAnswerActions
           answer={message.text}
@@ -493,6 +519,7 @@ export const AskPage = () => {
                         overviewOf={overviewOf}
                         onFollow={followed}
                       />
+                      <AskedWithTag mode={message.answersFrom} words={fromWords} />
                       <li className={styles.question} data-testid={askPageTestIds.question}>
                         {message.text}
                       </li>
@@ -508,6 +535,16 @@ export const AskPage = () => {
                           />
                         </li>
                       )}
+                      {message.webPagesRead !== undefined && (
+                        <li className={styles.picking}>
+                          <WebSearchWait
+                            pages={message.webPages ?? []}
+                            read={message.webPagesRead}
+                            answering
+                            onOpened={() => analytics.ask.chat.webPagesOpened({ scope })}
+                          />
+                        </li>
+                      )}
                     </Fragment>
                   ) : (
                     <li key={index} className={styles.answer} data-answer="" data-testid={askPageTestIds.answer}>
@@ -520,6 +557,7 @@ export const AskPage = () => {
                     {pending.status === "answering" && pending.sources !== null && (
                       <ChatDrewOn how="pinned" sources={pending.sources.pinned} overviewOf={overviewOf} onFollow={followed} />
                     )}
+                    <AskedWithTag mode={pending.answersFrom} words={fromWords} />
                     <li className={styles.question} data-testid={askPageTestIds.question}>
                       {pending.question}
                     </li>
@@ -537,9 +575,20 @@ export const AskPage = () => {
                           />
                         </div>
                       )}
+                      {pending.status === "answering" &&
+                        pending.web !== null &&
+                        (pending.picking === null || pending.picking === "reading") && (
+                          <div className={styles.picking}>
+                            <WebSearchWait
+                              pages={pending.web.pages}
+                              answering={pending.text !== "" || pending.sections.length > 0}
+                              onOpened={() => analytics.ask.chat.webPagesOpened({ scope })}
+                            />
+                          </div>
+                        )}
                       {(pending.status === "answering" || pending.status === "stopped") && (
                         <div className={styles.streaming} aria-busy={pending.status === "answering"}>
-                          {pending.status === "answering" && pending.picking === null && pending.text === "" ? (
+                          {pending.status === "answering" && pending.picking === null && pending.web === null && pending.text === "" ? (
                             <span className={styles.dots} aria-hidden="true" data-testid={askPageTestIds.dots}>
                               <span />
                               <span />
@@ -566,7 +615,7 @@ export const AskPage = () => {
                           <button
                             type="button"
                             className={styles.pill}
-                            onClick={() => page.ask(pending.question, "typed")}
+                            onClick={() => page.ask(pending.question, "typed", [], pending.answersFrom)}
                             data-testid={askPageTestIds.tryAgain}
                           >
                             <StrokeIcon name="rotateCw" size={15} />

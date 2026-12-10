@@ -3,7 +3,7 @@ import { LegalPage, type LegalSection } from "../LegalPage/LegalPage.js";
 import { LegalTable } from "../LegalTable/LegalTable.js";
 import { legalIdentity } from "../legalIdentity.js";
 
-export const PRIVACY_POLICY_UPDATED_ON = "2026-12-09";
+export const PRIVACY_POLICY_UPDATED_ON = "2026-12-10";
 
 const UNITED_STATES = "United States";
 
@@ -353,8 +353,8 @@ const sections: readonly LegalSection[] = [
           overviews, as before, those and the web, or the web only. With the web chosen, OpenAI searches the web as part of answering: it
           writes search queries from your question, the overview and the conversation, runs them through its web search, which may use
           another search provider, and reads the pages it finds. Nothing about your account goes with a search. The conversation keeps which
-          you chose for each question and the address and title of each web page an answer cites, and opening one takes you to that site,
-          under its own privacy policy.
+          you chose for each question, how many pages the search read with the address and title of the first twelve, and the address and
+          title of each web page an answer cites. Opening one takes you to that site, under its own privacy policy.
         </p>
         <p>
           The question and the answer are kept as a conversation in your library, under your account, and synced to your devices; your
@@ -700,8 +700,8 @@ const sections: readonly LegalSection[] = [
           database; any API keys you added; your settings; your sign-in state, and in the extension the server it talks to; where you got to
           in each transcript; which of a followed playlist's videos, and of a followed feed's entries, this device has seen; which of them
           you keep open in the queue, and when you last looked at each; when you chose to keep a project the app asked about after it was
-          left alone; feedback you closed without sending; and, before you have an account, the trial token that lets us read your first
-          link.
+          left alone; where you chose chat answers come from, so new chats start there; feedback you closed without sending; and, before you
+          have an account, the trial token that lets us read your first link.
         </p>
         <p>
           <strong>Analytics only</strong>, and deleted when you say no: your answer to the analytics question, the date you gave it, and,

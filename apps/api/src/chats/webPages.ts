@@ -1,4 +1,4 @@
-import type { WebCitation } from "@overview/domain";
+import { MAX_KEPT_WEB_PAGES, type WebCitation } from "@overview/domain";
 import { OPENAI_PRICING_URL } from "@overview/generation";
 
 export const WEB_SEARCH_PRICE = {
@@ -31,6 +31,11 @@ export const withoutTracking = (url: string): string | null => {
 };
 
 export const hostOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
+
+export interface KeptWebPages {
+  webPagesRead?: number;
+  webPages?: WebCitation[];
+}
 
 // The pages a web search returned, by address without its query; the title is the search's, or the host.
 export class WebPages {
@@ -65,6 +70,17 @@ export class WebPages {
 
   get size(): number {
     return this.#pages.size;
+  }
+
+  // What the reader's message keeps of them: how many, and the first few in the order they came.
+  kept(): KeptWebPages {
+    if (this.#pages.size === 0) {
+      return {};
+    }
+    return {
+      webPagesRead: this.#pages.size,
+      webPages: [...this.#pages.values()].slice(0, MAX_KEPT_WEB_PAGES).map((page) => ({ ...page })),
+    };
   }
 
   citationsOf(ids: readonly string[]): WebCitation[] {

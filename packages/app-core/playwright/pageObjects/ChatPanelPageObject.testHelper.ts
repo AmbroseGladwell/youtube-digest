@@ -30,6 +30,7 @@ import { chatPanelTestIds } from "../../src/features/chats/components/ChatPanel/
 import { noteAskFieldTestIds } from "../../src/features/chats/components/NoteAskField/NoteAskFieldTestIds.js";
 import { overviewActionsMenuTestIds } from "../../src/features/reader/components/OverviewActionsMenu/OverviewActionsMenuTestIds.js";
 import { readAlongNoteTestIds } from "../../src/features/reader/components/ReadAlongNote/ReadAlongNoteTestIds.js";
+import { AnswersFromPageObject } from "./AnswersFromPageObject.testHelper.js";
 import { PageObject } from "./PageObject.testHelper.js";
 import { SettingsPageObject } from "./SettingsPageObject.testHelper.js";
 
@@ -37,6 +38,10 @@ export class ChatPanelPageObject extends PageObject {
   private panel = () => this.page.getByTestId(chatPanelTestIds.root);
   private field = () => this.panel().getByTestId(chatFieldTestIds.input);
   private answers = () => this.panel().getByTestId(chatAnswerTestIds.root);
+
+  get answersFrom(): AnswersFromPageObject {
+    return new AnswersFromPageObject(this.testContext, this.panel());
+  }
 
   askInNote = (question: string) =>
     this.step(`askInNote ${question}`, async () => {
@@ -89,6 +94,9 @@ export class ChatPanelPageObject extends PageObject {
 
   clickSuggestion = (index: number) =>
     this.step(`clickSuggestion ${index}`, () => this.click(this.panel().getByTestId(chatPanelTestIds.suggestion).nth(index)));
+
+  verifyPlaceholderReads = (text: string) =>
+    this.step(`verifyPlaceholderReads ${text}`, () => expect(this.field()).toHaveAttribute("placeholder", text));
 
   type = (text: string) => this.step(`type ${text}`, () => this.field().fill(text));
 

@@ -140,3 +140,21 @@
     margin-bottom: 0.125rem;
   }
 }
+
+// Design 315a-3 (.ask.w5a2).
+.stacked {
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+  padding: 0.875rem 0.625rem 0.625rem 1.125rem;
+
+  .input {
+    flex: 1 0 100%;
+    order: -1;
+    padding: 0 0.5rem 0 0;
+  }
+
+  .send,
+  .stop {
+    margin-left: auto;
+  }
+}
