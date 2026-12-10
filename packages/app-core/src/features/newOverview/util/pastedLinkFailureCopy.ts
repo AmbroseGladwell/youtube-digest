@@ -9,6 +9,7 @@ export interface PastedLinkFailureCopy extends ArticleFailureCopy {
   href: string | null;
   after: string | null;
   sentToExtension: boolean;
+  keepable: boolean;
 }
 
 const plain = (title: string, body: string, way: "tryAgain" | "tryAnother", wayLabel: string): PastedLinkFailureCopy => ({
@@ -19,6 +20,7 @@ const plain = (title: string, body: string, way: "tryAgain" | "tryAnother", wayL
   href: null,
   after: null,
   sentToExtension: false,
+  keepable: false,
 });
 
 const elsewhere = (url: string, place: ReaderPlace, title: string, why: string): PastedLinkFailureCopy => {
@@ -32,6 +34,7 @@ const elsewhere = (url: string, place: ReaderPlace, title: string, why: string):
         href: url,
         after: "Then press Create overview in the side panel.",
         sentToExtension: true,
+        keepable: true,
       };
     case "computer":
       return {
@@ -42,9 +45,13 @@ const elsewhere = (url: string, place: ReaderPlace, title: string, why: string):
         href: CHROME_EXTENSION_URL,
         after: null,
         sentToExtension: true,
+        keepable: true,
       };
     case "phone":
-      return plain(title, `${why} On a computer, the Chrome extension can read it. Nothing counted.`, "tryAnother", "Try another link");
+      return {
+        ...plain(title, `${why} On a computer, the Chrome extension can read it. Nothing counted.`, "tryAnother", "Try another link"),
+        keepable: true,
+      };
   }
 };
 

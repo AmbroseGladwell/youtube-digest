@@ -29,6 +29,14 @@ test("free text or a URL in a property is refused, whether declared or not", () 
   assert.equal(parseAnalyticsEvent({ name: "mcp.consentScreen.approved", props: { note: "what the reader typed" }, at: AT }), null);
 });
 
+test("a kept link's events from a client older than linkKind still count, and a newer one's kind is checked", () => {
+  const made = { plan: "free", captureSurface: "panel", keptFrom: "phone", waitingFor: "extension", waitedMinutes: 3, byExtension: true };
+  const name = "keptLinks.queue.keptLinkMade";
+  assert.notEqual(parseAnalyticsEvent({ name, props: made, at: AT }), null);
+  assert.notEqual(parseAnalyticsEvent({ name, props: { ...made, linkKind: "article" }, at: AT }), null);
+  assert.equal(parseAnalyticsEvent({ name, props: { ...made, linkKind: "recipe" }, at: AT }), null);
+});
+
 test("an older client's event still counts without a property added since, and a newer one's is checked", () => {
   const finished = {
     overviewId: "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60",

@@ -18,11 +18,16 @@ describe("pastedLinkFailureCopy", () => {
     expect(copy.wayLabel).toBe("Get the extension on the Chrome Web Store");
   });
 
-  it("offers a phone another link, since there is no extension there", () => {
+  it("offers a phone another link, since there is no extension there, and lets it keep this one for the extension", () => {
     const copy = pastedLinkFailureCopy({ status: "failed", reason: "blocked" }, URL_OF_PAGE, "phone");
     expect(copy.href).toBeNull();
     expect(copy.wayLabel).toBe("Try another link");
     expect(copy.sentToExtension).toBe(false);
+    expect(copy.keepable).toBe(true);
+  });
+
+  it("never offers to keep a link the extension couldn't read either", () => {
+    expect(pastedLinkFailureCopy({ status: "failed", reason: "not-found" }, URL_OF_PAGE, "phone").keepable).toBe(false);
   });
 
   it("doesn't send anyone to the extension for a link that isn't an article", () => {
