@@ -105,7 +105,10 @@ export type StrokeIconName =
   | "rss"
   | "listPlay"
   | "sortNewest"
-  | "image";
+  | "image"
+  | "globe"
+  | "library"
+  | "file";
 
 export interface StrokeIconProps {
   name: StrokeIconName;
@@ -728,6 +731,29 @@ const GEOMETRY: Record<StrokeIconName, ReactNode> = {
       <path d="M17 15v6l4-3z" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
+    </>
+  ),
+  library: (
+    <>
+      <path d="m16 6 4 14" />
+      <path d="M12 6v14" />
+      <path d="M8 8v12" />
+      <path d="M4 4v16" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      <path d="M16 13H8" />
+      <path d="M16 17H8" />
+    </>
+  ),
   sortNewest: (
     <>
       <path d="m3 16 4 4 4-4" />
@@ -738,6 +764,8 @@ const GEOMETRY: Record<StrokeIconName, ReactNode> = {
     </>
   ),
 };
+
+export const strokeIconPaths = (name: StrokeIconName): ReactNode => GEOMETRY[name];
 
 export const StrokeIcon = ({ name, size = 14, weight = 2.25 }: StrokeIconProps) => {
   return (

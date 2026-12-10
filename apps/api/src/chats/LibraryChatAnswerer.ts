@@ -431,6 +431,7 @@ export class LibraryChatAnswerer {
             ...(setAsideNow.length === 0 ? {} : { setAside: setAsideNow.map((source) => source.label) }),
             ...(sentMinutes.length === 0 ? {} : { minutes: sentMinutes }),
             ...(answersFrom === "source" ? {} : { answersFrom }),
+            ...(web === null ? {} : web.pages.kept()),
           },
           {
             from: "answer",

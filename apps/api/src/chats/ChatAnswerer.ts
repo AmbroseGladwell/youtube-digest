@@ -308,6 +308,7 @@ export class ChatAnswerer {
             ...(sources.setAside.length === 0 ? {} : { setAside: sources.setAside }),
             ...(question.searchLibrary ? {} : { searchedLibrary: false as const }),
             ...(answersFrom === "source" ? {} : { answersFrom }),
+            ...(web === null ? {} : web.pages.kept()),
             ...(sources.minutes.length === 0
               ? {}
               : {

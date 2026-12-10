@@ -10,7 +10,7 @@ import type {
 
 export type ChatOutcome = Extract<ChatStreamEvent, { type: "answered" | "failed" }>;
 export type AskOwner = { kind: "library" } | { kind: "project"; id: ProjectId };
-export type AskQuestionInput = Pick<ChatQuestionInput, "conversationId" | "text" | "pins" | "setAside">;
+export type AskQuestionInput = Pick<ChatQuestionInput, "conversationId" | "text" | "pins" | "setAside" | "answersFrom">;
 
 export type ChatProgress = Extract<ChatStreamEvent, { type: "sources" | "section" | "picking" | "picked" | "searching" | "reading" }>;
 

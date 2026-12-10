@@ -80,6 +80,7 @@ export const BACKING_RELATION = "Based on";
 export const relationLabel = (relation: string): string => (relation === "Supports" || relation === "" ? BACKING_RELATION : relation);
 
 export const MAX_CHAT_SOURCES = 200;
+export const MAX_KEPT_WEB_PAGES = 12;
 export const MAX_CHAT_PICKS = 5;
 export const MAX_CHAT_MINUTES = 24;
 
@@ -120,6 +121,9 @@ export const ChatMessage = z.discriminatedUnion("from", [
     picked: z.array(OverviewId).max(MAX_CHAT_PICKS).optional(),
     // Where the reader chose answers come from (OV-315); absent is only the source.
     answersFrom: z.enum(["both", "web"]).optional(),
+    // How many pages the web search read for it, and the first of them, for "Read 31 pages from the web" (design 315f).
+    webPagesRead: z.number().int().nonnegative().optional(),
+    webPages: z.array(WebCitation).max(MAX_KEPT_WEB_PAGES).optional(),
     // False when the reader turned Search my library off for this question: only pins were read (OV-354).
     searchedLibrary: z.literal(false).optional(),
     // Minutes of other overviews' transcripts sent with this question, by passage id (OV-352).

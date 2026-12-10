@@ -3,6 +3,7 @@ import {
   chatRecordId,
   MAX_CHAT_PINS,
   type Chat,
+  type ChatAnswerSources,
   type ChatSourceKind,
   type OverviewId,
   type ProjectId,
@@ -14,6 +15,7 @@ import { chatKeys } from "./chatKeys.js";
 import { useDeleteChatMutation } from "./mutations/useDeleteChatMutation.js";
 import { useChatsQuery } from "./queries/chatsQuery.js";
 import { useAskQuestion, type AskedFrom, type AskExtras } from "./useAskQuestion.js";
+import { useAnswersFrom } from "./useAnswersFrom.js";
 import { conversationSources } from "./util/conversationSources.js";
 import { firstQuestionOf, lastActive } from "./util/conversationLine.js";
 
@@ -71,6 +73,7 @@ export const useChatPanel = (overviewId: OverviewId, about: ChatSourceKind) => {
   const [searchChoice, setSearchChoice] = useState<boolean | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const field = useRef<HTMLTextAreaElement | null>(null);
+  const answers = useAnswersFrom();
   const idOf = (chat: Chat) => chat.id.slice(overviewId.length + 1);
 
   const chats = stored.filter((chat) => chat.id !== deleting?.id);
@@ -81,7 +84,11 @@ export const useChatPanel = (overviewId: OverviewId, about: ChatSourceKind) => {
     setRemoved([]);
     setSearchChoice(null);
   };
-  const extras = (): AskExtras => ({
+  const chooseAnswersFrom = (to: ChatAnswerSources) => {
+    analytics.reader.chat.answersFromChanged({ overviewId, from: answers.mode, to, plan });
+    answers.choose(to);
+  };
+  const extras = (answersFrom: ChatAnswerSources = answers.mode): AskExtras => ({
     pins: {
       overviews: pinned.flatMap((item) => (item.kind === "overview" ? [item.id] : [])),
       projects: pinned.flatMap((item) => (item.kind === "project" ? [item.id] : [])),
@@ -89,6 +96,7 @@ export const useChatPanel = (overviewId: OverviewId, about: ChatSourceKind) => {
     },
     setAside: removed,
     searchLibrary,
+    answersFrom,
   });
   const pin = (item: PinnedItem) => {
     if (pinned.length + sources.live.length >= MAX_CHAT_PINS || pinned.some((each) => each.id === item.id)) {
@@ -161,12 +169,12 @@ export const useChatPanel = (overviewId: OverviewId, about: ChatSourceKind) => {
     setFocusedMessage(null);
   };
 
-  const ask = (question: string, from: AskedFrom) => {
+  const ask = (question: string, from: AskedFrom, answersFrom = answers.mode) => {
     if (question === "") {
       return;
     }
     if (open && view === "conversation") {
-      void asking.ask(conversationId, question, from, extras());
+      void asking.ask(conversationId, question, from, extras(answersFrom));
       resetNext();
       return;
     }
@@ -176,7 +184,7 @@ export const useChatPanel = (overviewId: OverviewId, about: ChatSourceKind) => {
       show(from);
     }
     focusField();
-    void asking.ask(fresh, question, from, extras());
+    void asking.ask(fresh, question, from, extras(answersFrom));
   };
 
   const openLatest = () => {
@@ -296,6 +304,8 @@ export const useChatPanel = (overviewId: OverviewId, about: ChatSourceKind) => {
     pinned,
     liveSources: sources.live.filter((source) => !removed.includes(source.overviewId)),
     searchLibrary,
+    answersFrom: answers.mode,
+    chooseAnswersFrom,
     pin,
     unpin,
     removeSource,

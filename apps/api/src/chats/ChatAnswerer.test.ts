@@ -1249,6 +1249,11 @@ test("source and web: asked through the web search with its rule last, pages str
   assert.equal(text, "Three to five grams a day, and the research agrees.");
   const [reader, reply] = answered(response.body).messages;
   assert.equal(reader?.from === "reader" ? reader.answersFrom : null, "both");
+  assert.equal(reader?.from === "reader" ? reader.webPagesRead : null, 2);
+  assert.deepEqual(reader?.from === "reader" ? reader.webPages : null, [
+    { url: GOV, title: "Capital Gains Tax: rates" },
+    { url: "https://pubmed.ncbi.nlm.nih.gov/123/", title: "pubmed.ncbi.nlm.nih.gov" },
+  ]);
   assert.deepEqual(reply?.from === "answer" ? reply.citations : null, [
     { startMs: 61_000, endMs: 70_000 },
     { url: GOV, title: "Capital Gains Tax: rates" },

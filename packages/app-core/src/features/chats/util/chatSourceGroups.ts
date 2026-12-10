@@ -1,8 +1,11 @@
-import { relationLabel, type ChatAnswerSections, type ChatCitation } from "@overview/domain";
+import { isWebCitation, relationLabel, type ChatAnswerSections, type ChatCitation } from "@overview/domain";
 
 export const citationKey = (citation: ChatCitation): string => {
   if ("chatId" in citation) {
     return `c:${citation.chatId}`;
+  }
+  if (isWebCitation(citation)) {
+    return `w:${citation.url}`;
   }
   if ("overviewId" in citation) {
     return `o:${citation.overviewId}:${citation.item?.part ?? ""}:${citation.item?.index ?? ""}:${citation.range?.startMs ?? ""}:${citation.paragraph ?? ""}`;
@@ -22,3 +25,21 @@ export const byRelation = (sources: ChatAnswerSections["introSources"]) => {
   }
   return [...groups.entries()];
 };
+
+export type SourceOrigin = "source" | "overviews" | "web";
+
+export const SOURCE_ORIGINS: readonly SourceOrigin[] = ["source", "overviews", "web"];
+
+// Where a point came from, kept apart (design 315g): its own source, other overviews, or the web.
+export const originOf = (citation: ChatCitation): SourceOrigin => {
+  if (isWebCitation(citation)) {
+    return "web";
+  }
+  return "overviewId" in citation ? "overviews" : "source";
+};
+
+export const byOrigin = (cited: readonly ChatCitation[]): [SourceOrigin, ChatCitation[]][] =>
+  SOURCE_ORIGINS.map((origin): [SourceOrigin, ChatCitation[]] => [
+    origin,
+    cited.filter((citation) => originOf(citation) === origin),
+  ]).filter(([, held]) => held.length > 0);

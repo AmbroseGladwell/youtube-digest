@@ -100,7 +100,7 @@ test.describe("Ask", () => {
     expect(backendSimulator.chats.questions()[0]).toMatchObject({ overviewId: "library", pins: { overviews: [], projects: [] } });
     await ask.verifyReadLineReads(0, "Read 2 overviews");
     await ask.verifySectionsRead(0, ["Beans every day", "Takeaway"]);
-    await ask.verifySectionSourcesRead(0, 0, [`Based on${PLANTS}${STEW}`]);
+    await ask.verifySectionSourcesRead(0, 0, [`Your overviews${PLANTS}${STEW}`]);
     await ask.verifyStatsReads(0, "Looked across your 3 overviews · read 2 in full");
     await ask.verifyAnnouncement("Answer ready");
     await expect(page).toHaveURL(/\/ask\?chat=/);
@@ -533,7 +533,7 @@ test.describe("Ask", () => {
     await ask.ask("What should I read for my gut?");
 
     await ask.verifyBoldRead(0, ["beans", "Eat more plants"]);
-    await ask.verifySectionSourcesRead(0, 0, [`Based on${PLANTS} · Key point 2${STEW}+1`]);
+    await ask.verifySectionSourcesRead(0, 0, [`Your overviews${PLANTS} · Key point 2${STEW}+1`]);
     await ask.verifySectionSourcesFold(0, 0, 2, 1, 3);
     await ask.verifyItemSourcesRead(0, 0, 0, [`${PLANTS} · Key point 2`]);
     await ask.verifyLatestQuestionInView();

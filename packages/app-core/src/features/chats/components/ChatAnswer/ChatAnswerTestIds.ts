@@ -15,4 +15,8 @@ export const chatAnswerTestIds = {
   readOnPage: "ChatAnswer.readOnPage",
   settingsLink: "ChatAnswer.settingsLink",
   showOnPage: "ChatAnswer.showOnPage",
+  origin: "ChatAnswer.origin",
+  notFrom: "ChatAnswer.notFrom",
+  webUnavailable: "ChatAnswer.webUnavailable",
+  askAgain: "ChatAnswer.askAgain",
 };

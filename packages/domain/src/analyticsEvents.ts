@@ -24,6 +24,7 @@ import { SectionsEnabled } from "./Settings.js";
 import { ChosenAssistant, FollowUpAssistant } from "./FollowUpAssistant.js";
 import { OnboardingStep } from "./OnboardingStep.js";
 import { FeedbackKind } from "./FeedbackKind.js";
+import { ChatAnswerSources } from "./ChatQuestionRequest.js";
 
 // What onboarding's link turned out to be, on every event after Start (327s).
 const OnboardingKind = z.enum(["video", "article", "recipe", "podcast"]);
@@ -111,7 +112,7 @@ const ChatAskedFrom = z.enum(["question", "typed"]);
 const ChatOpenedFrom = z.enum(["question", "typed", "menu", "conversationsLink", "receipt", "askDrawer"]);
 // A video, an episode, an article or a recipe page: what a chat is about (OV-320).
 const ChatAbout = z.enum(["video", "episode", "article", "post", "recipe"]);
-const ChatCitationTarget = z.enum(["source", "overview", "conversation", "deletedConversation", "otherOverview"]);
+const ChatCitationTarget = z.enum(["source", "overview", "conversation", "deletedConversation", "otherOverview", "web"]);
 const AskScope = z.enum(["library", "project"]);
 const ReadAloudScope = z.enum(["overview", "library", "project"]);
 const ManageTopicsFrom = z.enum(["sidebar", "filterMenu", "topicPage"]);
@@ -508,9 +509,16 @@ export const analyticsEvents = {
           pinnedTopics: z.number().int().nonnegative().optional(),
           setAside: z.number().int().nonnegative().optional(),
           searchLibrary: z.boolean().optional(),
+          answersFrom: ChatAnswerSources.optional(),
           plan: Plan.optional(),
         },
       ),
+      answersFromChanged: event("The reader changes where answers come from in an overview's chat, from what to what (OV-315)", {
+        from: ChatAnswerSources,
+        to: ChatAnswerSources,
+        plan: Plan.optional(),
+      }),
+      webPagesOpened: event("The reader opens the line naming the web pages an answer read (OV-315)"),
       sourcesAdded: event(
         "A question's answer began, with how many overviews it read as pinned and how many search found, counted by code",
         {
@@ -534,8 +542,14 @@ export const analyticsEvents = {
         overviewCitations: z.number().int().nonnegative(),
         conversationCitations: z.number().int().nonnegative(),
         otherOverviewCitations: z.number().int().nonnegative(),
+        answersFrom: ChatAnswerSources.optional(),
+        webCitations: z.number().int().nonnegative().optional(),
+        webUnavailable: z.boolean().optional(),
+        plan: Plan.optional(),
       }),
-      answerFailed: event("An answer failed while it was being written, so nothing was stored or counted"),
+      answerFailed: event("An answer failed while it was being written, so nothing was stored or counted", {
+        answersFrom: ChatAnswerSources.optional(),
+      }),
       waited: event("A question was turned away by a wait, and which, and what it was about", { wait: ChatWait, about: ChatAbout }),
       citationFollowed: event(
         "The reader follows an answer's citation, and to what; to the overview, which part and, unless it changed since, which item, never its text",
@@ -1736,9 +1750,16 @@ export const analyticsEvents = {
           pinnedProjects: z.number().int().nonnegative(),
           pinnedTopics: z.number().int().nonnegative().optional(),
           setAside: z.number().int().nonnegative(),
+          answersFrom: ChatAnswerSources.optional(),
           plan: Plan.optional(),
         },
       ),
+      answersFromChanged: event("The reader changes where Ask answers come from, over what, from what to what (OV-315)", {
+        scope: AskScope,
+        from: ChatAnswerSources,
+        to: ChatAnswerSources,
+        plan: Plan.optional(),
+      }),
       picked: event("An Ask question chose what to read, with how many overviews and how many it looked across, counted by code", {
         scope: AskScope,
         overviews: z.number().int().nonnegative(),
@@ -1748,8 +1769,15 @@ export const analyticsEvents = {
         scope: AskScope,
         sections: z.number().int().nonnegative(),
         overviewCitations: z.number().int().nonnegative(),
+        answersFrom: ChatAnswerSources.optional(),
+        webCitations: z.number().int().nonnegative().optional(),
+        webUnavailable: z.boolean().optional(),
+        plan: Plan.optional(),
       }),
-      answerFailed: event("An Ask answer failed while it was being written, so nothing was stored or counted", { scope: AskScope }),
+      answerFailed: event("An Ask answer failed while it was being written, so nothing was stored or counted", {
+        scope: AskScope,
+        answersFrom: ChatAnswerSources.optional(),
+      }),
       waited: event("An Ask question was turned away by a wait, and which", { scope: AskScope, wait: ChatWait }),
       stopped: event("The reader stops an Ask answer while it is being written; it isn't stored or counted", { scope: AskScope }),
       answerCopied: event("The reader copies an Ask answer", { scope: AskScope }),
@@ -1758,6 +1786,8 @@ export const analyticsEvents = {
         sources: z.number().int().nonnegative(),
       }),
       readOpened: event("The reader opens the line naming the overviews an Ask answer read", { scope: AskScope }),
+      webPagesOpened: event("The reader opens the line naming the web pages an Ask answer read (OV-315)", { scope: AskScope }),
+      webFollowed: event("The reader follows a web page an Ask answer cited (OV-315)", { scope: AskScope }),
       sourcePinned: event('The reader pins an overview, a project or a topic with "@" on the Ask page', {
         scope: AskScope,
         kind: z.enum(["overview", "project", "topic"]),

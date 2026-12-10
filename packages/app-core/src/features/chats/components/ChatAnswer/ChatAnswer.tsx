@@ -4,6 +4,8 @@ import {
   formatTimestamp,
   holdsCodeBlock,
   type ArticlePlace,
+  BACKING_RELATION,
+  type ChatAnswerSection,
   type ChatAnswerSections,
   type ChatCitation,
   type ChatSourceKind,
@@ -14,8 +16,10 @@ import {
   type TimeRange,
   type VideoSource,
   isParagraphCitation,
+  isWebCitation,
+  type WebCitation,
 } from "@overview/domain";
-import { StrokeIcon } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
+import { StrokeIcon, type StrokeIconName } from "../../../../components/shared/StrokeIcon/StrokeIcon.js";
 import { ChatCitationPill } from "../ChatCitationPill/ChatCitationPill.js";
 import { ChatChipRow } from "../ChatChipRow/ChatChipRow.js";
 import { ChatAnswerText } from "../ChatAnswerText/ChatAnswerText.js";
@@ -27,13 +31,14 @@ import {
 } from "../ChatOtherOverviewCitation/ChatOtherOverviewCitation.js";
 import { ChatOverviewCitation, type ChatOverviewCitationProps } from "../ChatOverviewCitation/ChatOverviewCitation.js";
 import { ChatParagraphCitation } from "../ChatParagraphCitation/ChatParagraphCitation.js";
+import { ChatWebCitation } from "../ChatWebCitation/ChatWebCitation.js";
 import type { ShowOnPage } from "../../../reader/useShowOnPage.js";
 import { useDismissOnOutside } from "../../../../util/useDismissOnOutside.js";
 import { SpokenSentenceProvider, useBlockReading, type ReadingAnswer } from "../../readAloud/SpokenSentenceContext.js";
 import { ChatSentence } from "../ChatSentence/ChatSentence.js";
 import { useTallerThanView } from "../../readAloud/useTallerThanView.js";
 import { chatWords } from "../../util/chatWords.js";
-import { byRelation, citationKey } from "../../util/chatSourceGroups.js";
+import { byOrigin, byRelation, citationKey, type SourceOrigin } from "../../util/chatSourceGroups.js";
 import { overviewCitationViews } from "../../util/overviewCitationView.js";
 import styles from "./ChatAnswer.module.scss";
 import { chatAnswerTestIds } from "./ChatAnswerTestIds.js";
@@ -72,6 +77,10 @@ export interface ChatAnswerProps {
   actions?: ((sources: ReactNode) => ReactNode) | undefined;
   reading?: ReadingAnswer | null | undefined;
   top?: ReactNode;
+  // Asked with the web, but the search failed, so it came from the source alone (design 315j-2).
+  webUnavailable?: boolean | undefined;
+  onAskAgain?: (() => void) | undefined;
+  onWebFollowed?: (() => void) | undefined;
 }
 
 export interface ChatChip {
@@ -127,13 +136,23 @@ export const ChatAnswer = ({
   actions,
   reading = null,
   top,
+  webUnavailable = false,
+  onAskAgain,
+  onWebFollowed,
 }: ChatAnswerProps) => {
   const root = useRef<HTMLDivElement | null>(null);
   const taller = useTallerThanView(root);
   const stretches = video === null ? [] : stretchesOf(citations);
   const parts = overviewCitationViews(overview, citations);
   const others = otherOverviewsOf(citations);
-  const notCovered = !inSource && !citations.some((citation) => "part" in citation) && others.length === 0;
+  const words = chatWords(about, articleText !== null);
+  const notCovered = !inSource && !citations.some((citation) => "part" in citation || isWebCitation(citation)) && others.length === 0;
+  const origins: SourceOriginLabels = {
+    source: `From the ${words.noun}`,
+    sourceIcon: about === "video" || about === "episode" ? "play" : "file",
+    overviews: "Your overviews",
+    notFrom: words.notCovered,
+  };
 
   const chipsOf = (cited: readonly ChatCitation[]): ChatChip[] => {
     const own = overviewCitationViews(overview, cited).map((view, index) => ({
@@ -180,7 +199,11 @@ export const ChatAnswer = ({
         ),
       };
     });
-    return [...own, ...times, ...paragraphs, ...elsewhere];
+    const web = cited.filter(isWebCitation).map((citation) => ({
+      label: citation.url,
+      chip: <ChatWebCitation key={citation.url} citation={citation} onFollowed={onWebFollowed} />,
+    }));
+    return [...own, ...times, ...paragraphs, ...elsewhere, ...web];
   };
 
   const listed = citations
@@ -189,17 +212,23 @@ export const ChatAnswer = ({
   const sourcesMenu =
     sections === undefined || listed.length === 0 ? null : (
       <ChatSourcesMenu count={listed.length} onOpened={onSourcesOpened}>
-        {chipsOf(listed).map((each) => each.chip)}
+        <WebSourcesSplit
+          sourceLabel={origins.source}
+          chips={chipsOf(listed.filter((citation) => !isWebCitation(citation))).map((each) => each.chip)}
+          web={listed.filter(isWebCitation)}
+          onWebFollowed={onWebFollowed}
+        />
       </ChatSourcesMenu>
     );
   return (
     <SpokenSentenceProvider value={reading}>
       <div className={`${styles.root} ${arrived ? styles.arrived : ""}`} ref={root} data-testid={chatAnswerTestIds.root}>
         {taller && top !== undefined && <div className={styles.top}>{top}</div>}
+        {webUnavailable && <WebUnavailableNote from={`the ${words.noun}`} onAskAgain={onAskAgain} />}
         {notCovered && (
           <p className={styles.notInSourceLabel} data-testid={chatAnswerTestIds.notInSource}>
-            <StrokeIcon name="ban" size={14} />
-            {chatWords(about, articleText !== null).notCovered}
+            <StrokeIcon name="lightbulb" size={13} />
+            {words.notCovered}
           </p>
         )}
         {sections === undefined ? (
@@ -208,7 +237,7 @@ export const ChatAnswer = ({
           </div>
         ) : (
           <div className={styles.text} data-testid={chatAnswerTestIds.text}>
-            <ChatAnswerSectionsView sections={sections} chipsOf={chipsOf} />
+            <ChatAnswerSectionsView sections={sections} chipsOf={chipsOf} origins={origins} />
           </div>
         )}
         {notCovered && page !== null && page.onPage === null && (
@@ -317,26 +346,68 @@ const ChatItemText = ({ text, place }: ChatItemTextProps) => {
   );
 };
 
+// What each group of a point's sources is called, by where it came from (design 315g).
+export interface SourceOriginLabels {
+  source: string;
+  sourceIcon: StrokeIconName;
+  overviews: string;
+  notFrom: string;
+}
+
+const originIconOf = (origin: SourceOrigin, origins: SourceOriginLabels | undefined): StrokeIconName => {
+  if (origin === "web") {
+    return "globe";
+  }
+  return origin === "overviews" ? "fileText" : (origins?.sourceIcon ?? "play");
+};
+
+const sourcesCited = (section: ChatAnswerSection): number =>
+  section.sources.length + [...section.numbered, ...section.bullets].reduce((sum, item) => sum + item.sources.length, 0);
+
 export interface ChatAnswerSectionsViewProps {
   sections: Pick<ChatAnswerSections, "intro" | "introSources" | "sections"> & { takeaway?: string };
   chipsOf?: ((cited: readonly ChatCitation[]) => ChatChip[]) | undefined;
+  origins?: SourceOriginLabels | undefined;
 }
 
-export const ChatAnswerSectionsView = ({ sections, chipsOf }: ChatAnswerSectionsViewProps) => {
+export const ChatAnswerSectionsView = ({ sections, chipsOf, origins }: ChatAnswerSectionsViewProps) => {
   const row = (cited: readonly ChatCitation[]) => {
     const chips = chipsOf?.(cited) ?? [];
     return <ChatChipRow chips={chips.map((each) => each.chip)} labels={chips.map((each) => each.label)} />;
   };
+  const originLabel = (origin: SourceOrigin) => (origin === "web" ? "From the web" : (origins?.[origin] ?? BACKING_RELATION));
+  const originRows = (cited: readonly ChatCitation[]) =>
+    byOrigin(cited).map(([origin, held]) => (
+      <div key={origin} className={styles.origin} data-origin={origin} data-testid={chatAnswerTestIds.origin}>
+        <p className={styles.originLabel}>
+          <StrokeIcon name={originIconOf(origin, origins)} size={12} />
+          {originLabel(origin)}
+        </p>
+        {row(held)}
+      </div>
+    ));
   const sourceRow = (sources: ChatAnswerSections["introSources"]) =>
     chipsOf === undefined || sources.length === 0 ? null : (
       <div className={styles.sectionSources} data-testid={chatAnswerTestIds.sectionSources}>
-        {byRelation(sources).map(([relation, cited]) => (
-          <div key={relation} className={styles.relation}>
-            <p className={styles.relationLabel}>{relation}</p>
-            {row(cited)}
-          </div>
-        ))}
+        {byRelation(sources).map(([relation, cited]) =>
+          origins !== undefined && relation === BACKING_RELATION ? (
+            originRows(cited)
+          ) : (
+            <div key={relation} className={styles.relation}>
+              <p className={styles.relationLabel}>{relation}</p>
+              {row(cited)}
+            </div>
+          ),
+        )}
       </div>
+    );
+  const someCited = sections.introSources.length > 0 || sections.sections.some((section) => sourcesCited(section) > 0);
+  const notFromRow = (section: ChatAnswerSection) =>
+    chipsOf === undefined || origins === undefined || !someCited || sourcesCited(section) > 0 ? null : (
+      <p className={styles.notFrom} data-testid={chatAnswerTestIds.notFrom}>
+        <StrokeIcon name="lightbulb" size={13} />
+        {origins.notFrom}
+      </p>
     );
   return (
     <>
@@ -379,6 +450,7 @@ export const ChatAnswerSectionsView = ({ sections, chipsOf }: ChatAnswerSections
             </ul>
           )}
           {sourceRow(section.sources)}
+          {notFromRow(section)}
         </section>
       ))}
       {sections.takeaway !== undefined && sections.takeaway !== "" && (
@@ -474,3 +546,53 @@ const ShowOnPageLink = ({ page, place }: ShowOnPageLinkProps) => {
     </a>
   );
 };
+
+export interface WebSourcesSplitProps {
+  sourceLabel: string;
+  chips: readonly ReactNode[];
+  web: readonly WebCitation[];
+  onWebFollowed?: (() => void) | undefined;
+}
+
+// Design 315f-2: the source's own first, then the web's, each under its heading when both are there.
+export const WebSourcesSplit = ({ sourceLabel, chips, web, onWebFollowed }: WebSourcesSplitProps) => {
+  if (web.length === 0) {
+    return <>{chips}</>;
+  }
+  return (
+    <>
+      {chips.length > 0 && (
+        <>
+          <p className={styles.menuHeading}>{sourceLabel}</p>
+          {chips}
+          <hr className={styles.menuRule} />
+        </>
+      )}
+      <p className={styles.menuHeading}>From the web</p>
+      {web.map((citation) => (
+        <ChatWebCitation key={citation.url} citation={citation} row onFollowed={onWebFollowed} />
+      ))}
+    </>
+  );
+};
+
+export interface WebUnavailableNoteProps {
+  // "the video", "your overviews", "this project".
+  from: string;
+  onAskAgain?: (() => void) | undefined;
+}
+
+// Design 315j-2. The chooser isn't changed behind the reader's back.
+export const WebUnavailableNote = ({ from, onAskAgain }: WebUnavailableNoteProps) => (
+  <p className={styles.webNote} data-testid={chatAnswerTestIds.webUnavailable}>
+    <StrokeIcon name="alertCircle" size={14} />
+    <span>
+      Couldn’t search the web just now, so this answer is from {from} only.{" "}
+      {onAskAgain !== undefined && (
+        <button type="button" className={styles.askAgain} onClick={onAskAgain} data-testid={chatAnswerTestIds.askAgain}>
+          Ask again
+        </button>
+      )}
+    </span>
+  </p>
+);

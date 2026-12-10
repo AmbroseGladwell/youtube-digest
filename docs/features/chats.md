@@ -585,9 +585,10 @@ because the prompt forbade general knowledge.
   - **Questions the source answers** kept their citations: right moment 12 of 12, right part
     of the overview 2 of 2, never `generalKnowledge`.
   - One answer began "The overview notes", the wording slip OV-319 measured at 4 of 76.
-- **How it looks** was designed with OV-315 (below): a lightbulb and "Not from the video" in
-  muted type, and its own "Beyond the video" section in a mixed answer. Until that UI ships it
-  keeps the decline's muted label, reworded.
+- **How it looks** was designed with OV-315: a lightbulb and "Not from the video" in muted
+  type above an answer in full ink, and in a sectioned answer a section that cites nothing while
+  others do says "Not from the video" where its sources would be ("Where answers come from",
+  below).
 
 ## Answering from the web
 
@@ -642,8 +643,11 @@ knowledge (above) is always on and isn't a mode. Measured before building:
   page was one the search returned; no links were left in the text. Neither answer wrote an
   inline link, so every web citation was titled by its host: expect chips to show the domain
   alone most of the time.
-- **The UI** (the chooser, the wait, web chips, kept-apart rows) follows from the design on
-  the card (frames 315a to 315n); until it ships, the app ignores `searching` and `reading`.
+- **The pages read are kept** on the reader's message: `webPagesRead` (how many) and
+  `webPages`, the first `MAX_KEPT_WEB_PAGES` (12) in the order the search returned them, so a
+  settled answer still shows "Read 31 pages from the web" (`WebPages.kept`). Still chat
+  schema 10: nothing had shipped at 10 when they were added.
+- **The UI:** "Where answers come from" under "In the app", below.
 
 ## Knowing the product
 
@@ -1049,6 +1053,42 @@ Library and project chat in the app. `Routes.ask()` is `/ask`, with `?project=` 
     settles, never the words.
   - `questions.*` and `question.*`: the suggested questions under the field (OV-350,
     `suggested-questions.md`, "Slice 3: on the Ask page").
+
+### Where answers come from (OV-315, design 315a to 315n)
+
+- **The chooser** (`AnswersFromChooser`) sits in the field after "@", in an overview's chat and
+  on the Ask page. On "only" it's a quiet globe; with the web on, a tinted pill with the short
+  label ("Video + web", "Overviews + web", "Project + web", "Web only") and a chevron. On a phone
+  and in the extension it's icon only (`useAnswersFromLayout`). Its name is always the full mode,
+  "Answers come from: This video only". Wording per scope: `answersFromWords`.
+- **The menu** is a menu button with `menuitemradio` items in the order + web, only, web only,
+  each with its line, and the footnote. It opens above the field, or below where there's no room
+  (the empty Ask page); on a phone it's a bottom sheet. Arrows move, Enter or Space chooses,
+  Escape closes without changing, and a change is announced.
+- **Kept for new chats** on this device and account (`answersFromStorage.ts`, forgotten with
+  the account), starting on "only". Web only changes only the placeholder. A long question
+  takes the field's width, with the tools under it (315a-3).
+- **A question asked with the web** carries a globe tag with the short label above its bubble
+  (`AskedWithTag`), never in the conversation lists.
+- **The wait** (`WebSearchWait`): "Searching the web · About 15 seconds", then "Reading N pages
+  · Then the answer" with the first six pages (`PAGES_LISTED`) and "and N more", then folded to
+  "Read N pages from the web", which opens the list. After 25 s: "Still reading, some pages are
+  slow to load". A settled answer shows the folded line from the kept pages. On the Ask page it
+  follows the picking wait.
+- **Sources kept apart:** a point's sources that back it ("Based on") show in rows by where they
+  came from: "From the video" (the kind's noun), "Your overviews" or "From this project", "From
+  the web" (`byOrigin`). A comparing relation keeps its own label. Web chips (`ChatWebCitation`)
+  show the domain and the search's title, open in a new tab, and are named "gov.uk, web source:
+  …". A title that only repeats the host shows the domain alone. The Sources menu lists the
+  source's own first, then From the web as full-title rows. The library stats line adds "and 3
+  web pages", counting the pages cited.
+- **A failed search** says "Couldn't search the web just now, so this answer is from the video
+  only. Ask again" above the answer; Ask again sends the same question with the mode it was
+  asked with, and the chooser isn't changed.
+- **Analytics:** `reader.chat.asked`, `answered` and `answerFailed` (and `ask.chat.*`) carry
+  `answersFrom`; `answered` also `webCitations`, `webUnavailable` and `plan`.
+  `answersFromChanged { from, to }`, `webPagesOpened`, `ask.chat.webFollowed` and
+  `citationFollowed { to: "web" }` count the rest.
 
 ## Over MCP
 
