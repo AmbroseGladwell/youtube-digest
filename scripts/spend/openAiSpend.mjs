@@ -18,7 +18,10 @@ export const environmentOfProject = (name, date) => {
 };
 
 export const areaOfLineItem = (lineItem) => {
-  return /embedding/i.test(lineItem ?? "") ? "embeddings" : "generation";
+  if (/embedding/i.test(lineItem ?? "")) {
+    return "embeddings";
+  }
+  return /web[\s_-]?search/i.test(lineItem ?? "") ? "web-search" : "generation";
 };
 
 export const openAiRowsOf = ({ projects, buckets }) => {
