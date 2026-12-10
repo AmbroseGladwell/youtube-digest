@@ -36,6 +36,11 @@ import { ChatAnswerActions } from "../ChatAnswerActions/ChatAnswerActions.js";
 import { ChatConversationList } from "../ChatConversationList/ChatConversationList.js";
 import { ChatConversationMenu } from "../ChatConversationMenu/ChatConversationMenu.js";
 import { ChatComposer } from "../ChatComposer/ChatComposer.js";
+import { AnswersFromChooser } from "../AnswersFromChooser/AnswersFromChooser.js";
+import { AskedWithTag } from "../AskedWithTag/AskedWithTag.js";
+import { WebSearchWait } from "../WebSearchWait/WebSearchWait.js";
+import { answersFromWords, overviewScopeOf } from "../../util/answersFromWords.js";
+import { useAnswersFromLayout } from "../../useAnswersFromLayout.js";
 import { ReadAloudBack } from "../ReadAloudBack/ReadAloudBack.js";
 import { useAnswerReadAloud } from "../../readAloud/useAnswerReadAloud.js";
 import { useFollowReading } from "../../readAloud/useFollowReading.js";
@@ -143,11 +148,14 @@ export const ChatPanel = ({
   const kind = chatSourceKind(overview);
   const textKept = articleText !== null;
   const words = chatWords(kind, textKept);
+  const fromWords = answersFromWords(overviewScopeOf(words.noun));
+  const fromLayout = useAnswersFromLayout(compact);
   const chatId = chatRecordId(overview.id, conversationId);
   const chat = chats.find((each) => each.id === chatId) ?? null;
   const messages = chat?.messages ?? [];
   const pending = ask.status !== "idle" && ask.status !== "waiting" && ask.conversationId === conversationId ? ask : null;
   const answering = pending?.status === "answering";
+  const webWaiting = pending?.status === "answering" && pending.web !== null && pending.text === "";
   const slowness = useSlowAnswer(answering, pending?.status === "answering" ? pending.text : "");
   const asked = messages.filter((message) => message.from === "reader").length;
   const full = asked >= MAX_CHAT_QUESTIONS;
@@ -293,6 +301,13 @@ export const ChatPanel = ({
   };
   const toast = toastFor();
 
+  const askAgain = (answerAt: number) => {
+    const asked = messages[answerAt - 1];
+    if (asked?.from === "reader") {
+      panel.ask(asked.text, "typed", asked.answersFrom ?? "source");
+    }
+  };
+
   const send = (question: string, from: "question" | "typed") => {
     panel.ask(question.trim(), from);
     if (from === "typed") {
@@ -342,6 +357,7 @@ export const ChatPanel = ({
                   overviewOf={overviewOf}
                   onFollow={followSource}
                 />
+                <AskedWithTag mode={message.answersFrom} words={fromWords} />
                 <li
                   className={`${styles.question} ${outlined === index ? styles.outlined : ""}`}
                   tabIndex={-1}
@@ -356,6 +372,16 @@ export const ChatPanel = ({
                   overviewOf={overviewOf}
                   onFollow={followSource}
                 />
+                {message.webPagesRead !== undefined && (
+                  <li className={styles.webRead}>
+                    <WebSearchWait
+                      pages={message.webPages ?? []}
+                      read={message.webPagesRead}
+                      answering
+                      onOpened={() => analytics.reader.chat.webPagesOpened({ overviewId: overview.id })}
+                    />
+                  </li>
+                )}
               </Fragment>
             ) : (
               <li
@@ -394,6 +420,9 @@ export const ChatPanel = ({
                     })
                   }
                   sections={message.sections}
+                  webUnavailable={message.webUnavailable === true}
+                  onAskAgain={() => askAgain(index)}
+                  onWebFollowed={() => analytics.reader.chat.citationFollowed({ overviewId: overview.id, to: "web" })}
                   imageOf={imageOf}
                   onSourcesOpened={(sources) => analytics.reader.chat.sourcesMenuOpened({ overviewId: overview.id, sources })}
                   actions={(sources) => (
@@ -415,6 +444,7 @@ export const ChatPanel = ({
               {pending.status === "answering" && pending.sources !== null && (
                 <ChatDrewOn how="pinned" sources={pending.sources.pinned} overviewOf={overviewOf} onFollow={followSource} />
               )}
+              <AskedWithTag mode={pending.answersFrom} words={fromWords} />
               <li
                 className={styles.question}
                 {...(pending.status === "answering" ? { [ARRIVING_ATTRIBUTE]: "" } : {})}
@@ -428,21 +458,29 @@ export const ChatPanel = ({
               <li data-testid={chatPanelTestIds.pending}>
                 {(pending.status === "answering" || pending.status === "stopped") && (
                   <div className={styles.streaming} aria-busy={pending.status === "answering"}>
-                    {pending.status === "answering" && streamedParagraphs(pending.text, false).length === 0 ? (
-                      <span className={styles.dots} aria-hidden="true" data-testid={chatPanelTestIds.dots}>
-                        <span />
-                        <span />
-                        <span />
-                      </span>
-                    ) : (
-                      <ChatStreamedText text={pending.text} whole={pending.status === "stopped"} />
+                    {pending.status === "answering" && pending.web !== null && (
+                      <WebSearchWait
+                        pages={pending.web.pages}
+                        answering={pending.text !== "" || pending.sections.length > 0}
+                        onOpened={() => analytics.reader.chat.webPagesOpened({ overviewId: overview.id })}
+                      />
                     )}
+                    {!webWaiting &&
+                      (pending.status === "answering" && streamedParagraphs(pending.text, false).length === 0 ? (
+                        <span className={styles.dots} aria-hidden="true" data-testid={chatPanelTestIds.dots}>
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      ) : (
+                        <ChatStreamedText text={pending.text} whole={pending.status === "stopped"} />
+                      ))}
                     {pending.status === "answering" && pending.sections.length > 0 && (
                       <div data-testid={chatPanelTestIds.streamedSections}>
                         <ChatAnswerSectionsView sections={{ intro: "", introSources: [], sections: pending.sections }} />
                       </div>
                     )}
-                    {slowness === "noWordsYet" && (
+                    {slowness === "noWordsYet" && !webWaiting && (
                       <p className={styles.status} data-testid={chatPanelTestIds.slow}>
                         Still working on it…
                       </p>
@@ -466,7 +504,7 @@ export const ChatPanel = ({
                     <button
                       type="button"
                       className={styles.pillButton}
-                      onClick={() => panel.ask(pending.question, "typed")}
+                      onClick={() => panel.ask(pending.question, "typed", pending.answersFrom)}
                       data-testid={chatPanelTestIds.tryAgain}
                     >
                       <StrokeIcon name="rotateCw" size={15} />
@@ -594,7 +632,16 @@ export const ChatPanel = ({
               onRemoveSource={panel.removeSource}
               onClear={panel.clearSources}
               value={draft}
-              placeholder={`Ask about this ${words.noun}`}
+              placeholder={panel.answersFrom === "web" ? fromWords.webPlaceholder : `Ask about this ${words.noun}`}
+              chooser={
+                <AnswersFromChooser
+                  mode={panel.answersFrom}
+                  words={fromWords}
+                  iconOnly={fromLayout.iconOnly}
+                  asSheet={fromLayout.asSheet}
+                  onChoose={panel.chooseAnswersFrom}
+                />
+              }
               answering={answering}
               onChange={setDraft}
               onSend={() => send(draft, "typed")}

@@ -17,4 +17,9 @@ describe("askStatsLine", () => {
     );
     expect(askStatsLine({ overviews: 223, read: 0, looked: 0 }, "library")).toBe("Looked across 0 of your 223 overviews");
   });
+
+  it("counts the web pages an answer cited (OV-315, design 315i)", () => {
+    expect(askStatsLine({ overviews: 208, read: 3 }, "library", 3)).toBe("From 3 of your 208 overviews and 3 web pages");
+    expect(askStatsLine({ overviews: 12, read: 2 }, "project", 1)).toBe("From 2 of this project's 12 overviews and 1 web page");
+  });
 });

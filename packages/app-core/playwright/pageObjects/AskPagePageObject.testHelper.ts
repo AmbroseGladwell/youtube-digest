@@ -18,6 +18,7 @@ import { cutTextTestIds } from "../../src/components/shared/CutText/CutTextTestI
 import { askQuestionCardTestIds } from "../../src/features/chats/components/AskQuestionCard/AskQuestionCardTestIds.js";
 import { askQuestionCardsTestIds } from "../../src/features/chats/components/AskQuestionCards/AskQuestionCardsTestIds.js";
 import { askQuestionReferencesTestIds } from "../../src/features/chats/components/AskQuestionReferences/AskQuestionReferencesTestIds.js";
+import { AnswersFromPageObject } from "./AnswersFromPageObject.testHelper.js";
 import { PageObject } from "./PageObject.testHelper.js";
 import { ReaderPageObject } from "./ReaderPageObject.testHelper.js";
 
@@ -28,6 +29,10 @@ export class AskPagePageObject extends PageObject {
   private drawer = () => this.page.getByTestId(askDrawerTestIds.root);
   private cards = () => this.root().getByTestId(askQuestionCardTestIds.card);
   private card = (index: number) => this.cards().nth(index);
+
+  get answersFrom(): AnswersFromPageObject {
+    return new AnswersFromPageObject(this.testContext, this.root());
+  }
 
   verifyIsShown = (): Promise<AskPagePageObject> =>
     this.step("verifyIsShown", async () => {

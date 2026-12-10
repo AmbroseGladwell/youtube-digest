@@ -14,7 +14,7 @@ estimated, and no model works anything out (`docs/prototype/constraints.md`).
 
 | Provider | Environment | Area | Source today |
 |---|---|---|---|
-| OpenAI | prod, dev, evals | generation, embeddings | the Costs API with an admin key, grouped by project and line item |
+| OpenAI | prod, dev, evals | generation, embeddings, web-search | the Costs API with an admin key, grouped by project and line item |
 | Neon | prod | database | cost entered by hand: the plan's fee, $0 on the free plan. Usage from the project API: compute and active hours and transfer this month so far, and storage now |
 | Anthropic | evals | generation | entered by hand: an individual account has no Admin API, so no cost report |
 | Gemini | evals | generation | entered by hand: Gemini's cost needs a Google Cloud billing export to BigQuery |
@@ -60,7 +60,8 @@ as `unsplit`, and prod, dev and evals as not tracked with a reason pointing ther
 than as prod's or as zero.
 
 **OpenAI's area is the line item.** A line item naming an embedding model is `embeddings`,
-everything else is `generation`. So prod's bill splits into the two without the app
+one naming web search is `web-search` (chat answers from the web, OV-315), everything else is
+`generation`. So prod's bill splits into the two without the app
 recording anything.
 
 **Neon on the free plan gives usage, not a bill.** Its consumption API, which reports by

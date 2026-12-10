@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   chatRecordId,
+  isWebCitation,
   type Chat,
+  type ChatAnswerSources,
   type ChatAnswerSection,
   type ChatSource,
   type ChatSourceKind,
@@ -20,15 +22,22 @@ import { useKnownApiUrl } from "../sync/useKnownApiUrl.js";
 import { useSyncConnection } from "../sync/useSyncConnection.js";
 import { chatKeys } from "./chatKeys.js";
 import { chatWaitOf, type ChatWait } from "./util/chatWaitOf.js";
+import { webProgressOf, withPagesRead, type WebProgress } from "./util/webProgress.js";
 import { withAnswer } from "./util/withAnswer.js";
 
 export interface AskExtras {
   pins: { overviews: OverviewId[]; projects: ProjectId[]; topics: TopicId[] };
   setAside: OverviewId[];
   searchLibrary: boolean;
+  answersFrom: ChatAnswerSources;
 }
 
-export const NO_EXTRAS: AskExtras = { pins: { overviews: [], projects: [], topics: [] }, setAside: [], searchLibrary: true };
+export const NO_EXTRAS: AskExtras = {
+  pins: { overviews: [], projects: [], topics: [] },
+  setAside: [],
+  searchLibrary: true,
+  answersFrom: "source",
+};
 
 export type AskState =
   | { status: "idle" }
@@ -39,9 +48,11 @@ export type AskState =
       text: string;
       sources: { pinned: ChatSource[]; found: ChatSource[] } | null;
       sections: ChatAnswerSection[];
+      answersFrom: ChatAnswerSources;
+      web: WebProgress | null;
     }
-  | { status: "stopped"; conversationId: string; question: string; text: string }
-  | { status: "failed"; conversationId: string; question: string }
+  | { status: "stopped"; conversationId: string; question: string; text: string; answersFrom: ChatAnswerSources }
+  | { status: "failed"; conversationId: string; question: string; answersFrom: ChatAnswerSources }
   | { status: "waiting"; conversationId: string; question: string; wait: ChatWait };
 
 export type AskedFrom = "question" | "typed";
@@ -81,13 +92,31 @@ export const useAskQuestion = (overviewId: OverviewId, about: ChatSourceKind, ap
         pinnedTopics: extras.pins.topics.length,
         setAside: extras.setAside.length,
         searchLibrary: extras.searchLibrary,
+        answersFrom: extras.answersFrom,
         plan,
       });
-      setState({ status: "answering", conversationId, question, text: "", sources: null, sections: [] });
+      const { answersFrom } = extras;
+      setState({
+        status: "answering",
+        conversationId,
+        question,
+        text: "",
+        sources: null,
+        sections: [],
+        answersFrom,
+        web: webProgressOf(answersFrom),
+      });
       try {
         const outcome = await chatApi.ask(
           overviewId,
-          { conversationId, text: question, pins: extras.pins, setAside: extras.setAside, searchLibrary: extras.searchLibrary },
+          {
+            conversationId,
+            text: question,
+            pins: extras.pins,
+            setAside: extras.setAside,
+            searchLibrary: extras.searchLibrary,
+            answersFrom,
+          },
           (piece) => setState((current) => (current.status === "answering" ? { ...current, text: current.text + piece } : current)),
           controller.signal,
           (event) =>
@@ -102,12 +131,15 @@ export const useAskQuestion = (overviewId: OverviewId, about: ChatSourceKind, ap
               if (event.type === "section") {
                 return { ...current, sections: [...current.sections, event.section] };
               }
+              if (event.type === "reading") {
+                return { ...current, web: withPagesRead(current.web, event.pages) };
+              }
               return current;
             }),
         );
         if (outcome.type === "failed") {
-          analytics.reader.chat.answerFailed({ overviewId });
-          setState({ status: "failed", conversationId, question });
+          analytics.reader.chat.answerFailed({ overviewId, answersFrom });
+          setState({ status: "failed", conversationId, question, answersFrom });
           return;
         }
         queryClient.setQueryData<Chat[]>(chatKeys.list(overviewId), (current) =>
@@ -124,6 +156,10 @@ export const useAskQuestion = (overviewId: OverviewId, about: ChatSourceKind, ap
             overviewCitations: answer.citations.filter((citation) => "part" in citation).length,
             conversationCitations: answer.citations.filter((citation) => "chatId" in citation).length,
             otherOverviewCitations: answer.citations.filter((citation) => "overviewId" in citation).length,
+            answersFrom,
+            webCitations: answer.citations.filter(isWebCitation).length,
+            webUnavailable: answer.webUnavailable === true,
+            plan,
           });
         }
         void queryClient.invalidateQueries({ queryKey: chatKeys.usage(accountId) });
@@ -132,14 +168,14 @@ export const useAskQuestion = (overviewId: OverviewId, about: ChatSourceKind, ap
       } catch (error) {
         if (controller.signal.aborted) {
           setState((current) =>
-            current.status === "answering" ? { status: "stopped", conversationId, question, text: current.text } : current,
+            current.status === "answering" ? { status: "stopped", conversationId, question, text: current.text, answersFrom } : current,
           );
           return;
         }
         const wait = chatWaitOf(error);
         if (wait === null) {
-          analytics.reader.chat.answerFailed({ overviewId });
-          setState({ status: "failed", conversationId, question });
+          analytics.reader.chat.answerFailed({ overviewId, answersFrom });
+          setState({ status: "failed", conversationId, question, answersFrom });
           return;
         }
         if (wait.kind !== "noSource") {

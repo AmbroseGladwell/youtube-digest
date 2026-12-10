@@ -14,6 +14,9 @@ import {
   type ChatMessage,
   type ChatOwner,
   type ChatScopeStats,
+  type ChatAnswerSources,
+  MAX_KEPT_WEB_PAGES,
+  type WebCitation,
   type ChatSource,
   type ChatUsage,
   DEFAULT_NARRATION_VOICE,
@@ -231,6 +234,9 @@ export interface ChatAnswerReply {
   sections?: ChatAnswerSections;
   picked?: Array<{ overviewId: OverviewId; title: string }>;
   stats?: ChatScopeStats;
+  // Asked with the web (OV-315): the pages the search returned, or the search failing.
+  webPages?: WebCitation[];
+  webUnavailable?: true;
 }
 
 export interface ChatQuestionSent {
@@ -241,6 +247,7 @@ export interface ChatQuestionSent {
   pins?: { overviews: string[]; projects: string[] };
   setAside?: string[];
   searchLibrary?: boolean;
+  answersFrom?: ChatAnswerSources;
 }
 
 type ChatReply =
@@ -254,6 +261,22 @@ const DEFAULT_CHAT_REPLY: ChatReply = {
   citations: [{ startMs: 208_000, endMs: 263_000 }],
   inSource: true,
 };
+
+const askedWithWeb = (request: Pick<ChatQuestionSent, "answersFrom">): request is { answersFrom: "both" | "web" } =>
+  request.answersFrom === "both" || request.answersFrom === "web";
+
+const webEvents = (request: Pick<ChatQuestionSent, "answersFrom">, reply: ChatAnswerReply) =>
+  !askedWithWeb(request)
+    ? []
+    : [
+        { type: "searching" },
+        ...(reply.webUnavailable || reply.webPages === undefined ? [] : [{ type: "reading", pages: reply.webPages }]),
+      ];
+
+const keptPages = (reply: ChatAnswerReply) =>
+  reply.webUnavailable || reply.webPages === undefined || reply.webPages.length === 0
+    ? {}
+    : { webPagesRead: reply.webPages.length, webPages: reply.webPages.slice(0, MAX_KEPT_WEB_PAGES) };
 
 const chatChange = ({ id, ...body }: Chat & { rev?: number }, rev: number, seq: number): RecordChange => {
   const { rev: _, ...stored } = body as typeof body & { rev?: number };
@@ -1821,6 +1844,7 @@ export class BackendSimulator {
         ...(sources.length > 0 ? { sources } : {}),
         ...(setAside.length > 0 ? { setAside } : {}),
         ...(request.searchLibrary === false ? { searchedLibrary: false as const } : {}),
+        ...(askedWithWeb(request) ? { answersFrom: request.answersFrom, ...keptPages(reply) } : {}),
       },
       {
         from: "answer",
@@ -1829,6 +1853,7 @@ export class BackendSimulator {
         citations: reply.citations ?? [],
         inSource: reply.inSource ?? true,
         ...(reply.sections === undefined ? {} : { sections: reply.sections }),
+        ...(reply.webUnavailable ? { webUnavailable: true as const } : {}),
       },
     ];
     const record =
@@ -1846,6 +1871,7 @@ export class BackendSimulator {
       status: 200,
       stream: [
         ...(sources.length > 0 ? [{ type: "sources", pinned, found }] : []),
+        ...webEvents(request, reply),
         ...pieces.map((text) => ({ type: "text", text })),
         ...(reply.sections?.sections ?? []).map((section) => ({ type: "section", section })),
         { type: "answered", chatId, rev: record.rev, messages },
@@ -1886,6 +1912,7 @@ export class BackendSimulator {
         at,
         ...(pinned.length > 0 ? { sources: pinned } : {}),
         ...(picked.length > 0 ? { picked: picked.map((each) => each.overviewId) } : {}),
+        ...(askedWithWeb(request) ? { answersFrom: request.answersFrom, ...keptPages(reply) } : {}),
       },
       {
         from: "answer",
@@ -1894,6 +1921,7 @@ export class BackendSimulator {
         citations: reply.citations ?? [],
         inSource: reply.inSource ?? true,
         ...(reply.sections === undefined ? {} : { sections: reply.sections }),
+        ...(reply.webUnavailable ? { webUnavailable: true as const } : {}),
         ...(reply.stats === undefined ? {} : { stats: reply.stats }),
       },
     ];
@@ -1916,6 +1944,7 @@ export class BackendSimulator {
             ]
           : []),
         ...(pinned.length > 0 ? [{ type: "sources", pinned, found: [] }] : []),
+        ...webEvents(request, reply),
         ...pieces.map((text) => ({ type: "text", text })),
         ...(reply.sections?.sections ?? []).map((section) => ({ type: "section", section })),
         { type: "answered", chatId, rev: record.rev, messages },

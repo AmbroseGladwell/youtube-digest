@@ -281,3 +281,24 @@ test("a paragraph of another overview's page is named as that page's, not this o
   );
   assert.match(markdown, /Cites: paragraph 3 of the page's text for the reader's overview "Bridge repairs"/);
 });
+test("a question asked to use the web says so, and a web page it cites is named as a web page with its link (OV-315)", () => {
+  const overview = makeOverview();
+  const chat: Chat = {
+    ...chatAbout(overview.id),
+    messages: [
+      { from: "reader", text: "Is that right?", at: AT, answersFrom: "web" },
+      {
+        from: "answer",
+        text: "Yes.",
+        at: AT,
+        citations: [{ url: "https://www.gov.uk/rates", title: "Capital Gains Tax: rates" }],
+        inSource: false,
+      },
+    ],
+  };
+
+  const text = chatMarkdown(chat, overview);
+
+  assert.match(text, /\*\*The reader asked\*\* \(asked to answer from the web only\)/);
+  assert.match(text, /Cites: the web page \[Capital Gains Tax: rates\]\(https:\/\/www\.gov\.uk\/rates\)\./);
+});

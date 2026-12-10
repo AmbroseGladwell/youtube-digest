@@ -25,6 +25,9 @@ const OtherOverviewCitationPlace = z
   })
   .strict();
 
+// A page the answer's web search returned; the title is the search's, or the page's host (OV-315).
+export const WebCitation = z.object({ url: z.url({ protocol: /^https?$/ }), title: z.string().min(1) }).strict();
+
 // Worked out by code from the ids the model cited, never stated by it (docs/features/chats.md).
 export const ChatCitation = z.union([
   z.object({ startMs: z.number().int().nonnegative(), endMs: z.number().int().nonnegative() }).strict(),
@@ -32,8 +35,12 @@ export const ChatCitation = z.union([
   z.object({ chatId: z.string().min(1), message: z.number().int().nonnegative() }).strict(),
   OverviewPartPlace,
   OtherOverviewCitationPlace,
+  WebCitation,
 ]);
 export type ChatCitation = z.infer<typeof ChatCitation>;
+export type WebCitation = z.infer<typeof WebCitation>;
+
+export const isWebCitation = (citation: ChatCitation): citation is WebCitation => "url" in citation;
 export type OtherOverviewCitation = Extract<ChatCitation, { overviewId: string }>;
 export interface ParagraphCitation {
   paragraph: number;
@@ -73,6 +80,7 @@ export const BACKING_RELATION = "Based on";
 export const relationLabel = (relation: string): string => (relation === "Supports" || relation === "" ? BACKING_RELATION : relation);
 
 export const MAX_CHAT_SOURCES = 200;
+export const MAX_KEPT_WEB_PAGES = 12;
 export const MAX_CHAT_PICKS = 5;
 export const MAX_CHAT_MINUTES = 24;
 
@@ -111,6 +119,11 @@ export const ChatMessage = z.discriminatedUnion("from", [
     setAside: z.array(z.string()).max(MAX_CHAT_SOURCES).optional(),
     // A library or project chat: the overviews read whole for this question.
     picked: z.array(OverviewId).max(MAX_CHAT_PICKS).optional(),
+    // Where the reader chose answers come from (OV-315); absent is only the source.
+    answersFrom: z.enum(["both", "web"]).optional(),
+    // How many pages the web search read for it, and the first of them, for "Read 31 pages from the web" (design 315f).
+    webPagesRead: z.number().int().nonnegative().optional(),
+    webPages: z.array(WebCitation).max(MAX_KEPT_WEB_PAGES).optional(),
     // False when the reader turned Search my library off for this question: only pins were read (OV-354).
     searchedLibrary: z.literal(false).optional(),
     // Minutes of other overviews' transcripts sent with this question, by passage id (OV-352).
@@ -129,6 +142,8 @@ export const ChatMessage = z.discriminatedUnion("from", [
     // A library or project chat's answer: text is its flattened reading, citations every point's.
     sections: ChatAnswerSections.optional(),
     stats: ChatScopeStats.optional(),
+    // Asked to use the web, but the search failed, so it came from the source alone (OV-315).
+    webUnavailable: z.literal(true).optional(),
   }),
 ]);
 export type ChatMessage = z.infer<typeof ChatMessage>;

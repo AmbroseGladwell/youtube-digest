@@ -49,13 +49,15 @@ export const tokenUsageOf = (provider: Provider, body: unknown): TokenUsage | nu
   if (usage === undefined) {
     return null;
   }
-  const details = field(usage, "prompt_tokens_details");
+  // The Responses API names them input and output, not prompt and completion.
+  const responses = usage.input_tokens !== undefined;
+  const details = field(usage, responses ? "input_tokens_details" : "prompt_tokens_details");
   const cached = count(details?.cached_tokens ?? usage.prompt_cache_hit_tokens);
   const written = count(details?.cache_write_tokens);
   return {
-    uncachedInputTokens: count(usage.prompt_tokens) - cached - written,
+    uncachedInputTokens: count(responses ? usage.input_tokens : usage.prompt_tokens) - cached - written,
     cachedInputTokens: cached,
     cacheWriteTokens: written,
-    outputTokens: count(usage.completion_tokens),
+    outputTokens: count(responses ? usage.output_tokens : usage.completion_tokens),
   };
 };

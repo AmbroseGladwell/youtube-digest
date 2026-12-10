@@ -8,6 +8,9 @@ import {
   type OtherOverviewCitation,
   relationLabel,
   isParagraphCitation,
+  isWebCitation,
+  type ChatMessage,
+  type WebCitation,
 } from "./Chat.js";
 import { answerBlocks } from "./answerBlocks.js";
 import { formatTimestamp } from "./formatTimestamp.js";
@@ -17,8 +20,13 @@ import { answeredFromOverviewAlone, chatSourceKind, type ChatSourceKind } from "
 import { citedOverviewPart, type OverviewPart } from "./overviewParts.js";
 import { youtubeTimestampUrl } from "./youtubeTimestampUrl.js";
 
+const webText = ({ url, title }: WebCitation): string => `the web page [${title.replace(/[[\]]/g, "")}](${url})`;
+
 // docs/features/podcast-notes.md, "Times and the episode's audio".
 const citationText = (overview: Overview, citation: ChatCitation): string => {
+  if (isWebCitation(citation)) {
+    return webText(citation);
+  }
   if ("chatId" in citation) {
     return `message ${citation.message + 1} of conversation ${citation.chatId}`;
   }
@@ -175,8 +183,22 @@ const sectionsText = (sections: ChatAnswerSections, describe: (citation: ChatCit
     : [...opening, "", `${pad}${nestedText(sections.takeaway, indent)}`].join("\n");
 };
 
-const scopedCitation = (citation: ChatCitation): string =>
-  "overviewId" in citation ? otherOverviewText(citation) : "a place in the overview";
+const scopedCitation = (citation: ChatCitation): string => {
+  if (isWebCitation(citation)) {
+    return webText(citation);
+  }
+  return "overviewId" in citation ? otherOverviewText(citation) : "a place in the overview";
+};
+
+const ASKED_WITH: Record<"both" | "web", string> = {
+  both: "asked to answer from the material and the web",
+  web: "asked to answer from the web only",
+};
+
+const askedHead = (message: ChatMessage): string =>
+  message.from === "reader"
+    ? `**The reader asked**${message.answersFrom === undefined ? "" : ` (${ASKED_WITH[message.answersFrom]})`}`
+    : "**The answer**";
 
 const scopedChatMarkdown = (chat: Chat, scope: ChatScopeLabel, from: number, count: number): string => {
   const lines = chat.messages.slice(from, from + count).map((message, offset) => {
@@ -186,14 +208,14 @@ const scopedChatMarkdown = (chat: Chat, scope: ChatScopeLabel, from: number, cou
       message.from === "answer" && message.sections !== undefined
         ? sectionsText(message.sections, scopedCitation, indent)
         : nestedText(message.text, indent);
-    return `${index + 1}. **${message.from === "reader" ? "The reader asked" : "The answer"}** (${message.at.slice(0, 10)}): ${said}`;
+    return `${index + 1}. ${askedHead(message)} (${message.at.slice(0, 10)}): ${said}`;
   });
   const over = scope.kind === "library" ? "the reader's whole library" : `the reader's project "${scope.name}"`;
   return [
     `# A conversation over ${over}`,
     `Conversation id: ${chat.id}${scope.kind === "project" ? ` · project id ${scope.id}` : ""} · started ${chat.startedAt.slice(0, 10)} · ${chat.messages.length} messages`,
     "",
-    `Answers come from the overviews in ${over}, each section naming the overviews it rests on and how; where an answer connects them, the connection is the answer's, not theirs.`,
+    `Answers come from the overviews in ${over}, each section naming the overviews it rests on and how; where an answer connects them, the connection is the answer's, not theirs. A question the reader asked to use the web is also answered from web pages, cited as web pages, never as the source.`,
     "",
     ...lines,
   ].join("\n");
@@ -213,7 +235,7 @@ export const chatMarkdown = (chat: Chat, about: Overview | ChatScopeLabel, { fro
       message.from === "answer" && message.sections !== undefined
         ? sectionsText(message.sections, (citation) => citationText(overview, citation), indent)
         : nestedText(message.text, indent);
-    const head = `${index + 1}. **${message.from === "reader" ? "The reader asked" : "The answer"}** (${message.at.slice(0, 10)}): ${said}`;
+    const head = `${index + 1}. ${askedHead(message)} (${message.at.slice(0, 10)}): ${said}`;
     if (message.from === "reader") {
       return head;
     }
@@ -228,8 +250,8 @@ export const chatMarkdown = (chat: Chat, about: Overview | ChatScopeLabel, { fro
     `Conversation id: ${chat.id} · overview id ${overview.id} · started ${chat.startedAt.slice(0, 10)} · ${chat.messages.length} messages`,
     "",
     answeredFromOverviewAlone(kind)
-      ? `Answers come from the overview of this ${kind === "recipe" ? "recipe page and its recipe" : "article"}, and from the reader's own copy of the page's text where one was kept, cited as paragraph numbers that get_transcript reads from. Where neither covers a question, an answer may add general knowledge, marked as not from them; another conversation cited is context.`
-      : "Answers come from the reader's own copy of the source and its overview. Where the source doesn't cover a question, an answer may add general knowledge, marked as not from the source; the overview and another conversation cited are context, never the source.",
+      ? `Answers come from the overview of this ${kind === "recipe" ? "recipe page and its recipe" : "article"}, and from the reader's own copy of the page's text where one was kept, cited as paragraph numbers that get_transcript reads from. Where neither covers a question, an answer may add general knowledge, marked as not from them; another conversation cited is context. A question the reader asked to use the web is also answered from web pages, cited as web pages, never as the source.`
+      : "Answers come from the reader's own copy of the source and its overview. Where the source doesn't cover a question, an answer may add general knowledge, marked as not from the source; the overview and another conversation cited are context, never the source. A question the reader asked to use the web is also answered from web pages, cited as web pages, never as the source.",
     "",
     ...lines,
   ].join("\n");

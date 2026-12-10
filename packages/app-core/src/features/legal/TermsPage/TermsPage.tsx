@@ -2,7 +2,7 @@ import { Routes } from "../../../app/Routes.js";
 import { LegalPage, type LegalSection } from "../LegalPage/LegalPage.js";
 import { legalIdentity } from "../legalIdentity.js";
 
-export const TERMS_UPDATED_ON = "2026-11-28";
+export const TERMS_UPDATED_ON = "2026-12-09";
 
 const { service, operator, country, contactEmail, governingLaw, minimumAge } = legalIdentity;
 
@@ -107,8 +107,10 @@ const sections: readonly LegalSection[] = [
           same allowance, in proportion to how long it took to read. The app shows the share used and when it resets. The same terms apply:
           they are allowances, not entitlements. An answer comes from the video's or episode's own words, or for an article or a recipe page
           from its overview alone. When they don't cover the question, the answer says so and may add general knowledge, marked as not from
-          the source. Either can still be wrong, so check anything that matters at the moment or on the page it cites, and treat general
-          knowledge as a starting point, not advice.
+          the source. You can also choose answers from the web, alone or with the overview; such an answer cites the web pages it rests on,
+          uses more of the allowance, because searching costs more, and we don't check or answer for what those pages say. Any answer can
+          still be wrong, so check anything that matters at the moment or on the page it cites, and treat general knowledge as a starting
+          point, not advice.
         </p>
         <p>
           <strong>Paid plans.</strong> Nothing is charged for today. When paid plans are offered, the price, what it buys, how to cancel and

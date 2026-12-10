@@ -52,6 +52,8 @@ test("embedding line items are embeddings, every other line item is generation",
   assert.equal(areaOfLineItem("gpt-6.1-sol, cache writes"), "generation");
   assert.equal(areaOfLineItem("gpt-5-mini-2025-08-07, input"), "generation");
   assert.equal(areaOfLineItem(null), "generation");
+  assert.equal(areaOfLineItem("web search tool calls"), "web-search");
+  assert.equal(areaOfLineItem("web_search_preview"), "web-search");
 });
 
 test("costs add up per day, environment and area, from the bill", () => {

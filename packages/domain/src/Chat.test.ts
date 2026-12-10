@@ -4,6 +4,7 @@ import { CHAT_MIGRATIONS } from "./chatMigrations.js";
 import { readStoredRecord } from "./readStoredRecord.js";
 import {
   Chat,
+  ChatCitation,
   chatConversationId,
   chatOwner,
   chatOwnerOfId,
@@ -223,4 +224,10 @@ test("a source that backs a section reads as Based on, the old Supports too (OV-
   assert.equal(relationLabel("Supports"), "Based on");
   assert.equal(relationLabel(""), "Based on");
   assert.equal(relationLabel("For charging early"), "For charging early");
+});
+
+test("a web citation is a web page's address and a title, never another kind of link (OV-315)", () => {
+  assert.equal(ChatCitation.safeParse({ url: "https://www.gov.uk/rates", title: "gov.uk" }).success, true);
+  assert.equal(ChatCitation.safeParse({ url: "javascript:alert(1)", title: "x" }).success, false);
+  assert.equal(ChatCitation.safeParse({ url: "https://www.gov.uk/rates", title: "" }).success, false);
 });

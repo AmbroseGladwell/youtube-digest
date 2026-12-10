@@ -664,7 +664,14 @@ test("a reader who stops an answer, or leaves, before it is stored gets the ques
   const events = await answerer.ask(
     { accountId: account.accountId, plan: "free", acrossSources: true },
     setup.overviewId,
-    { conversationId, text: "How much?", pins: { overviews: [], projects: [], topics: [] }, setAside: [], searchLibrary: true },
+    {
+      conversationId,
+      text: "How much?",
+      pins: { overviews: [], projects: [], topics: [] },
+      setAside: [],
+      searchLibrary: true,
+      answersFrom: "source",
+    },
     logger,
   );
   const first = await events.next();
@@ -1195,5 +1202,134 @@ test("an overview in a pinned project and a pinned topic comes in once, and an u
   assert.deepEqual(
     sources.map((source) => [source.overviewId, source.projectId, source.topicId]),
     [[founders.id, project, undefined]],
+  );
+});
+
+const GOV = "https://www.gov.uk/capital-gains-tax/rates";
+const webAnswer = (ids: string[], inSource = true, extra: Partial<FakeChatAnswer> = {}): FakeChatAnswer => ({
+  reply: {
+    intro: "Three to five grams a day, and the research agrees ([gov.uk](https://www.gov.uk/capital-gains-tax/rates?utm_source=openai)).",
+    introSources: ids.map((id) => ({ id, relation: "" })),
+    sections: [],
+    takeaway: "",
+    inSource,
+    generalKnowledge: false,
+  },
+  web: {
+    pages: [`${GOV}?utm_source=openai`, "https://pubmed.ncbi.nlm.nih.gov/123/"],
+    searches: 2,
+    titles: { [GOV]: "Capital Gains Tax: rates" },
+  },
+  ...extra,
+});
+
+test("source and web: asked through the web search with its rule last, pages streamed as read, and web pages cited apart from the source (OV-315)", async (t) => {
+  const { lines, logger } = recordingLogger();
+  const setup = await setUp(
+    t,
+    [webAnswer(["p2", `${GOV}?utm_source=openai`, "https://pubmed.ncbi.nlm.nih.gov/123", "https://made.up/page"])],
+    {
+      logger,
+    },
+  );
+  const conversation = randomUUID();
+
+  const response = await setup.ask(conversation, "How much creatine?", undefined, { answersFrom: "both" });
+
+  const events = eventsOf(response.body);
+  assert.equal(events.find((event) => event.type !== "text")?.type, "searching");
+  assert.deepEqual(
+    events.flatMap((event) => (event.type === "reading" ? event.pages : [])),
+    [
+      { url: GOV, title: "gov.uk" },
+      { url: "https://pubmed.ncbi.nlm.nih.gov/123/", title: "pubmed.ncbi.nlm.nih.gov" },
+    ],
+  );
+  const text = events.flatMap((event) => (event.type === "text" ? [event.text] : [])).join("");
+  assert.equal(text, "Three to five grams a day, and the research agrees.");
+  const [reader, reply] = answered(response.body).messages;
+  assert.equal(reader?.from === "reader" ? reader.answersFrom : null, "both");
+  assert.equal(reader?.from === "reader" ? reader.webPagesRead : null, 2);
+  assert.deepEqual(reader?.from === "reader" ? reader.webPages : null, [
+    { url: GOV, title: "Capital Gains Tax: rates" },
+    { url: "https://pubmed.ncbi.nlm.nih.gov/123/", title: "pubmed.ncbi.nlm.nih.gov" },
+  ]);
+  assert.deepEqual(reply?.from === "answer" ? reply.citations : null, [
+    { startMs: 61_000, endMs: 70_000 },
+    { url: GOV, title: "Capital Gains Tax: rates" },
+    { url: "https://pubmed.ncbi.nlm.nih.gov/123/", title: "pubmed.ncbi.nlm.nih.gov" },
+  ]);
+  assert.equal(reply?.from === "answer" ? reply.inSource : null, true);
+
+  const [request] = setup.openAi.requests;
+  assert.equal(request?.url, "https://api.openai.com/v1/responses");
+  assert.deepEqual(request?.tools, [{ type: "web_search" }]);
+  assert.equal(request?.messages[0]?.role, "system");
+  assert.equal(request?.messages.filter((message) => message.role === "system").length, 1);
+  assert.match(request?.messages.at(-2)?.content ?? "", /^For this question the reader chose answers from the video and the web\./);
+  assert.deepEqual(request?.messages.at(-1), { role: "user", content: "How much creatine?" });
+
+  const costs = await setup.testApp.sql.query<{ detail: string; calls: number; quantity: string }>(
+    "select detail, calls, quantity from account_costs where account_id = $1 and area = 'chat' order by detail",
+    [setup.account.accountId],
+  );
+  assert.deepEqual(
+    costs.map(({ detail, quantity }) => [detail, Number(quantity)]),
+    [
+      ["message-both", 20_500],
+      ["search-both", 2],
+    ],
+  );
+  const line = lines.find((each) => each.logCode === "api.chat.answered");
+  assert.equal(line?.answersFrom, "both");
+  assert.equal(line?.webSearches, 2);
+  assert.equal(line?.webPagesRead, 2);
+  assert.equal(line?.webCitations, 2);
+  assert.equal(line?.webSearchDollars, 0.02);
+});
+
+test("web only cites only the web, never the transcript or the overview, and is never from the source (OV-315)", async (t) => {
+  const setup = await setUp(t, [webAnswer(["p2", "kp1", GOV])]);
+
+  const response = await setup.ask(randomUUID(), "Is that right?", undefined, { answersFrom: "web" });
+
+  const [reader, reply] = answered(response.body).messages;
+  assert.equal(reader?.from === "reader" ? reader.answersFrom : null, "web");
+  assert.deepEqual(reply?.from === "answer" ? [reply.citations, reply.inSource] : null, [
+    [{ url: GOV, title: "Capital Gains Tax: rates" }],
+    false,
+  ]);
+  assert.match(setup.openAi.requests[0]?.messages.at(-2)?.content ?? "", /^For this question the reader chose answers from the web only\./);
+});
+
+test("a search that can't be reached is answered from the source alone, says so on the answer, and is logged (OV-315)", async (t) => {
+  const { lines, logger } = recordingLogger();
+  const setup = await setUp(t, [{ status: 400 }, answer("Three to five grams a day.")], { logger });
+
+  const response = await setup.ask(randomUUID(), "How much creatine?", undefined, { answersFrom: "web" });
+
+  const events = eventsOf(response.body);
+  assert.ok(!events.some((event) => event.type === "searching"));
+  const [reader, reply] = answered(response.body).messages;
+  assert.equal(reader?.from === "reader" ? reader.answersFrom : null, "web");
+  assert.equal(reply?.from === "answer" ? reply.webUnavailable : null, true);
+  assert.deepEqual(
+    setup.openAi.requests.map((request) => request.url),
+    ["https://api.openai.com/v1/responses", "https://api.openai.com/v1/chat/completions"],
+  );
+  assert.ok(!(setup.openAi.requests[1]?.messages.at(-2)?.content ?? "").includes("For this question"));
+  assert.equal(lines.find((line) => line.logCode === "api.chat.webSearchFailed")?.status, 400);
+  assert.equal(lines.find((line) => line.logCode === "api.chat.answered")?.webUnavailable, true);
+});
+
+test("only the source never searches the web, and its question carries no mode (OV-315)", async (t) => {
+  const setup = await setUp(t, [answer("Three to five grams a day.")]);
+
+  const [reader] = answered((await setup.ask(randomUUID(), "How much creatine?", undefined, { answersFrom: "source" })).body).messages;
+
+  assert.equal(reader?.from === "reader" ? reader.answersFrom : "missing", undefined);
+  assert.deepEqual(
+    setup.openAi.requests.map((request) => request.url),
+    ["https://api.openai.com/v1/chat/completions"],
   );
 });

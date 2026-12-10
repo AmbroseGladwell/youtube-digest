@@ -38,7 +38,7 @@ interface Setup {
     owner: LibraryChatOwner,
     conversationId: string,
     text: string,
-    extra?: { pins?: { overviews: string[]; projects: string[] }; setAside?: string[] },
+    extra?: { pins?: { overviews: string[]; projects: string[] }; setAside?: string[]; answersFrom?: "source" | "both" | "web" },
   ): Promise<ChatStreamEvent[]>;
 }
 
@@ -550,4 +550,40 @@ test("a broad answer over the whole map, unfiltered, is told by code to place ev
     "This answer is broad: put every one of the overviews in the sources of a list item, not only the ones read in full. Group those that share a reason.",
   );
   assert.match(answer.messages[3]!.content, /^The full notes of the overviews you chose:\n\n## \[O2\]/);
+});
+
+test("a project chat can answer from its overviews and the web, citing each apart, and web only cites no overview (OV-315)", async (t) => {
+  const page = "https://example.com/pricing";
+  const withWeb = (sources: string[]): FakeChatAnswer => ({
+    ...sectioned([{ heading: "Pricing", points: [{ text: "Charge from day one.", sources }] }]),
+    web: { pages: [`${page}?utm_source=openai`], searches: 1 },
+  });
+  const setup = await setUp(t, [withWeb(["O1.kp2", page]), withWeb(["O1.kp2", page])]);
+  const overview = titled("Cardstock", "2026-11-01T09:00:00.000Z");
+  await saved(setup, overview);
+  const project = await projectOf(setup, [overview]);
+
+  const both = await setup.ask({ kind: "project", id: project.id }, randomUUID(), "Is that still true?", { answersFrom: "both" });
+  const web = await setup.ask({ kind: "project", id: project.id }, randomUUID(), "Is that still true?", { answersFrom: "web" });
+
+  const citationsOf = (events: ChatStreamEvent[]) => {
+    const done = events.at(-1);
+    assert.equal(done?.type, "answered");
+    const reply = done.type === "answered" ? done.messages[1] : undefined;
+    return reply?.from === "answer" ? reply.citations : [];
+  };
+  assert.deepEqual(
+    citationsOf(both).map((citation) => ("url" in citation ? "web" : "overview")),
+    ["overview", "web"],
+  );
+  assert.deepEqual(citationsOf(web), [{ url: page, title: "example.com" }]);
+  assert.ok(both.some((event) => event.type === "searching"));
+  assert.match(setup.openAi.requests[0]?.messages.at(-2)?.content ?? "", /from this project's overviews and the web/);
+  assert.equal(
+    setup.lines
+      .filter((line) => line.logCode === "api.chat.answered")
+      .map((line) => line.answersFrom)
+      .join(),
+    "both,web",
+  );
 });

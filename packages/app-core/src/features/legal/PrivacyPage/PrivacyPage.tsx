@@ -3,7 +3,7 @@ import { LegalPage, type LegalSection } from "../LegalPage/LegalPage.js";
 import { LegalTable } from "../LegalTable/LegalTable.js";
 import { legalIdentity } from "../legalIdentity.js";
 
-export const PRIVACY_POLICY_UPDATED_ON = "2026-11-30";
+export const PRIVACY_POLICY_UPDATED_ON = "2026-12-10";
 
 const UNITED_STATES = "United States";
 
@@ -349,6 +349,14 @@ const sections: readonly LegalSection[] = [
           question, and the titles each part of an answer cites.
         </p>
         <p>
+          <strong>Answers from the web.</strong> In any of these chats you can choose where answers come from: only the overview or your
+          overviews, as before, those and the web, or the web only. With the web chosen, OpenAI searches the web as part of answering: it
+          writes search queries from your question, the overview and the conversation, runs them through its web search, which may use
+          another search provider, and reads the pages it finds. Nothing about your account goes with a search. The conversation keeps which
+          you chose for each question, how many pages the search read with the address and title of the first twelve, and the address and
+          title of each web page an answer cites. Opening one takes you to that site, under its own privacy policy.
+        </p>
+        <p>
           The question and the answer are kept as a conversation in your library, under your account, and synced to your devices; your
           devices can read and delete a conversation but never change one. Deleting a conversation removes it from every device. Deleting
           the overview, or the project, deletes its conversations; a conversation over your whole library goes when you delete it or your
@@ -374,7 +382,8 @@ const sections: readonly LegalSection[] = [
           whether the video or episode covered it, whether the answer added general knowledge beyond it, whether what we know about you went
           with it, how many of your other overviews went with it, and how many places the answer cited; for a question over your library or
           a project, also how many overviews it read whole, how many it looked across and how many of those the answer cited, and how many
-          sections the answer had; never the question, the answer or what we know about you.
+          sections the answer had; whether it used the web, how many searches ran, how many pages were read and how many the answer cited;
+          never the question, the answer or what we know about you. Each web search's fee goes into the daily cost tally with the tokens.
         </p>
         <p>
           <strong>Basis:</strong> performance of our contract with you. Counting and the cost tally are our legitimate interest in keeping
@@ -691,8 +700,8 @@ const sections: readonly LegalSection[] = [
           database; any API keys you added; your settings; your sign-in state, and in the extension the server it talks to; where you got to
           in each transcript; which of a followed playlist's videos, and of a followed feed's entries, this device has seen; which of them
           you keep open in the queue, and when you last looked at each; when you chose to keep a project the app asked about after it was
-          left alone; feedback you closed without sending; and, before you have an account, the trial token that lets us read your first
-          link.
+          left alone; where you chose chat answers come from, so new chats start there; feedback you closed without sending; and, before you
+          have an account, the trial token that lets us read your first link.
         </p>
         <p>
           <strong>Analytics only</strong>, and deleted when you say no: your answer to the analytics question, the date you gave it, and,

@@ -84,6 +84,7 @@ const turnPointsIntoParagraphsAndLists: RecordMigration = { newSchemaVersion: 6,
 const giveListItemsTheirOwnSources: RecordMigration = { newSchemaVersion: 7, alterRecord: listItemsWithSources };
 const allowTopicPinnedSources: RecordMigration = { newSchemaVersion: 8 };
 const allowOtherPageParagraphCitations: RecordMigration = { newSchemaVersion: 9 };
+const allowWebAnswers: RecordMigration = { newSchemaVersion: 10 };
 
 export const CHAT_MIGRATIONS: readonly RecordMigration[] = [
   allowOverviewItemCitations,
@@ -94,6 +95,7 @@ export const CHAT_MIGRATIONS: readonly RecordMigration[] = [
   giveListItemsTheirOwnSources,
   allowTopicPinnedSources,
   allowOtherPageParagraphCitations,
+  allowWebAnswers,
 ];
 
 export const CURRENT_CHAT_SCHEMA_VERSION = currentSchemaVersion(CHAT_MIGRATIONS);

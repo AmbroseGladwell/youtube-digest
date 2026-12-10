@@ -92,3 +92,26 @@ test("drops a library or project overview's label and its items' ids (OV-353)", 
   }
   assert.equal(withoutCitationMarks("Breathe in oxygen (O2) slowly."), "Breathe in oxygen (O2) slowly.");
 });
+
+test("drops the links a web answer wrote as citations, and keeps the words of a link it wrote inline (OV-315)", () => {
+  const seen: Array<[string, string]> = [
+    ["Rates are 18% and 24% ([gov.uk](https://www.gov.uk/capital-gains-tax/rates?utm_source=openai)).", "Rates are 18% and 24%."],
+    ["It was cut to 3.75% ([Bank of England](https://www.bankofengland.co.uk/minutes)), as expected.", "It was cut to 3.75%, as expected."],
+    ["See [the guidance](https://www.gov.uk/isa?utm_source=openai) for more.", "See the guidance for more."],
+  ];
+  for (const [answer, shown] of seen) {
+    assert.equal(withoutCitationMarks(answer), shown);
+  }
+  assert.equal(withoutCitationMarks("See [the docs](https://example.com/docs) first."), "See [the docs](https://example.com/docs) first.");
+});
+
+test("a web citation link still arriving is held back until it can be dropped whole (OV-315)", () => {
+  for (const cut of [
+    "Rates are 18% ([gov",
+    "Rates are 18% ([gov.uk]",
+    "Rates are 18% ([gov.uk](https://www.gov",
+    "Rates are 18% ([gov.uk](https://www.gov.uk/rates)",
+  ]) {
+    assert.equal(withoutCitationMarks(cut, { arriving: true }), "Rates are 18%");
+  }
+});
