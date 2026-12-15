@@ -17,6 +17,21 @@ export const typesOf = (node: JsonObject): string[] => {
   return (Array.isArray(type) ? type : [type]).filter((entry): entry is string => typeof entry === "string");
 };
 
+export const nameOf = (value: unknown): string | null => {
+  if (typeof value === "string") {
+    return value.replace(/\s+/g, " ").trim() || null;
+  }
+  if (Array.isArray(value)) {
+    return (
+      value
+        .map(nameOf)
+        .filter((name) => name !== null)
+        .join(", ") || null
+    );
+  }
+  return isObject(value) ? nameOf(value.name) : null;
+};
+
 export const linkedData = (document: Document): JsonObject[] => {
   return [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) => {
     try {

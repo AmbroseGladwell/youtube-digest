@@ -128,3 +128,31 @@ ${paragraphs(3, "A spare laptop is enough.")}
 <figure><img src="/rack.jpg" alt=""><figcaption>The finished server on its shelf.</figcaption></figure>
 ${paragraphs(2, "Keep it updated.")}
 </article></body></html>`;
+
+const HIDDEN_RECIPE = recipeWith({
+  name: "Weeknight  Dal",
+  isAccessibleForFree: false,
+  author: { "@type": "Person", name: "Priya Das" },
+  recipeIngredient: ["Salt", "1 ½ cups red lentils, rinsed", "2 tablespoons ghee, plus more as needed", "1 large onion, thinly sliced"],
+  recipeInstructions: [
+    { "@type": "HowToStep", text: "Rinse the lentils until the water runs clear." },
+    { "@type": "HowToStep", text: "Simmer them in salted water until soft, about 25 minutes." },
+    { "@type": "HowToStep", text: "Fry the onion in the ghee until golden, then stir it through." },
+  ],
+});
+
+const subscriberPage = (body: string) => `<!doctype html><html><head><title>Weeknight Dal Recipe • 5★</title>
+<meta property="og:site_name" content="Example Cooking"><meta name="author" content="Sam Field, Jo Park">
+<script type="application/ld+json">${JSON.stringify(HIDDEN_RECIPE)}</script>
+<script type="application/ld+json">${JSON.stringify({ "@type": "WebPage", name: "Weeknight Dal", isAccessibleForFree: false })}</script>
+</head><body><main><h1>Weeknight Dal</h1>${paragraphs(3, "A pot of dal is the quickest comfort there is.")}
+${body}</main><aside><p>More from Sam Field and Jo Park</p></aside>
+<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { recipe: HIDDEN_RECIPE } })}</script></body></html>`;
+
+export const SUBSCRIBER_RECIPE_PAGE = subscriberPage(`<h2>Ingredients</h2><p>Yield: 4 servings</p><ul>
+<li>Salt</li><li><span>1 ½</span> cups red lentils, rinsed</li><li>2 tablespoons ghee, plus more as needed</li><li>1 large onion, thinly sliced</li></ul>
+<h2>Preparation</h2><ol><li><p>Step 1</p><p>Rinse the lentils until the water runs clear.</p></li>
+<li><p>Step 2</p><p>Simmer them in salted water until soft, about 25 minutes.</p></li>
+<li><p>Step 3</p><p>Fry the onion in the ghee until golden, then stir it through.</p></li></ol>`);
+
+export const SUBSCRIBER_TEASER_PAGE = subscriberPage(`<p>Red lentils, ghee and a fried onion make this. Subscribe to see the recipe.</p>`);

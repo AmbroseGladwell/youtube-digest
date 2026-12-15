@@ -28,7 +28,9 @@ export const readArticle = (document: Document, pageUrl: string): ArticleRead =>
   const parsed = new Readability(cloneForReadability(document)).parse();
   const body = document.implementation.createHTMLDocument("").body;
   body.innerHTML = parsed?.content ?? "";
-  const recipe = pageRecipe(document);
+  const { found, hiddenRecipe } = pageRecipe(document);
+  const recipe = found?.recipe ?? null;
+  const recipeNamesThePage = found !== null && !metadata.isDeclaredArticle;
   const written = articleSections(body, parsed?.title ?? "", pageUrl);
   const sections =
     written.length === 0 && recipe !== null
@@ -42,7 +44,7 @@ export const readArticle = (document: Document, pageUrl: string): ArticleRead =>
   const isMostlyProse =
     words >= FEWEST_WORDS_TO_READ_WITHOUT_MARKUP && wordsPerSentence(body.textContent ?? "") <= MOST_WORDS_PER_SENTENCE_OF_PROSE;
   const looksLikeAnArticle = recipe !== null || metadata.isDeclaredArticle || isProbablyReaderable(document) || isMostlyProse;
-  const title = parsed?.title?.trim() || document.title.trim();
+  const title = (recipeNamesThePage ? found.name : null) ?? (parsed?.title?.trim() || document.title.trim());
   if (!looksLikeAnArticle || (words < FEWEST_WORDS_IN_AN_ARTICLE && recipe === null) || title === "") {
     return { status: "failed", reason: "nothing-readable" };
   }
@@ -54,13 +56,14 @@ export const readArticle = (document: Document, pageUrl: string): ArticleRead =>
       url: canonicalArticleUrl(pageUrl, canonical),
       title,
       siteName: metadata.siteName ?? parsed?.siteName ?? null,
-      author: metadata.author ?? parsed?.byline ?? null,
+      author: (recipeNamesThePage ? found.author : null) ?? metadata.author ?? parsed?.byline ?? null,
       publishedAt: metadata.publishedAt,
       language: document.documentElement.getAttribute("lang") || parsed?.lang || null,
       imageUrl: metadata.imageUrl,
       sections,
       wordCount: words,
       recipe,
+      ...(hiddenRecipe === null ? {} : { hiddenRecipe }),
     },
   };
 };

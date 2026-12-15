@@ -31,6 +31,7 @@ import {
   type CaptureEntry,
   type CaptureTranscriptSource,
   type ClientTimingReport,
+  type HiddenRecipe,
   type Overview,
   type SavedCapture,
   type VideoSource,
@@ -307,6 +308,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
       let sourceHeadings = 0;
       const clipCaption = socialRequest?.post.description ?? tiktokRequest?.video.description ?? null;
       let articleLinks: number | undefined;
+      let hiddenRecipe: HiddenRecipe | undefined;
       let tagging = { reused: 0, added: 0 };
       let personalised = false;
       let projectsFiled: number | undefined;
@@ -455,6 +457,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
             sourceWords = article.wordCount;
             sourceHeadings = headedParts(article);
             articleLinks = offeredLinks(article).length;
+            hiddenRecipe = article.hiddenRecipe;
             if (isCurrent()) {
               setRun((current) =>
                 current?.article == null
@@ -544,6 +547,7 @@ export const useNewOverviewRun = (): NewOverviewRunController => {
                 ...clipWordProps(saved, clipCaption),
                 articleLinks,
                 articleResources: articleLinks === undefined ? undefined : (saved.article?.resources?.length ?? 0),
+                hiddenRecipe,
                 followUpQuestions: saved.followUpQuestions?.length ?? 0,
                 readerQuestions: saved.followUpQuestions?.filter((followUp) => followUp.forReader).length ?? 0,
                 projectsFiled,

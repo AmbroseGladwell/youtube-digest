@@ -17,6 +17,10 @@ export const ArticleSection = z.object({
 });
 export type ArticleSection = z.infer<typeof ArticleSection>;
 
+// Only on a page whose declared recipe is marked not free: docs/features/recipe-notes.md, "What counts as a recipe page".
+export const HiddenRecipe = z.enum(["shown", "withheld"]);
+export type HiddenRecipe = z.infer<typeof HiddenRecipe>;
+
 export const ExtractedArticle = z.object({
   url: z.url(),
   title: z.string().min(1),
@@ -30,6 +34,7 @@ export const ExtractedArticle = z.object({
   wordCount: z.number().int().positive(),
   // Defaulted for devices that predate recipes (docs/features/recipe-notes.md).
   recipe: Recipe.nullable().default(null),
+  hiddenRecipe: HiddenRecipe.optional(),
   // The feed its page names, read by our server only: docs/features/followed-feeds.md, "The quiet offers".
   feedUrl: z.url().nullish(),
 });

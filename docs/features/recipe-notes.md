@@ -64,7 +64,34 @@ guess (design 144v):
 | A `Recipe` with no method, as some subscription sites publish | An article |
 | Several different recipes, a round-up | An article |
 | The same recipe declared twice, as when two plugins both do it | One recipe |
-| A `Recipe` marked `isAccessibleForFree: false` | An article: the data may hold what the page withholds |
+| A `Recipe` marked `isAccessibleForFree: false`, its lines on the page | A recipe: the page showed it (below) |
+| A `Recipe` marked `isAccessibleForFree: false`, only a teaser on the page | An article: the data holds what the page withholds |
+
+A page that declares its `Recipe` and no article takes its title and byline from the `Recipe`'s
+`name` and `author`. NYT Cooking declares only a `Recipe` and a `WebPage`, so its title was
+"Miso Mushroom and Leek Pasta  Recipe • 5★" and its byline the writers of a related piece. A page
+that also declares an article, as most food blogs do, keeps the article's title and byline.
+
+### A recipe marked not free
+
+NYT Cooking marks every recipe `isAccessibleForFree: false`, and shows a subscriber, or anyone in
+its free allowance, the whole recipe (OV-446). Dropping every such `Recipe` turned those pages into
+articles. So a hidden `Recipe` is used when the page the reader got shows it: at least half its
+ingredient lines and at least half its steps are in the page's text. Code checks this, never a model.
+
+- **The page's text** is the body's text without its scripts, styles, templates and `noscript`, so
+  the recipe in a page's own JSON (NYT's `__NEXT_DATA__`) never counts as shown.
+- **Letters only.** Both sides are lower-cased and kept to letters, so "1 ½ cups" in the data and
+  "1 1/2 cups" on the page, or a step split from its "Step 1" label, still match.
+- **Whole lines, never words.** A line counts when all of it is on the page. Counting a line's words
+  instead lets a teaser through, because its introduction names the main ingredients and its words
+  ("plus", "more", "oil") are everywhere.
+- **Read without its paywall flag.** A hidden recipe that passes is then treated as any declared
+  recipe, round-up rule included. One that fails is dropped as before, so a teaser is still an
+  article, or the paywalled failure where the page declares a paywalled article.
+- **Counted, not named.** `capture.newOverview.finished` carries `hiddenRecipe`, `shown` or
+  `withheld`, only for a page whose declared recipe was marked not free. It never names the site:
+  analytics never carries a reader's domains (`docs/architecture/analytics.md`).
 
 A recipe page skips the word-count floor, because a recipe with one line of introduction is a
 complete page. With no prose at all, the steps stand in as the article's text, so `sections` and
@@ -103,8 +130,8 @@ code and never by a model:
   two different values stays empty. Unlabelled durations, like the bare `PT5M`s Good Food Middle
   East leaves in its markup, are never read: nothing says which is which.
 
-A page that declares a `Recipe` is never read this way, even one left out above for being hidden
-or missing its method: the publisher said what the recipe is.
+A page that declares a `Recipe` is never read this way, even one left out above for being a
+teaser or missing its method: the publisher said what the recipe is.
 
 ## The note
 

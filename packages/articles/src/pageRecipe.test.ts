@@ -1,12 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ExtractedArticle, Recipe, type ArticleRead } from "@overview/domain";
-import { FOOD_ARTICLE_PAGE, pageFrom, paragraphs, RECIPE_PAGE, recipePage, recipeWith } from "./pageFixtures.testHelper.js";
+import {
+  FOOD_ARTICLE_PAGE,
+  pageFrom,
+  paragraphs,
+  RECIPE_PAGE,
+  recipePage,
+  recipeWith,
+  SUBSCRIBER_RECIPE_PAGE,
+  SUBSCRIBER_TEASER_PAGE,
+} from "./pageFixtures.testHelper.js";
 import { pageRecipe } from "./pageRecipe.js";
 import { readArticle } from "./readArticle.js";
 
 const URL = "https://kitchen.example/dal";
-const recipeIn = (html: string) => pageRecipe(pageFrom(html, URL));
+const pageRead = (html: string) => pageRecipe(pageFrom(html, URL));
+const recipeIn = (html: string) => pageRead(html).found?.recipe ?? null;
 const read = (html: string): ArticleRead => {
   const page = pageFrom(html, URL);
   return readArticle(page, page.location.href);
@@ -83,8 +93,45 @@ test("a round-up reads as an article, and the same recipe declared twice is stil
   assert.notEqual(recipeIn(recipePage([recipeWith({}), recipeWith({})])), null);
 });
 
-test("a recipe the page marks as not free is left alone", () => {
+test("a recipe the page marks as not free, and shows only a teaser of, is left alone", () => {
   assert.equal(recipeIn(recipePage(recipeWith({ isAccessibleForFree: "False" }))), null);
+  assert.deepEqual(pageRead(SUBSCRIBER_TEASER_PAGE), { found: null, hiddenRecipe: "withheld" });
+});
+
+test("a recipe the page marks as not free is read when its lines are on the page the reader got", () => {
+  const { found, hiddenRecipe } = pageRead(SUBSCRIBER_RECIPE_PAGE);
+  assert.equal(hiddenRecipe, "shown");
+  assert.equal(found?.recipe.ingredients.length, 4);
+  assert.equal(found?.recipe.steps.length, 3);
+  assert.equal(found?.name, "Weeknight Dal");
+  assert.equal(found?.author, "Priya Das");
+});
+
+test("a hidden recipe is shown when half its ingredients and half its steps are, and not when fewer are", () => {
+  const withoutLines = (html: string, ...lines: string[]) => lines.reduce((page, line) => page.replace(line, ""), html);
+  const halfShown = withoutLines(SUBSCRIBER_RECIPE_PAGE, "<li>Salt</li>", "<li>1 large onion, thinly sliced</li>");
+  assert.equal(pageRead(halfShown).hiddenRecipe, "shown");
+  const stepsMissing = withoutLines(
+    SUBSCRIBER_RECIPE_PAGE,
+    "<p>Rinse the lentils until the water runs clear.</p>",
+    "<p>Simmer them in salted water until soft, about 25 minutes.</p>",
+  );
+  assert.equal(pageRead(stepsMissing).hiddenRecipe, "withheld");
+});
+
+test("a free recipe says nothing about hidden recipes", () => {
+  assert.equal(pageRead(RECIPE_PAGE).hiddenRecipe, null);
+  assert.equal(pageRead(FOOD_ARTICLE_PAGE).hiddenRecipe, null);
+});
+
+test("a page that declares only its recipe takes its title and byline from it", () => {
+  const article = articleIn(SUBSCRIBER_RECIPE_PAGE);
+  assert.equal(article.title, "Weeknight Dal");
+  assert.equal(article.author, "Priya Das");
+  assert.equal(article.hiddenRecipe, "shown");
+  assert.equal(article.recipe?.yield, "4 servings");
+  assert.equal(articleIn(SUBSCRIBER_TEASER_PAGE).hiddenRecipe, "withheld");
+  assert.equal(articleIn(RECIPE_PAGE).hiddenRecipe, undefined);
 });
 
 test("an article read from a recipe page carries the recipe, and passes the article shape", () => {
