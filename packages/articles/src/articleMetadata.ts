@@ -1,4 +1,4 @@
-import { isObject, linkedData, typesOf, type JsonObject } from "./linkedData.js";
+import { isObject, linkedData, nameOf, typesOf, type JsonObject } from "./linkedData.js";
 
 export interface ArticleMetadata {
   isDeclaredArticle: boolean;
@@ -10,21 +10,6 @@ export interface ArticleMetadata {
 }
 
 const isArticleNode = (node: JsonObject): boolean => typesOf(node).some((type) => /(Article|BlogPosting)$/.test(type));
-
-const nameOf = (value: unknown): string | null => {
-  if (typeof value === "string") {
-    return value.trim() || null;
-  }
-  if (Array.isArray(value)) {
-    return (
-      value
-        .map(nameOf)
-        .filter((name) => name !== null)
-        .join(", ") || null
-    );
-  }
-  return isObject(value) ? nameOf(value.name) : null;
-};
 
 const metaContent = (document: Document, selector: string): string | null =>
   document.querySelector(selector)?.getAttribute("content")?.trim() || null;

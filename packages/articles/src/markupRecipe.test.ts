@@ -87,8 +87,8 @@ test("a round-up reads as an article, and the same recipe shown twice is still o
 
 test("a page that declares a recipe is taken at its word, and its markup isn't read", () => {
   const declaredHidden = markupRecipePage(MARKUP_INGREDIENTS + MARKUP_METHOD, recipeWith({ isAccessibleForFree: false }));
-  assert.equal(pageRecipe(pageFrom(declaredHidden, URL)), null);
-  assert.notEqual(pageRecipe(pageFrom(MARKUP_RECIPE_PAGE, URL)), null);
+  assert.equal(pageRecipe(pageFrom(declaredHidden, URL)).found, null);
+  assert.notEqual(pageRecipe(pageFrom(MARKUP_RECIPE_PAGE, URL)).found, null);
 });
 
 test("a short page with a recipe only in its markup reads as a recipe, not as nothing", () => {

@@ -1,5 +1,5 @@
-import { tidyIngredient, type Recipe, type RecipeStep } from "@overview/domain";
-import { isObject, linkedData, typesOf, type JsonObject } from "./linkedData.js";
+import { tidyIngredient, type HiddenRecipe, type Recipe, type RecipeStep } from "@overview/domain";
+import { isObject, linkedData, nameOf, typesOf, type JsonObject } from "./linkedData.js";
 import { markupRecipe } from "./markupRecipe.js";
 
 const inertBody = (document: Document, html: string): HTMLElement => {
@@ -84,23 +84,76 @@ const recipeFrom = (document: Document, node: JsonObject): Recipe | null => {
 const isHidden = ({ isAccessibleForFree: free }: JsonObject): boolean =>
   free === false || (typeof free === "string" && free.toLowerCase() === "false");
 
+const NOT_READ_AS_TEXT = "script, style, template, noscript";
+
+const lettersOnly = (text: string): string =>
+  ` ${text
+    .toLowerCase()
+    .replace(/[^\p{L}]+/gu, " ")
+    .trim()} `;
+
+const pageText = (document: Document): string => {
+  const body = document.body.cloneNode(true) as HTMLElement;
+  body.querySelectorAll(NOT_READ_AS_TEXT).forEach((element) => element.remove());
+  return lettersOnly(body.textContent ?? "");
+};
+
+const isMostlyOn = (text: string, lines: string[]): boolean =>
+  lines.filter((line) => lettersOnly(line).trim() !== "" && text.includes(lettersOnly(line))).length * 2 >= lines.length;
+
+// Why whole lines, never words: docs/features/recipe-notes.md, "A recipe marked not free".
+const isShownOn = (text: string, { ingredients, steps }: Recipe): boolean =>
+  isMostlyOn(text, ingredients) &&
+  isMostlyOn(
+    text,
+    steps.map(({ text: step }) => step),
+  );
+
+export interface PageRecipe {
+  recipe: Recipe;
+  name: string | null;
+  author: string | null;
+}
+
+export interface PageRecipeRead {
+  found: PageRecipe | null;
+  hiddenRecipe: HiddenRecipe | null;
+}
+
+interface Candidate extends PageRecipe {
+  isHidden: boolean;
+}
+
+const theOneRecipe = (usable: Candidate[]): Candidate | null => {
+  const [first] = usable;
+  return first === undefined || usable.some(({ name }) => name !== first.name) ? null : first;
+};
+
+const hiddenRecipeOf = (chosen: Candidate | null, isAnyWithheld: boolean): HiddenRecipe | null => {
+  if (chosen?.isHidden === true) {
+    return "shown";
+  }
+  return isAnyWithheld ? "withheld" : null;
+};
+
 // Several is a round-up, read as an article: docs/features/recipe-notes.md, "What counts as a recipe page".
-export const pageRecipe = (document: Document): Recipe | null => {
+export const pageRecipe = (document: Document): PageRecipeRead => {
   const declared = linkedData(document)
     .flatMap((node) => [node, ...(isObject(node.mainEntity) ? [node.mainEntity] : [])])
     .filter((node) => typesOf(node).includes("Recipe"));
   if (declared.length === 0) {
-    return markupRecipe(document);
+    const recipe = markupRecipe(document);
+    return { found: recipe === null ? null : { recipe, name: null, author: null }, hiddenRecipe: null };
   }
-  const usable = declared
-    .filter((node) => !isHidden(node))
-    .flatMap((node) => {
-      const recipe = recipeFrom(document, node);
-      return recipe === null ? [] : [{ name: node.name, recipe }];
-    });
-  const [first] = usable;
-  if (first === undefined || usable.some(({ name }) => name !== first.name)) {
-    return null;
-  }
-  return first.recipe;
+  const candidates = declared.flatMap((node): Candidate[] => {
+    const recipe = recipeFrom(document, node);
+    return recipe === null ? [] : [{ recipe, name: nameOf(node.name), author: nameOf(node.author), isHidden: isHidden(node) }];
+  });
+  const text = candidates.some(({ isHidden }) => isHidden) ? pageText(document) : "";
+  const usable = candidates.filter(({ isHidden, recipe }) => !isHidden || isShownOn(text, recipe));
+  const chosen = theOneRecipe(usable);
+  return {
+    found: chosen === null ? null : { recipe: chosen.recipe, name: chosen.name, author: chosen.author },
+    hiddenRecipe: hiddenRecipeOf(chosen, usable.length < candidates.length),
+  };
 };
