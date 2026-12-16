@@ -16,6 +16,8 @@ export interface RecipeIngredientsProps {
   scale: RecipeScale;
   units: RecipeUnits;
   columns: boolean;
+  inTab?: boolean | undefined;
+  following?: boolean | undefined;
   adjustable: boolean;
   voice: RecipeListVoice | null;
   // The lines a video said rather than its description listed; null for a page's recipe.
@@ -81,6 +83,8 @@ export const RecipeIngredients = ({
   scale,
   units,
   columns,
+  inTab = false,
+  following = true,
   adjustable,
   voice,
   said,
@@ -92,15 +96,25 @@ export const RecipeIngredients = ({
   const cited = useCitedOverviewPart();
   const groupName = useId();
   const { lines } = adjustment;
-  const spokenLine = useSpokenLineInView<HTMLLIElement>(voice?.speaking ?? false, voice?.activeIndex ?? null);
+  const spokenLine = useSpokenLineInView<HTMLLIElement>((voice?.speaking ?? false) && following, voice?.activeIndex ?? null);
   return (
-    <section className={styles.root} aria-labelledby={headingId} data-testid={recipeIngredientsTestIds.root}>
-      <div className={styles.head}>
-        <h3 className={styles.heading} id={headingId} {...citedPartProps(cited, "ingredient", "section")}>
-          Ingredients <span className={styles.count}>· {lines.length}</span>
-        </h3>
-        {voice !== null && <RecipeReadAloud voice={voice} label="them" testId={recipeIngredientsTestIds.readAloud} />}
-      </div>
+    <section
+      className={inTab ? styles.inTab : styles.root}
+      aria-labelledby={inTab ? undefined : headingId}
+      data-testid={recipeIngredientsTestIds.root}
+    >
+      {inTab ? (
+        <div className={styles.tabHead} {...citedPartProps(cited, "ingredient", "section")}>
+          {voice !== null && <RecipeReadAloud voice={voice} label="them" testId={recipeIngredientsTestIds.readAloud} />}
+        </div>
+      ) : (
+        <div className={styles.head}>
+          <h3 className={styles.heading} id={headingId} {...citedPartProps(cited, "ingredient", "section")}>
+            Ingredients <span className={styles.count}>· {lines.length}</span>
+          </h3>
+          {voice !== null && <RecipeReadAloud voice={voice} label="them" testId={recipeIngredientsTestIds.readAloud} />}
+        </div>
+      )}
       {said !== null && (
         <p className={styles.source} data-testid={recipeIngredientsTestIds.source}>
           {ingredientsSource(said, lines.length)}
@@ -178,6 +192,7 @@ export const RecipeIngredients = ({
               ref={active ? spokenLine : undefined}
               className={`${styles.line} ${voice === null ? "" : styles.lineChoosable} ${active ? styles.lineActive : ""}`}
               aria-current={(voice === null && active) || undefined}
+              data-spoken={active ? "" : undefined}
               onClick={voice === null ? undefined : () => voice.onSelect(index)}
               {...citedPartProps(cited, "ingredient", index)}
               data-testid={active ? recipeIngredientsTestIds.activeLine : recipeIngredientsTestIds.line}

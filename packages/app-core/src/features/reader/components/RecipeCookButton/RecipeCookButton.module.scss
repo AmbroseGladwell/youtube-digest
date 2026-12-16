@@ -10,3 +10,11 @@
   padding: 0 1.25rem;
   font-size: 0.9375rem;
 }
+
+// Design 447a: above the recipe tabs, so it reaches the method from either tab.
+.wide {
+  justify-content: center;
+  width: 100%;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}

@@ -1,6 +1,6 @@
+@use "../../../../theme/segmentedTabs.scss";
 @use "../../../../theme/shortScreens.scss";
 
-// A segmented control with a sliding ink pill: docs/features/stone-theme.md, "The single overview".
 .root {
   position: sticky;
   top: var(--masthead-height);
@@ -22,64 +22,23 @@
 
 // The positioned ancestor, so the indicator's offset is the tab's own offsetLeft.
 .track {
-  position: relative;
-  display: inline-flex;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  background: var(--surface);
+  @include segmentedTabs.track;
 }
 
 .tab {
-  position: relative;
-  z-index: 1;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  padding: 0.4375rem 1rem;
-  font-family: var(--font-body);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--motion-ink) ease-out;
+  @include segmentedTabs.tab;
 }
 
-.tab:hover {
-  color: var(--ink);
+.tabActive {
+  @include segmentedTabs.tab-active;
 }
 
-.tabActive,
-.tabActive:hover {
-  color: var(--ground);
-}
-
-// Design 9b: one travelling indicator the eye can follow; position and width from useTabIndicator.
 .indicator {
-  position: absolute;
-  top: 0.25rem;
-  bottom: 0.25rem;
-  left: 0;
-  width: var(--tab-width);
-  border-radius: 999px;
-  background: var(--ink);
-  transform: translateX(var(--tab-offset));
-  transition:
-    transform var(--motion-travel) var(--motion-ease),
-    width var(--motion-travel) var(--motion-ease);
+  @include segmentedTabs.indicator;
 }
 
-// Design 5c and 6d: on a phone and in the panel the labels share the whole width equally.
 @media (max-width: 61.9375rem) {
-  .track {
-    display: flex;
-    width: 100%;
-  }
-
-  .tab {
-    flex: 1;
-    text-align: center;
-  }
+  @include segmentedTabs.full-width;
 }
 
 // OV-380: on the narrowest phones the tabs give up padding before the page scrolls sideways.

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useReadAloudSnapshot } from "./ReadAloudContext.js";
 
+export const SPOKEN_SELECTOR = "[data-spoken]";
+
 const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "]);
 
 const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -13,7 +15,7 @@ export const useFollowReading = (area: RefObject<HTMLElement | null>) => {
   const following = useRef(true);
   const [lost, setLost] = useState(false);
 
-  const spokenIn = useCallback(() => area.current?.querySelector<HTMLElement>("[data-spoken]") ?? null, [area]);
+  const spokenIn = useCallback(() => area.current?.querySelector<HTMLElement>(SPOKEN_SELECTOR) ?? null, [area]);
   const show = useCallback(
     () => spokenIn()?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }),
     [spokenIn],

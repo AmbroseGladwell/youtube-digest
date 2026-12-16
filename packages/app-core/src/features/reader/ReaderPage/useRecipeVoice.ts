@@ -4,6 +4,7 @@ import type { OverviewPageAnalytics } from "../../analytics/bindOverviewId.js";
 import { usePlayer } from "../../player/PlayerContext.js";
 import type { PlayerTrack } from "../../player/types/PlayerTrack.js";
 import type { RecipeListVoice } from "../components/RecipeMethod/RecipeReadAloud.js";
+import type { RecipePart } from "../components/RecipeParts/useRecipePartsMemory.js";
 import type { NotePlayer } from "./useNotePlayer.js";
 
 export interface RecipeVoice {
@@ -136,4 +137,11 @@ export const useRecipeVoice = (
       setStopAfter(null);
     },
   };
+};
+
+export const recipeReadingPart = (voice: RecipeVoice | null): RecipePart | null => {
+  if (voice?.method.reading === true) {
+    return "method";
+  }
+  return voice?.ingredients.reading === true ? "ingredients" : null;
 };

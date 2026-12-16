@@ -27,10 +27,15 @@
   @include controls.pill-sm;
 }
 
-.cookWide {
-  width: 100%;
-  min-height: 2.75rem;
-  margin: 0.5rem 0 0.25rem;
+.inTab {
+  margin: 0;
+}
+
+// Design 447a: the tab names the part, so only Read aloud stays, at the top right.
+.tabHead {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.5rem;
 }
 
 .stopped {

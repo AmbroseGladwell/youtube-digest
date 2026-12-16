@@ -149,9 +149,11 @@ $chat-width-narrow: 22.5rem;
 }
 
 .note {
+  --note-gap: 1.25rem;
+
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--note-gap);
 }
 
 .foot {

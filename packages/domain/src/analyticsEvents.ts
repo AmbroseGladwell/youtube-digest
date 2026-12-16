@@ -320,6 +320,11 @@ export const overviewPageEvents = {
   tabs: {
     switched: event("The reader switches between the overview, transcript, article and chapters tabs", { tab: ReaderTabChoice }),
   },
+  recipeParts: {
+    switched: event("On a phone or in the panel, the reader switches a recipe between its ingredients and method tabs", {
+      part: z.enum(["ingredients", "method"]),
+    }),
+  },
   headImage: {
     resized: event("The reader clicks or taps the image at the top of the note to show it full width or small, to the size chosen", {
       size: HeadImageSize,

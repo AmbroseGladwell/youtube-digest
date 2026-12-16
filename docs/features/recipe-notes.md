@@ -169,6 +169,44 @@ points. `CoreFields` keeps its minimum, because it is also the model's schema fo
   the page has been read, and "Recipe on {site}" under a pasted link. The panel names the kind only
   after Create, not on the card before it as 144o draws: we promise not to read a page until then.
 
+## On a phone: Ingredients | Method
+
+Trello OV-447, designs 447a–447k ("OV-447 1–3" in Claude Design), agreed with the owner on
+15 Dec 2026. Cooking from a stacked note meant scrolling up for an amount and down for the step,
+so on a phone the two parts are tabs. There is no setting.
+
+- **Where.** Phones either way round, short screens and the extension panel (`useRecipeTabs`), for
+  every recipe source, in the reader and on the shared page. Tablet and desktop keep the stack.
+- **The row (447a).** A second tab row inside Overview, directly above the ingredients:
+  "Ingredients 16 | Method 4", the count muted after each label. It shares the main row's look
+  (`theme/segmentedTabs.scss`, `useTabIndicator`). Tap only: a swipe would fight the back gesture.
+- **Outside the tabs.** Above: the time row, the Summary and Cook step by step, which moves up from
+  the Method heading so either tab reaches it ("Carry on from step N" in the same place). Below,
+  under either tab: Questions to ask next and the note's end actions.
+- **Inside.** Each part drops its heading and the ingredients drop their card, so switching keeps the
+  page's shape. Read aloud stays at each part's top right. Method keeps OV-231's adjusted line.
+- **Sticky (447b).** Once scrolled into the recipe the row sticks under the main row, the two reading
+  as one header; with no main row it sticks under the masthead. The fade under the bar (OV-166)
+  marks it stuck, where the frames draw a shadow. On a short screen, such as a phone on its side,
+  the main row lets go as everywhere else (`frontend-architecture-guide.md` §4.5), so the recipe row
+  sticks alone rather than beside it as 447i draws.
+- **Keeping your place (447c).** Each tab keeps its scroll position, per overview, while the page is
+  open (`useRecipePartsMemory`, `useRecipePartsPlace`); switching from a stuck header lands with the
+  rows still stuck. A new visit opens on Ingredients; coming back later is Carry on's job.
+- **Read aloud (447d).** The tab follows the voice into the other part, lands on the line being read,
+  and says "Method" once, politely; focus never moves. If the reader switches tabs, or scrolls by
+  wheel, touch or key while it reads, it never switches back: "Back to where it's reading" appears
+  under the rows (`reader.readAlong.followResumed`). A part's own Read aloud reads only that part.
+- **Into the method.** A chat citation of an ingredient or a step opens its tab first; leaving cooking
+  step by step opens Method on the step reached.
+- **Unchanged.** Cooking step by step and its ingredients drawer; Copy and Print give the whole
+  recipe. Find in page doesn't reach the hidden tab.
+- **Larger text.** At 200% text the labels and counts stay on one row; where a narrow phone can't fit
+  both, the label ends in an ellipsis before the row wraps (OV-380's rule for the main row). Each tab
+  is named with its count for a screen reader ("Ingredients, 16 ingredients"), and Left and Right
+  move between them.
+- **Counted** as `reader.recipeParts.switched` and `sharedPage.recipeParts.switched` with the part.
+
 ## Servings and units
 
 Designs 144y–144ab, the owner's request on 2026-11-03, reversing the card's "left out". A stepper
@@ -344,8 +382,8 @@ come out as actions too, since code can't tell them apart (150p).
 Trello OV-150, designs 150a–150au (OV-150 1–10 in Claude Design), with the owner's choices of
 3 Nov 2026. One action on screen, read once, and then the voice waits for the reader.
 
-- **Getting in (150a, 150b).** "Cook step by step" on the Method heading, full width under it on a
-  phone, starts at step 1. "Cook from here" in the bar, whenever the voice is in the method, starts
+- **Getting in (150a, 150b).** "Cook step by step" on the Method heading, or full width above the
+  recipe tabs on a phone (OV-447), starts at step 1. "Cook from here" in the bar, whenever the voice is in the method, starts
   at the action it is on, so tapping a step and then Cook from here starts there. Not in ⋯. On a
   shared copy too since OV-159, unless it was shared before the method travelled with it.
   Since OV-172 (owner, 4 Nov 2026) it is also a centred button above the summary, so it is in
@@ -715,7 +753,7 @@ text stays out of the repo. `recipeNote.test.ts` and `adjustIngredient.test.ts` 
 the arithmetic, `recipeActions.test.ts` the splitting on steps taken from real pages,
 `usOvenTemperatures.test.ts` the conversion, `cookingPlaceStorage.test.ts` the kept place, and
 `cookingMode.iwft.ts` the mode, `cookingTimers.iwft.ts` its timers (with `methodTimes.test.ts` and `cookingTimers.test.ts` for the reading and the clock), `generateRecipeOverview.test.ts` the prompt and routing with a simulated model, and
-`recipes.iwft.ts` with the shared page scenario cover the screens. For videos, `statedAmounts.test.ts`
+`recipes.iwft.ts` with the shared page scenario cover the screens, and `recipeTabs.iwft.ts` the phone's tabs. For videos, `statedAmounts.test.ts`
 and `assembleOverview.test.ts` cover the check and the assembly, and `recipeVideos.iwft.ts` the
 screens. Nothing has been run against real
 recipe sites or a real model yet.

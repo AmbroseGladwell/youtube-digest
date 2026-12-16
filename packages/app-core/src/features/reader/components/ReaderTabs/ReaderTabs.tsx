@@ -1,7 +1,7 @@
 import type { CSSProperties, Ref } from "react";
 import { ReaderTabChoice } from "@overview/domain";
 import { useOverviewPageAnalytics } from "../../../analytics/OverviewAnalyticsContext.js";
-import { VIDEO_TABS, type ReaderTab } from "../../types/ReaderTab.js";
+import { READER_TABS, VIDEO_TABS, type ReaderTab } from "../../types/ReaderTab.js";
 import { useTabIndicator } from "./useTabIndicator.js";
 import styles from "./ReaderTabs.module.scss";
 import { readerTabsTestIds } from "./ReaderTabsTestIds.js";
@@ -18,7 +18,7 @@ export interface ReaderTabsProps {
 const readerTabChoice = (tab: ReaderTab): ReaderTabChoice => ReaderTabChoice.parse(tab.toLowerCase());
 
 export const ReaderTabs = ({ active, panelId, tabId, onChange, tabs = VIDEO_TABS, ref }: ReaderTabsProps) => {
-  const indicator = useTabIndicator(active);
+  const indicator = useTabIndicator(active, READER_TABS);
   const analytics = useOverviewPageAnalytics();
   const choose = (tab: ReaderTab) => {
     if (tab !== active) {

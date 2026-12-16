@@ -65,7 +65,10 @@ import { SharedTranscriptPrompt } from "../components/SharedTranscriptPrompt/Sha
 import { timedSourceTabs, webPageTabs, type ReaderTab } from "../../reader/types/ReaderTab.js";
 import { useNotePlayer } from "../../reader/ReaderPage/useNotePlayer.js";
 import { useCookingMode } from "../../reader/ReaderPage/useCookingMode.js";
-import { useRecipeVoice } from "../../reader/ReaderPage/useRecipeVoice.js";
+import { recipeReadingPart, useRecipeVoice } from "../../reader/ReaderPage/useRecipeVoice.js";
+import { RecipeParts } from "../../reader/components/RecipeParts/RecipeParts.js";
+import { useRecipePartsMemory } from "../../reader/components/RecipeParts/useRecipePartsMemory.js";
+import { useRecipeTabs } from "../../reader/components/RecipeParts/useRecipeTabs.js";
 import { playerTrackFor } from "../../player/types/PlayerTrack.js";
 import { playerBarView } from "../../player/util/playerBarView.js";
 import { usePlayer } from "../../player/PlayerContext.js";
@@ -193,6 +196,8 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
   const adjusted = adjustment?.adjusted ?? false;
   const [tab, setTab] = useState<ReaderTab>("Overview");
   const isPhone = useIsPhone();
+  const recipeTabs = useRecipeTabs(false);
+  const recipePartsMemory = useRecipePartsMemory(note.id);
   const [transcriptOpenAtMs, setTranscriptOpenAtMs] = useState<number | null>(null);
 
   const lines = useMemo(
@@ -411,6 +416,110 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
       <TikTokPlayer engine={tiktok} source={tiktokSource} place={isPhone ? "head" : "stage"} />
     ) : null;
 
+  const recipeSection = () => {
+    if (recipeNote === null || adjustment === null || scale === null) {
+      return null;
+    }
+    const ingredientsPart = (following: boolean) => (
+      <>
+        <RecipeIngredients
+          adjustment={adjustment}
+          scale={scale}
+          units={recipeUnits}
+          columns={!recipeTabs}
+          inTab={recipeTabs}
+          following={following}
+          adjustable={true}
+          voice={recipeVoice?.ingredients ?? null}
+          said={note.recipe?.ingredientsSaid ?? null}
+          onScaleChange={setRecipeScale}
+          onUnitsChange={chooseUnits}
+          onReset={() => {
+            setRecipeScale(null);
+            chooseUnits("asWritten");
+          }}
+        />
+        {adjusted && !signedIn && (
+          <p className={styles.adjustedVoice} data-testid={sharedOverviewPageTestIds.adjustedVoice}>
+            Read aloud plays the recipe as it was shared. To hear it read aloud as adjusted,{" "}
+            <button
+              type="button"
+              className={styles.adjustedVoiceAccount}
+              onClick={createAccount}
+              data-testid={sharedOverviewPageTestIds.adjustedVoiceAccount}
+            >
+              create an account
+            </button>
+            .
+          </p>
+        )}
+      </>
+    );
+    const methodPart = (following: boolean) => (
+      <RecipeMethod
+        recipe={recipeNote.recipe}
+        actions={methodActions}
+        source={recipeNote.source}
+        note={adjustment.methodNote}
+        voice={recipeVoice?.method ?? null}
+        cooking={recipeCooking}
+        inTab={recipeTabs}
+        following={following}
+        usTemperatures={recipeUnits === "us"}
+        methodAmounts={adjustment.methodAmounts}
+        renderMoment={(step) => {
+          const range = recipeNote.recipe.steps[step]?.range;
+          return (
+            video !== null &&
+            range !== undefined && (
+              <LineRangeTag
+                kind="recipeStep"
+                about={recipeNote.recipe.steps[step]!.text}
+                step={step + 1}
+                range={range}
+                video={video}
+                active={false}
+                asSheet={isPhone}
+                canReadTranscript={payload.snapshot.transcript !== null}
+                onOpenTranscriptAt={(positionMs) => openTranscriptAt(positionMs, step + 1)}
+              />
+            )
+          );
+        }}
+      />
+    );
+    return recipeTabs ? (
+      <RecipeParts
+        key={`recipe-parts-${note.id}`}
+        memory={recipePartsMemory}
+        underTabs={tabsShown.length > 1}
+        ingredientCount={adjustment.lines.length}
+        stepCount={recipeNote.recipe.steps.length === 0 ? 0 : recipeNote.recipe.stepCount}
+        reading={recipeReadingPart(recipeVoice)}
+        reachedStep={cooking.reachedStep}
+        cook={
+          recipeCooking !== null && (
+            <RecipeCookButton
+              placeStep={recipeCooking.placeStep}
+              wide={true}
+              onStart={() => cooking.start("summary", 0)}
+              onCarryOn={recipeCooking.onCarryOn}
+            />
+          )
+        }
+        ingredients={ingredientsPart}
+        method={methodPart}
+        onSwitched={(part) => analytics.sharedPage.recipeParts.switched({ part })}
+        onFollowResumed={() => analytics.sharedPage.readAlong.followResumed()}
+      />
+    ) : (
+      <>
+        {ingredientsPart(true)}
+        {methodPart(true)}
+      </>
+    );
+  };
+
   return withEpisode(
     <div className={styles.page} ref={publishHeightsOn} data-testid={sharedOverviewPageTestIds.root}>
       <PageScrolledSentinel />
@@ -495,7 +604,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
             {tab === "Overview" && (
               <div className={styles.note} data-testid={sharedOverviewPageTestIds.overviewPanel}>
                 {recipeNote !== null && <RecipeTimes recipe={recipeNote.recipe} source={recipeNote.source} />}
-                {recipeCooking !== null && (
+                {recipeCooking !== null && !recipeTabs && (
                   <RecipeCookButton
                     placeStep={recipeCooking.placeStep}
                     onStart={() => cooking.start("summary", 0)}
@@ -533,69 +642,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
                   }
                 />
                 {webArticle !== null && <ArticleResources {...webArticle} onPage={null} compact={isPhone} />}
-                {recipeNote !== null && adjustment !== null && scale !== null && (
-                  <>
-                    <RecipeIngredients
-                      adjustment={adjustment}
-                      scale={scale}
-                      units={recipeUnits}
-                      columns={!isPhone}
-                      adjustable={true}
-                      voice={recipeVoice?.ingredients ?? null}
-                      said={note.recipe?.ingredientsSaid ?? null}
-                      onScaleChange={setRecipeScale}
-                      onUnitsChange={chooseUnits}
-                      onReset={() => {
-                        setRecipeScale(null);
-                        chooseUnits("asWritten");
-                      }}
-                    />
-                    {adjusted && !signedIn && (
-                      <p className={styles.adjustedVoice} data-testid={sharedOverviewPageTestIds.adjustedVoice}>
-                        Read aloud plays the recipe as it was shared. To hear it read aloud as adjusted,{" "}
-                        <button
-                          type="button"
-                          className={styles.adjustedVoiceAccount}
-                          onClick={createAccount}
-                          data-testid={sharedOverviewPageTestIds.adjustedVoiceAccount}
-                        >
-                          create an account
-                        </button>
-                        .
-                      </p>
-                    )}
-                    <RecipeMethod
-                      recipe={recipeNote.recipe}
-                      actions={methodActions}
-                      source={recipeNote.source}
-                      note={adjustment.methodNote}
-                      voice={recipeVoice?.method ?? null}
-                      cooking={recipeCooking}
-                      stacked={isPhone}
-                      usTemperatures={recipeUnits === "us"}
-                      methodAmounts={adjustment.methodAmounts}
-                      renderMoment={(step) => {
-                        const range = recipeNote.recipe.steps[step]?.range;
-                        return (
-                          video !== null &&
-                          range !== undefined && (
-                            <LineRangeTag
-                              kind="recipeStep"
-                              about={recipeNote.recipe.steps[step]!.text}
-                              step={step + 1}
-                              range={range}
-                              video={video}
-                              active={false}
-                              asSheet={isPhone}
-                              canReadTranscript={payload.snapshot.transcript !== null}
-                              onOpenTranscriptAt={(positionMs) => openTranscriptAt(positionMs, step + 1)}
-                            />
-                          )
-                        );
-                      }}
-                    />
-                  </>
-                )}
+                {recipeSection()}
                 <RelatedByTag tags={note.tags} related={[]} tagsLink={false} />
               </div>
             )}

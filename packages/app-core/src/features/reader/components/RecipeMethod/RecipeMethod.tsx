@@ -24,7 +24,8 @@ export interface RecipeMethodProps {
   note: string | null;
   voice: RecipeListVoice | null;
   cooking: RecipeCooking | null;
-  stacked: boolean;
+  inTab: boolean;
+  following?: boolean | undefined;
   usTemperatures: boolean;
   methodAmounts: readonly MethodAmount[];
   renderMoment?: ((step: number) => ReactNode) | undefined;
@@ -65,7 +66,8 @@ export const RecipeMethod = ({
   note,
   voice,
   cooking,
-  stacked,
+  inTab,
+  following = true,
   usTemperatures,
   methodAmounts,
   renderMoment,
@@ -75,7 +77,7 @@ export const RecipeMethod = ({
   const cited = useCitedOverviewPart();
   const from = sourceName(source);
   const author = source.kind === "web" ? source.author : null;
-  const spokenLine = useSpokenLineInView<HTMLLIElement>(voice?.speaking ?? false, voice?.activeIndex ?? null);
+  const spokenLine = useSpokenLineInView<HTMLLIElement>((voice?.speaking ?? false) && following, voice?.activeIndex ?? null);
   const spoken = voice?.activeIndex == null ? null : (actions[voice.activeIndex] ?? null);
   const reachedLine = useRef<HTMLLIElement | null>(null);
   const reachedStep = cooking?.reachedStep ?? null;
@@ -94,50 +96,53 @@ export const RecipeMethod = ({
       ),
     );
   return (
-    <section className={styles.root} aria-labelledby={headingId} data-testid={recipeMethodTestIds.root}>
-      <div className={styles.head}>
-        <h3 className={styles.heading} id={headingId} {...citedPartProps(cited, "method", "section")}>
-          Method{" "}
-          <span className={styles.count}>
-            · {recipe.stepCount} {recipe.stepCount === 1 ? "step" : "steps"}
-          </span>
-        </h3>
-        <span className={styles.headActions}>
+    <section
+      className={`${styles.root} ${inTab ? styles.inTab : ""}`}
+      aria-labelledby={inTab ? undefined : headingId}
+      data-testid={recipeMethodTestIds.root}
+    >
+      {inTab ? (
+        <div className={styles.tabHead} {...citedPartProps(cited, "method", "section")}>
           {voice !== null && recipe.steps.length > 0 && <RecipeReadAloud voice={voice} label="it" testId={recipeMethodTestIds.readAloud} />}
-          {cookable && !stacked && placeStep === null && (
-            <button type="button" className={styles.cook} onClick={cooking.onStart} data-testid={recipeMethodTestIds.cook}>
-              <StrokeIcon name="chefHat" size={15} />
-              Cook step by step
-            </button>
-          )}
-        </span>
-      </div>
-      {cookable && placeStep !== null && (
+        </div>
+      ) : (
         <>
-          <p className={styles.stopped} role="status" data-testid={recipeMethodTestIds.stopped}>
-            You stopped at step {placeStep + 1} of {recipe.stepCount}.
-          </p>
-          <div className={styles.carryOn}>
-            <button type="button" className={styles.cook} onClick={cooking.onCarryOn} data-testid={recipeMethodTestIds.carryOn}>
-              <StrokeIcon name="chefHat" size={15} />
-              Carry on from step {placeStep + 1}
-            </button>
-            <button type="button" className={styles.startOver} onClick={cooking.onStart} data-testid={recipeMethodTestIds.startOver}>
-              Start from step 1
-            </button>
+          <div className={styles.head}>
+            <h3 className={styles.heading} id={headingId} {...citedPartProps(cited, "method", "section")}>
+              Method{" "}
+              <span className={styles.count}>
+                · {recipe.stepCount} {recipe.stepCount === 1 ? "step" : "steps"}
+              </span>
+            </h3>
+            <span className={styles.headActions}>
+              {voice !== null && recipe.steps.length > 0 && (
+                <RecipeReadAloud voice={voice} label="it" testId={recipeMethodTestIds.readAloud} />
+              )}
+              {cookable && placeStep === null && (
+                <button type="button" className={styles.cook} onClick={cooking.onStart} data-testid={recipeMethodTestIds.cook}>
+                  <StrokeIcon name="chefHat" size={15} />
+                  Cook step by step
+                </button>
+              )}
+            </span>
           </div>
+          {cookable && placeStep !== null && (
+            <>
+              <p className={styles.stopped} role="status" data-testid={recipeMethodTestIds.stopped}>
+                You stopped at step {placeStep + 1} of {recipe.stepCount}.
+              </p>
+              <div className={styles.carryOn}>
+                <button type="button" className={styles.cook} onClick={cooking.onCarryOn} data-testid={recipeMethodTestIds.carryOn}>
+                  <StrokeIcon name="chefHat" size={15} />
+                  Carry on from step {placeStep + 1}
+                </button>
+                <button type="button" className={styles.startOver} onClick={cooking.onStart} data-testid={recipeMethodTestIds.startOver}>
+                  Start from step 1
+                </button>
+              </div>
+            </>
+          )}
         </>
-      )}
-      {cookable && stacked && placeStep === null && (
-        <button
-          type="button"
-          className={`${styles.cook} ${styles.cookWide}`}
-          onClick={cooking.onStart}
-          data-testid={recipeMethodTestIds.cook}
-        >
-          <StrokeIcon name="chefHat" size={15} />
-          Cook step by step
-        </button>
       )}
 
       {recipe.steps.length === 0 ? (
@@ -194,6 +199,7 @@ export const RecipeMethod = ({
                       ref={stepRef(active, reached, spokenLine, reachedLine)}
                       className={`${styles.step} ${voice === null ? "" : styles.stepChoosable} ${active ? styles.stepActive : ""} ${reached ? styles.stepReached : ""} ${playing ? styles.stepPlaying : ""}`}
                       aria-current={playing ? "step" : (voice === null && active) || undefined}
+                      data-spoken={active ? "" : undefined}
                       {...citedPartProps(cited, "method", number - 1)}
                       onClick={voice === null ? undefined : () => choose(number - 1)}
                       data-testid={stepTestId(active, reached)}
