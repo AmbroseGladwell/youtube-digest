@@ -9,12 +9,20 @@ export interface ConceptEmbedder extends Embedder {
 const CONCEPT_DIMENSIONS = 100;
 const words = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? [];
 
+const wordSlots = new Map<string, number>();
+
+// A slot per word, never a hash: two words sharing one made OV-430's suggested-question pairs flaky.
 const slot = (word: string): number => {
-  let hash = 0;
-  for (const letter of word) {
-    hash = (hash * 31 + letter.charCodeAt(0)) % 1_000_003;
+  const known = wordSlots.get(word);
+  if (known !== undefined) {
+    return known;
   }
-  return CONCEPT_DIMENSIONS + (hash % (EMBEDDING_DIMENSIONS - CONCEPT_DIMENSIONS));
+  const next = CONCEPT_DIMENSIONS + wordSlots.size;
+  if (next >= EMBEDDING_DIMENSIONS) {
+    throw new Error(`The concept embedder has no slot left for "${word}"`);
+  }
+  wordSlots.set(word, next);
+  return next;
 };
 
 // Each word group is one idea, so texts sharing an idea and no word land close together.
