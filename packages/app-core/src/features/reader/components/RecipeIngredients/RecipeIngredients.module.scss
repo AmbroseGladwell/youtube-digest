@@ -9,6 +9,17 @@
   box-shadow: var(--shadow-tile);
 }
 
+// Design 447a: under the recipe tabs the list sits flat, with no card, so switching keeps the page's shape.
+.inTab {
+  margin: 0;
+}
+
+.tabHead {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.5rem;
+}
+
 .head {
   display: flex;
   align-items: baseline;

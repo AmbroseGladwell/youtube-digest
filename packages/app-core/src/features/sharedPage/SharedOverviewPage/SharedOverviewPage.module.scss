@@ -159,9 +159,11 @@
 }
 
 .note {
+  --note-gap: 1rem;
+
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--note-gap);
 }
 
 @media (max-width: 63.9375rem) {

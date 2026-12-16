@@ -448,7 +448,7 @@ test("at phone width the ingredients are still a modal sheet, and Esc leaves onl
   const library = await launcher.launchExpectingLibrary();
   await library.nthCard(0).openReader();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByTestId("RecipeMethod.cook").click();
+  await page.getByTestId("RecipeCookButton.root").click();
 
   await expect(page.getByTestId("CookingMode.root")).toBeVisible();
   await expect(page.getByTestId("CookingIngredientsSheet.root")).toBeHidden();

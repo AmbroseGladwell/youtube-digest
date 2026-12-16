@@ -1,0 +1,112 @@
+@use "../../../../theme/segmentedTabs.scss";
+
+.sentinel {
+  height: 0;
+  margin-bottom: calc(-1 * var(--note-gap, 0px));
+}
+
+// Design 447b: sticks under the main row, the two reading as one header.
+.bar {
+  position: sticky;
+  top: calc(var(--masthead-height, 0px) + var(--reader-tabs-height, 0px));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  margin: calc(1.125rem - var(--note-gap, 0px)) 0 0;
+  padding: 0.125rem 0 0.25rem;
+  background: var(--ground);
+  box-shadow:
+    -1.25rem 0 0 var(--ground),
+    1.25rem 0 0 var(--ground);
+}
+
+// A page with no main row: the default --reader-tabs-size would leave a gap above the stuck row.
+.barAlone {
+  top: var(--masthead-height, 0px);
+}
+
+.barStuck {
+  padding-bottom: 0.5rem;
+}
+
+.track {
+  @include segmentedTabs.track;
+
+  gap: 4px;
+  padding: 4px;
+}
+
+.tab {
+  @include segmentedTabs.tab;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0.5rem 0;
+  white-space: nowrap;
+}
+
+.tabActive {
+  @include segmentedTabs.tab-active;
+}
+
+// OV-380's rule for the main row: past 200% text on a narrow phone the label gives way before the row wraps.
+.label {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.tabActive .count {
+  color: var(--ground);
+  opacity: 0.7;
+}
+
+.indicator {
+  @include segmentedTabs.indicator;
+
+  top: 4px;
+  bottom: 4px;
+}
+
+@include segmentedTabs.full-width;
+
+.tab {
+  min-width: 0;
+}
+
+// Design 447d-3: the voice carries on elsewhere; one tap goes back to it.
+.back {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--stone-tint);
+  color: var(--on-stone-tint);
+  font: inherit;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

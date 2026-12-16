@@ -1,0 +1,63 @@
+// A segmented control with a sliding ink pill: docs/features/stone-theme.md, "The single overview".
+@mixin track {
+  position: relative;
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+@mixin tab {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 0.4375rem 1rem;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--motion-ink) ease-out;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+@mixin tab-active {
+  &,
+  &:hover {
+    color: var(--ground);
+  }
+}
+
+// Design 9b: one travelling indicator the eye can follow; position and width from useTabIndicator.
+@mixin indicator {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0;
+  width: var(--tab-width);
+  border-radius: 999px;
+  background: var(--ink);
+  transform: translateX(var(--tab-offset));
+  transition:
+    transform var(--motion-travel) var(--motion-ease),
+    width var(--motion-travel) var(--motion-ease);
+}
+
+// Design 5c and 6d: the labels share the whole width equally.
+@mixin full-width {
+  .track {
+    display: flex;
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1;
+    text-align: center;
+  }
+}
