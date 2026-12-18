@@ -237,7 +237,7 @@ const ReaderPageForOverview = ({ overviewId }: { overviewId: OverviewId }) => {
   const webPage = webArticle?.source ?? recipePage?.source ?? null;
   const articleText = useArticleTextQuery(webPage === null ? null : sourceKey(webPage)).data ?? null;
   const tabsShownFor = () => {
-    if (recipePage !== null) {
+    if (overview !== null && recipe !== null && isWrittenNote(overview)) {
       return webPageTabs(articleText !== null, 0);
     }
     const written = overview !== null && overview.article !== null && isWrittenNote(overview) ? overview.article : null;

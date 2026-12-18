@@ -1,8 +1,18 @@
-import { captionWords, isClipSource, isWrittenNote, isWrittenSource, wordSourceOf, type Overview, type WordSource } from "@overview/domain";
+import {
+  captionWords,
+  isClipSource,
+  isWrittenNote,
+  isWrittenSource,
+  wordSourceOf,
+  type ClipSource,
+  type Overview,
+  type WordSource,
+} from "@overview/domain";
 
 export interface ClipWordProps {
   wordSource?: WordSource;
   captionWords?: number;
+  clipPlatform?: ClipSource["kind"];
 }
 
 const noteWordsOf = (overview: Overview) => {
@@ -18,5 +28,5 @@ export const clipWordProps = (overview: Overview, caption: string | null): ClipW
     return {};
   }
   const words = captionWords(caption);
-  return { wordSource: wordSourceOf(noteWordsOf(overview), words), captionWords: words };
+  return { wordSource: wordSourceOf(noteWordsOf(overview), words), captionWords: words, clipPlatform: overview.source.kind };
 };

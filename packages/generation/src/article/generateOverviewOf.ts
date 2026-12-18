@@ -26,7 +26,12 @@ export const generateOverviewOf = async (
     return { ...(await generateOverview(client, input, meta, observer)), source: input.tiktok };
   }
   if (isWrittenPostInput(input)) {
-    return { ...(await generateArticleOverview(client, input, meta, observer)), source: input.social };
+    const { recipe } = input.article;
+    const overview =
+      recipe === null
+        ? await generateArticleOverview(client, input, meta, observer)
+        : await generateRecipeOverview(client, input, recipe, meta, observer);
+    return { ...overview, source: input.social };
   }
   if (isSocialInput(input)) {
     return { ...(await generateOverview(client, input, meta, observer)), source: input.social };

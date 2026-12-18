@@ -144,6 +144,74 @@ test("a photo post is written as a short article from its description, and keeps
   assert.ok(asked.some((message) => message.includes("stir through hot pasta")));
 });
 
+const LAID_OUT_RECIPE = `🌿 Sunday basil pesto pasta
+The one I make every week in summer 🙌
+
+📝 Ingredients (Serves 2):
+• 2 cups basil leaves
+• 1/2 cup parmesan, grated
+• 1/3 cup pine nuts, toasted
+• 200g spaghetti
+
+👩‍🍳 Method:
+1. Blend the basil, parmesan and pine nuts with olive oil until smooth.
+2. Cook the spaghetti until just tender, keeping a cup of the water.
+3. Stir the pesto through the pasta, loosening it with the water.
+
+#pesto #pasta @windowsillgarden`;
+
+const recipeAnswer = {
+  inOneLine: "A weekly basil pesto pasta.",
+  summary: "A no-cook pesto blended in one go, loosened with the pasta water.",
+  matchedTopicNames: [],
+  suggestedTopic: null,
+  tags: ["pesto", "basil", "pasta"],
+  followUpQuestions: [],
+  readerQuestions: [],
+};
+
+test("a post whose caption is laid out as a recipe gets the recipe note, read by code, and keeps its own source", async () => {
+  const article = postAsArticle(photo, LAID_OUT_RECIPE)!;
+  const asked: string[] = [];
+  const client: GenerationClient = async ({ systemPrompt }) => {
+    asked.push(systemPrompt);
+    return recipeAnswer;
+  };
+  const input: WrittenPostGenerationInput = { ...inputOf(), social: photo, article };
+  const overview = await generateOverviewOf(client, input, {
+    id: OverviewId.parse(randomUUID()),
+    savedAt: "2026-12-18T09:00:00.000Z",
+  });
+  assert.deepEqual(overview.source, photo);
+  assert.deepEqual(overview.recipe?.ingredients, [
+    "2 cups basil leaves",
+    "1/2 cup parmesan, grated",
+    "1/3 cup pine nuts, toasted",
+    "200g spaghetti",
+  ]);
+  assert.equal(overview.recipe?.stepCount, 3);
+  assert.equal(overview.recipe?.yield, "Serves 2");
+  assert.equal(overview.recipe?.ingredientsSaid, undefined);
+  assert.deepEqual(overview.keyPoints, []);
+  assert.equal(asked.length, 1);
+  assert.ok(asked[0]!.includes("saved recipe page"));
+});
+
+test("a reel written from its caption alone gets the recipe note too", async () => {
+  const article = postAsArticle(reel, LAID_OUT_RECIPE)!;
+  const input: WrittenPostGenerationInput = { ...inputOf(), social: reel, article };
+  const overview = await generateOverviewOf(async () => recipeAnswer, input, {
+    id: OverviewId.parse(randomUUID()),
+    savedAt: "2026-12-18T09:00:00.000Z",
+  });
+  assert.deepEqual(overview.source, reel);
+  assert.equal(overview.recipe?.stepCount, 3);
+});
+
+test("a post that talks about food without laying out a recipe is still a post's note", () => {
+  assert.equal(postAsArticle(photo, RECIPE_POST)?.recipe, null);
+});
+
 const FEW_WORDS = [{ text: "Here's how I keep mine going.", startMs: 0, endMs: 3000 }];
 const CAPTION_STEPS =
   "Basil care, all five: water from below in a saucer, pinch the top pair of leaves weekly, keep it in the sunniest window, feed it every other week, and turn the pot a quarter each morning. #basil #herbs @windowsillgarden";
