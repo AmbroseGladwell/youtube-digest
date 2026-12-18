@@ -1,4 +1,5 @@
 @use "../../../../theme/segmentedTabs.scss";
+@use "../../../../theme/shortScreens.scss";
 
 .sentinel {
   height: 0;
@@ -18,6 +19,10 @@
   box-shadow:
     -1.25rem 0 0 var(--ground),
     1.25rem 0 0 var(--ground);
+
+  @include shortScreens.short-screen {
+    position: static;
+  }
 }
 
 // A page with no main row: the default --reader-tabs-size would leave a gap above the stuck row.
