@@ -1,19 +1,13 @@
-import type { Recipe, RecipeStep } from "@overview/domain";
+import { looksLikeRecipePart, recipePartNamed, type Recipe, type RecipePart, type RecipeStep } from "@overview/domain";
 import { isPageFurniture } from "./isPageFurniture.js";
 import { labelledRecipeFacts } from "./labelledRecipeFacts.js";
 
-type Part = "ingredients" | "method";
 interface Section {
-  part: Part;
+  part: RecipePart;
   heading: Element;
   items: RecipeStep[];
 }
 
-const INGREDIENTS_HEADING = /^(the )?(ingredients?|what you('ll| will)? need|you('ll| will)? need)$/;
-const METHOD_HEADING = /^(the )?(method|instructions|directions|steps|preparation|how to make it)$/;
-const QUANTITY =
-  /\d|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\b(pinch|handful|bunch|sprigs?|cloves?|knob|splash|dash|drizzle|cans?|tins?|tbsp|tsp|cups?|to taste|to serve)\b/i;
-const FEWEST_WORDS_IN_A_STEP = 4;
 const NUMBERED_STEP = /^step \d+$/i;
 const SHOW_ELEMENTS = 1;
 
@@ -29,19 +23,8 @@ const isLink = (heading: Element): boolean => {
   return linked !== "" && linked === tidied(heading.textContent);
 };
 
-const partNamed = (heading: Element): Part | null => {
-  if (isLink(heading) || isPageFurniture(heading)) {
-    return null;
-  }
-  const name = tidied(heading.textContent).toLowerCase().replace(/[:.]$/, "");
-  if (INGREDIENTS_HEADING.test(name)) {
-    return "ingredients";
-  }
-  if (METHOD_HEADING.test(name)) {
-    return "method";
-  }
-  return null;
-};
+const partNamed = (heading: Element): RecipePart | null =>
+  isLink(heading) || isPageFurniture(heading) ? null : recipePartNamed(tidied(heading.textContent));
 
 const isList = (element: Element): boolean => element.tagName === "UL" || element.tagName === "OL";
 
@@ -54,7 +37,7 @@ const containerOf = (heading: Element): Element => {
   return container;
 };
 
-const sectionUnder = (document: Document, heading: Element, part: Part): Section => {
+const sectionUnder = (document: Document, heading: Element, part: RecipePart): Section => {
   const level = levelOf(heading)!;
   const walker = document.createTreeWalker(containerOf(heading), SHOW_ELEMENTS);
   walker.currentNode = heading;
@@ -91,13 +74,11 @@ const sectionUnder = (document: Document, heading: Element, part: Part): Section
   return { part, heading, items: listed.length > 0 || part === "ingredients" ? listed : written };
 };
 
-const holdsTogether = ({ part, items }: Section): boolean => {
-  const fitting =
-    part === "ingredients"
-      ? items.filter(({ text }) => QUANTITY.test(text))
-      : items.filter(({ text }) => text.split(" ").length >= FEWEST_WORDS_IN_A_STEP);
-  return items.length > 0 && fitting.length * 2 >= items.length;
-};
+const holdsTogether = ({ part, items }: Section): boolean =>
+  looksLikeRecipePart(
+    part,
+    items.map(({ text }) => text),
+  );
 
 const sameItems = (a: Section, b: Section): boolean => JSON.stringify(a.items) === JSON.stringify(b.items);
 

@@ -1,4 +1,5 @@
 import {
+  captionRecipe,
   clipPlatformName,
   FULL_DESCRIPTION_MOST,
   sourceName,
@@ -61,6 +62,6 @@ export const postAsArticle = (post: ClipSource, description: string): ExtractedA
     imageUrl: post.imageUrl,
     sections: [{ heading: null, anchor: null, text: written, links: [] }],
     wordCount: words,
-    recipe: null,
+    recipe: captionRecipe(written),
   };
 };

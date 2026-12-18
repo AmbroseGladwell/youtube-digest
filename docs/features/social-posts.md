@@ -125,7 +125,9 @@ breaks, with the platform as the site and the poster as the author, and the arti
 writes it, then the post gets its own source back. A post's `wordCount` is its
 description's, so the written budget (three key points under 400 words), time saved and
 "Read it anyway?" all work as they do for an article. There are no words to look up, no
-transcript is kept, and the note has no Transcript tab or player.
+transcript is kept, and the note has no Transcript tab or player. A description laid out as a
+recipe, under its own Ingredients and Method headings, gets the recipe note instead, read by code
+(`captionRecipe`, OV-450; `recipe-notes.md`, "Recipes in posts").
 
 **Too few words, nothing spent.** A photo or text post under 30 words of description
 (`POST_LEAST_WORDS`) is refused before anything is written: a note would only restate it
@@ -190,7 +192,8 @@ Such a note is **read, not watched**. `isWrittenNote` (domain) asks it of a whol
 source, or a social source whose note has an `article`. Time saved, chat, "Read it anyway?",
 citations, the MCP transcript tools and the reader's player and tabs ask it, so the note has no
 player and no Transcript tab, as a photo post has none. Nothing new is stored on the record.
-`wordSource` is `caption`. It counts as one overview (owner).
+`wordSource` is `caption`. It counts as one overview (owner). A caption laid out as a recipe gets
+the recipe note, and stays read, not watched (`recipe-notes.md`, "Recipes in posts").
 
 **Measured on 7 real Facebook links (30 Nov 2026):** 4 reels of 7 to 8 seconds, each with a
 caption of 230 to 370 cleaned words. Whisper heard nothing in three (music under on-screen

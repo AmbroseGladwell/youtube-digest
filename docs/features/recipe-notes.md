@@ -26,6 +26,7 @@ A recipe video gets the same note with the video's tabs (OV-122, "Recipe videos"
 | A video's whole description | `VideoSource.fullDescription`, `mapPlayerResponseToVideoSource` |
 | A step's moment, the step playing, chapters' steps | `RecipeStep.range`, `LineRangeTag`, `usePlayingStep`, `chapterStepsLabel` |
 | Watching a step while cooking | `CookingStepVideoSheet` |
+| A recipe in a post's caption | `captionRecipe.ts`, with `recipePartNamed.ts` and `looksLikeRecipePart.ts` shared with `markupRecipe.ts` |
 
 ## Web pages first, shaped for video too
 
@@ -664,6 +665,55 @@ device talking to an older server has the field stripped and gets an article not
 is schema version 12, null for everything before it, and moves `CLIENT_VERSION` to 12, so older
 clients are handled as for any record change (`record-migrations.md`).
 
+## Recipes in posts
+
+OV-450. An Instagram or Facebook photo, carousel or text post, and a reel written from its caption
+alone ("From the caption alone" in `social-posts.md`), is written from its description. Many food
+accounts put the whole recipe there: an emoji title, an ingredients list, a numbered method and a
+"Serves 3" line. Before this card those posts came out as ordinary post notes, because
+`postAsArticle` always said there was no recipe.
+
+**Code reads it, by the page's rules.** `captionRecipe` (domain) reads a caption line by line, as
+`markupRecipe` reads a page's headings, and with the same tests (`recipePartNamed`,
+`looksLikeRecipePart`):
+
+- **The headings** are the page's: "Ingredients", "Method", "Instructions", "Steps" and the rest,
+  alone on a line once emoji, bullets, a trailing colon and an aside in brackets are taken off.
+  "📝 Ingredients (Serves 2):" is an ingredients heading. The aside is read for times and yield.
+- **Cleaned first.** Links, hashtags, mentions, emoji and "recipe in bio" are taken out of each line,
+  then a leading bullet, so "• 250g mushrooms" is "250g mushrooms". "Salt & pepper" keeps its "&".
+- **The method** is its numbered lines when it numbers them ("1.", "2)", "Step 3:" or a keycap emoji
+  like 1️⃣). A line with no number joins the step above when no blank line comes between them.
+  Anything after a blank line that isn't numbered, such as "Enjoy! 😋" or "Save this for later", is
+  left out. An unnumbered method takes each line as a step and drops short lines at its end.
+- **Groups.** A short line ending in a colon ("For the halloumi:") names the steps under it, and is
+  never an ingredient.
+- **It stops** at the other part's heading, or at "Notes", "Tips", "Storage" or "Nutrition".
+- **It has to look like a recipe**, as a page does: at least half the ingredient lines carry a
+  quantity, at least half the steps are four words or more, ingredients come before the method, and
+  there is one recipe. Two different ingredient lists or methods are a round-up and stay a post.
+- **Times and yield** come from labelled lines ahead of the method (`recipeFactsInLines`), with
+  " | " splitting "Serves 4 | Prep: 10 mins | Cook: 35 mins" into its labels.
+
+**Written as a recipe page is.** The recipe goes on the post's article as `recipe`, and
+`generateOverviewOf` writes a written post that has one through `generateRecipeOverview`, the recipe
+page's call, then gives the note back its own source. The model writes only the summary, the filing
+and the questions; the ingredients and steps are the caption's, copied by code. The reader's About
+you ask already treats it as a recipe (`AboutToWrite`'s `recipe`). No new call and no new cost.
+
+**On screen.** The library row keeps "Recipe · 3 servings" and names "Facebook post" in the byline,
+and the Kind filter matches Post and Recipe (`social-posts.md`, "The Post kind"). The note is a recipe
+page's: no tabs, no player, cooking step by step and scaling. Ingredients read "as written". A
+recipe read from a caption never carries `ingredientsSaid`, which only a recipe video's does, so
+`isWrittenNote` counts a reel's caption recipe as read, not watched: no Transcript tab, no player,
+"From the post’s caption", and time saved by its caption's words.
+
+**Measured** on `capture.newOverview.finished`: `noteKind` says `recipe`, `wordSource` says `post-text`
+or `caption`, and `clipPlatform` says `instagram`, `facebook` or `tiktok`. Counts only, never the caption.
+
+**Not yet.** A caption that teaches a dish without the headings (a paragraph of amounts and steps)
+still reads as a post. A model reading it after a kind check is the next slice of OV-450.
+
 ## Recipe videos
 
 Trello OV-122. The owner's call on 2026-11-09: what recipe pages have, for recipe videos, plus the
@@ -755,5 +805,6 @@ the arithmetic, `recipeActions.test.ts` the splitting on steps taken from real p
 `cookingMode.iwft.ts` the mode, `cookingTimers.iwft.ts` its timers (with `methodTimes.test.ts` and `cookingTimers.test.ts` for the reading and the clock), `generateRecipeOverview.test.ts` the prompt and routing with a simulated model, and
 `recipes.iwft.ts` with the shared page scenario cover the screens, and `recipeTabs.iwft.ts` the phone's tabs. For videos, `statedAmounts.test.ts`
 and `assembleOverview.test.ts` cover the check and the assembly, and `recipeVideos.iwft.ts` the
-screens. Nothing has been run against real
+screens. For posts, `captionRecipe.test.ts` runs handwritten captions, `SocialGenerationInput.test.ts`
+and `generationPipeline.test.ts` the routing, and `socialNote.iwft.ts` the screens. Nothing has been run against real
 recipe sites or a real model yet.

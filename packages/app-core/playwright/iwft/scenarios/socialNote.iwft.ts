@@ -93,6 +93,45 @@ test("a post's note names its kind in the byline row, and a recipe post in its s
   await expect(page.getByTestId("ReaderMasthead.sourceLine")).toHaveText("Nonna Cooks · Instagram post");
 });
 
+test("a recipe read from a post's caption is a recipe note, with no tabs or player, and cooks step by step (OV-450)", async ({
+  page,
+  launcher,
+  backendSimulator,
+}) => {
+  const { recipe } = makeRecipeOverview();
+  backendSimulator.overviews.seed(
+    post("5", { kind: "facebook", title: "Creamy mushroom beans", authorName: "Weeknight Kitchen" }, { article: null, recipe }),
+  );
+  backendSimulator.overviews.seed(
+    makeSocialOverview({
+      id: OverviewId.parse("00000006-0000-4000-8000-000000000000"),
+      source: { ...reelSource, id: VideoId.parse("reel6"), title: "One-pan lemon orzo", captionWords: 90 },
+      article: null,
+      recipe,
+    }),
+  );
+  await launcher.launchExpectingLibrary();
+
+  const row = (title: string) => page.getByRole("article").filter({ hasText: title });
+  await expect(row("Creamy mushroom beans").getByTestId("KindChip.root")).toHaveText("Recipe · 4 servings");
+  await expect(row("Creamy mushroom beans")).toContainText("Weeknight Kitchen · Facebook post");
+
+  await page.getByRole("link", { name: "Creamy mushroom beans" }).click();
+  await expect(page.getByTestId("ReaderMasthead.sourceLine")).toHaveText("Weeknight Kitchen · Facebook post");
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Ingredients · 8" })).toBeVisible();
+  await page.getByTestId("RecipeCookButton.root").click();
+  await expect(page.getByTestId("CookingMode.action")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("CookingMode.root")).toBeHidden();
+
+  await page.goBack();
+  await page.getByRole("link", { name: "One-pan lemon orzo" }).click();
+  await expect(page.getByRole("heading", { name: "Ingredients · 8" })).toBeVisible();
+  await expect(page.getByTestId("WordsCameFromLine.root")).toHaveText("From the post’s caption");
+  await expect(page.getByRole("tab")).toHaveCount(0);
+});
+
 const captionReel = (written: "both" | "caption"): Overview =>
   makeSocialOverview({
     source: { ...reelSource, title: "Banana oat cookies with three ingredients", imageUrl: cover(270, 480, "#7a5a3a"), captionWords: 42 },

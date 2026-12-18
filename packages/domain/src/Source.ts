@@ -234,10 +234,14 @@ export const isWrittenSource = (source: Source): source is WrittenSource => sour
 export interface NoteShape {
   source: Source;
   article?: unknown;
+  recipe?: { ingredientsSaid?: unknown } | null | undefined;
 }
 
+// A recipe read from the caption has no lines said in the video: docs/features/recipe-notes.md, "Recipes in posts".
+const isCaptionRecipe = (note: NoteShape): boolean => note.recipe != null && note.recipe.ingredientsSaid === undefined;
+
 export const isWrittenNote = (note: NoteShape): boolean =>
-  isWrittenSource(note.source) || (isClipSource(note.source) && note.article !== null && note.article !== undefined);
+  isWrittenSource(note.source) || (isClipSource(note.source) && (note.article != null || isCaptionRecipe(note)));
 
 // How many words a written note was read from; a TikTok's are its caption's (OV-440).
 export const writtenWordsOf = (source: WrittenSource | ClipSource): number =>

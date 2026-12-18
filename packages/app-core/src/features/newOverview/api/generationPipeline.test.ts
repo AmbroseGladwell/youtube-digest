@@ -940,6 +940,41 @@ describe("runSocialOverviewGeneration", () => {
     expect(kept).toHaveLength(0);
   });
 
+  it("hands a photo post laid out as a recipe to the writer with its recipe read, and says a recipe is coming", async () => {
+    const { deps, made } = setUp();
+    const description = `🍄 Creamy mushroom beans
+Ingredients (Serves 2):
+- 250g mushrooms, sliced
+- 1 x 400g tin cannellini beans
+- 2 tbsp crème fraîche
+Method:
+1. Fry the mushrooms in a hot pan until golden and dry.
+2. Stir in the beans and crème fraîche and warm through gently.
+#dinner`;
+    const told: AboutToWrite[] = [];
+    await runSocialOverviewGeneration(
+      { ...reel, platform: "facebook", media: "photo", durationSeconds: null, description },
+      async () => words,
+      deps,
+      {
+        beforeWriting: async (about) => {
+          told.push(about);
+          return false;
+        },
+      },
+    );
+    const input = made[0] as { article: { recipe: { ingredients: string[]; yield: string | null } | null } };
+    expect(input.article.recipe?.ingredients).toHaveLength(3);
+    expect(input.article.recipe?.yield).toBe("Serves 2");
+    expect(told).toEqual([{ kind: "article", recipe: true }]);
+  });
+
+  it("hands a photo post that isn't laid out as a recipe to the writer with no recipe", async () => {
+    const { deps, made } = setUp();
+    await runSocialOverviewGeneration({ ...reel, media: "photo", durationSeconds: null }, async () => words, deps);
+    expect((made[0] as { article: { recipe: unknown } }).article.recipe).toBeNull();
+  });
+
   it("refuses a photo post with too few words to write from, before spending anything", async () => {
     const { deps, made } = setUp();
     await expect(

@@ -124,12 +124,12 @@ interface SaveAction {
 const WIDE_QUERY = "(min-width: 64rem)";
 
 const tabsShownFor = (
-  recipePage: boolean,
+  writtenRecipe: boolean,
   articleChapterCount: number | null,
   noteChapterCount: number | null,
   recipeVideo: boolean,
 ): readonly ReaderTab[] => {
-  if (recipePage) {
+  if (writtenRecipe) {
     return ["Overview"];
   }
   if (articleChapterCount === null) {
@@ -175,7 +175,7 @@ const SharedOverview = ({ payload }: { payload: Extract<SharePayload, { state: "
   const recipePage = note.source.kind === "web" && note.recipe != null ? { source: note.source, recipe: note.recipe } : null;
   const recipeNote = note.recipe != null ? { source: note.source, recipe: note.recipe } : null;
   const tabsShown = tabsShownFor(
-    recipePage !== null,
+    recipeNote !== null && isWrittenNote(note),
     note.article != null && isWrittenNote(note) ? note.article.chapters.length : null,
     note.chapters?.length ?? null,
     recipeNote !== null,

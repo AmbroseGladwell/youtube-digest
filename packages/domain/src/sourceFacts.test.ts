@@ -299,6 +299,9 @@ test("a TikTok written from its caption is read as a post, for as long as its ca
   assert.equal(isWrittenNote({ source: captioned, article: { chapters: [] } }), true);
   assert.equal(writtenWordsOf(captioned), 240);
   assert.equal(writtenWordsOf(clip), 0);
+  assert.equal(isWrittenNote({ source: captioned, article: null, recipe: { ingredientsSaid: [0] } }), false);
+  assert.equal(isWrittenNote({ source: captioned, article: null, recipe: { ingredientsSaid: [] } }), false);
+  assert.equal(isWrittenNote({ source: captioned, article: null, recipe: {} }), true);
   assert.equal(chatSourceKind({ source: captioned, recipe: null, article: makeArticleOverview().article }), "post");
   assert.equal(wordsCameFrom({ source: captioned, article: makeArticleOverview().article }), "From the post’s caption");
 });
