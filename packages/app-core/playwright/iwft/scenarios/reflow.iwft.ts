@@ -1,6 +1,6 @@
 import { expect, test } from "../../support/fixtures.testHelper.js";
 import type { Launcher } from "../../support/Launcher.testHelper.js";
-import { OverviewId, SourceKey, type Chat, type KeptCapture } from "@overview/domain";
+import { OverviewId, ShareToken, SourceKey, shareSnapshot, type Chat, type KeptCapture } from "@overview/domain";
 import type { BackendSimulator } from "../../network/BackendSimulator.testHelper.js";
 import type { AxeAllowance, PageObject } from "../../pageObjects/PageObject.testHelper.js";
 import { libraryPageTestIds } from "../../../src/features/library/LibraryPage/LibraryPageTestIds.js";
@@ -8,7 +8,7 @@ import { SIMULATED_ACCOUNT_ID, SIMULATED_EMAIL } from "../../network/BackendSimu
 import { makeFeedEntry, makeFeedSnapshot, makeFollowedFeed } from "../../../src/features/feeds/types/FeedFactory.testHelper.js";
 import { Routes } from "../../../src/app/Routes.js";
 import { makeTopic } from "../../../src/features/overviews/types/TopicFactory.testHelper.js";
-import { makeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
+import { makeOverview, makeRecipeOverview } from "../../../src/features/overviews/types/OverviewFactory.testHelper.js";
 import { ARTICLE_TEXT_SOURCE, makeArticleTextOverview, makeStoredArticleText } from "@overview/store-conformance";
 import { savedCaptureFrom } from "../../../src/features/captures/types/SavedCaptureFactory.testHelper.js";
 import { applyReflowCondition, reflowConditions } from "../../support/reflowConditions.testHelper.js";
@@ -319,6 +319,41 @@ const screens: Screen[] = [
       return settings.following;
     },
     verify: (following) => following.verifyReflows(),
+  }),
+  screen({
+    name: "a recipe, with its servings and units",
+    open: async (launcher, backendSimulator) => {
+      backendSimulator.overviews.seedSynced(makeRecipeOverview());
+      const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+      return library.nthCard(0).openReader();
+    },
+    verify: (reader) => reader.verifyReflows(),
+  }),
+  screen({
+    name: "a recipe with no yield, scaled by ½× to 3×",
+    open: async (launcher, backendSimulator) => {
+      const recipe = makeRecipeOverview();
+      backendSimulator.overviews.seedSynced(makeRecipeOverview({ recipe: { ...recipe.recipe!, yield: null } }));
+      const library = await launcher.launchExpectingLibrary(SIGNED_IN);
+      return library.nthCard(0).openReader();
+    },
+    verify: (reader) => reader.verifyReflows(),
+  }),
+  screen({
+    name: "a shared recipe",
+    open: async (launcher) => {
+      const token = ShareToken.parse("reflowrecipe0001");
+      await launcher.launchExpectingFirstRun();
+      await launcher.inlineSharePayload({
+        state: "shared",
+        token,
+        sharedAt: "2026-11-03T11:00:00.000Z",
+        snapshot: shareSnapshot({ overview: makeRecipeOverview(), narration: null }),
+      });
+      await launcher.openPage(Routes.sharedOverview(token));
+      return launcher.sharedOverviewPage.verifyIsShown();
+    },
+    verify: (shared) => shared.verifyReflows(),
   }),
   screen({
     name: "Settings",

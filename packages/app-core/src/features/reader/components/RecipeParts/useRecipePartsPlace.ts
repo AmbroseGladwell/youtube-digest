@@ -29,8 +29,9 @@ export const useRecipePartsPlace = (
       if (sentinel.current === null || bar.current === null) {
         return;
       }
+      const sticks = getComputedStyle(bar.current).position === "sticky";
       const offset = window.scrollY - stuckAtOf(sentinel.current, bar.current);
-      const isStuck = offset > 1;
+      const isStuck = sticks && offset > 1;
       memory.offsets[shownNow.current] = isStuck ? offset : 0;
       wasStuck.current = isStuck;
       setStuck(isStuck);

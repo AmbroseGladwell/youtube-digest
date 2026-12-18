@@ -130,6 +130,9 @@
 .surfaceAction {
   @include controls.surface-pill;
   @include controls.pill-sm;
+
+  max-width: 100%;
+  white-space: normal;
 }
 
 .adjustedVoice {

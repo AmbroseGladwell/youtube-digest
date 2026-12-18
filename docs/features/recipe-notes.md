@@ -188,8 +188,8 @@ so on a phone the two parts are tabs. There is no setting.
 - **Sticky (447b).** Once scrolled into the recipe the row sticks under the main row, the two reading
   as one header; with no main row it sticks under the masthead. The fade under the bar (OV-166)
   marks it stuck, where the frames draw a shadow. On a short screen, such as a phone on its side,
-  the main row lets go as everywhere else (`frontend-architecture-guide.md` §4.5), so the recipe row
-  sticks alone rather than beside it as 447i draws.
+  both rows let go as every bar does there (`frontend-architecture-guide.md` §4.5, OV-448), rather
+  than sticking side by side as 447i draws.
 - **Keeping your place (447c).** Each tab keeps its scroll position, per overview, while the page is
   open (`useRecipePartsMemory`, `useRecipePartsPlace`); switching from a stuck header lands with the
   rows still stuck. A new visit opens on Ingredients; coming back later is Carry on's job.
