@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ExtractedArticle, Recipe, type ArticleRead } from "@overview/domain";
 import {
   FOOD_ARTICLE_PAGE,
+  microdataRecipePage,
   pageFrom,
   paragraphs,
   RECIPE_PAGE,
@@ -49,6 +50,8 @@ test("the method is read however the page wrote it", () => {
   assert.deepEqual(steps("Rinse them.\nSimmer them."), ["Rinse them.", "Simmer them."]);
   assert.deepEqual(steps("<ol><li>Rinse them.</li><li>Simmer them.</li></ol>"), ["Rinse them.", "Simmer them."]);
   assert.deepEqual(steps(["Rinse them.", "Simmer them."]), ["Rinse them.", "Simmer them."]);
+  assert.deepEqual(steps("<p>Rinse them.<br><br>Simmer them.<br>Gently.</p>"), ["Rinse them.", "Simmer them. Gently."]);
+  assert.deepEqual(steps("Rinse them.<br /><br />Simmer them."), ["Rinse them.", "Simmer them."]);
   assert.deepEqual(steps([{ "@type": "HowToStep", name: "Rinse them." }]), ["Rinse them."]);
   assert.deepEqual(steps({ "@type": "ItemList", itemListElement: [{ "@type": "HowToStep", text: "Rinse them." }] }), ["Rinse them."]);
 });
@@ -159,4 +162,37 @@ test("a recipe with no prose at all still reads, its text standing in for the ar
 test("an older device's article, with no recipe on it, still parses", () => {
   const { recipe: _, ...older } = articleIn(recipePage({ "@type": "NewsArticle" }, paragraphs(6)));
   assert.equal(ExtractedArticle.parse(older).recipe, null);
+});
+
+test("a recipe declared in microdata arrives as if it were JSON-LD", () => {
+  const { found } = pageRead(microdataRecipePage());
+  assert.doesNotThrow(() => Recipe.parse(found?.recipe));
+  assert.deepEqual(found, {
+    recipe: {
+      ingredients: ["2 lb (1 kg) red cabbage", "1 lb (450 g) onions, chopped small", "½ oz (15 g) butter"],
+      steps: [
+        { text: "First discard the tough outer leaves of the cabbage, cut it into quarters and remove the hard stalk.", group: null },
+        { text: "Then shred the rest of the cabbage finely, using your sharpest knife.", group: null },
+        { text: "Put a tight lid on the casserole and let it cook very slowly in the oven for 2-2½ hours.", group: null },
+      ],
+      prepMinutes: null,
+      cookMinutes: 150,
+      totalMinutes: null,
+      yield: "12 servings",
+    },
+    name: "Traditional Braised Red Cabbage with Apples",
+    author: "Delia Smith",
+  });
+});
+
+test("a recipe in JSON-LD is read over one in microdata", () => {
+  const { found } = pageRead(microdataRecipePage(recipeWith({})));
+  assert.deepEqual(found?.recipe.ingredients, ["250g red lentils", "1 tsp cumin seeds & a pinch of salt", "2 large onions"]);
+});
+
+test("a recipe in microdata makes the note a recipe, titled and bylined from it", () => {
+  const article = articleIn(microdataRecipePage());
+  assert.equal(article.recipe?.ingredients.length, 3);
+  assert.equal(article.title, "Traditional Braised Red Cabbage with Apples");
+  assert.equal(article.author, "Delia Smith");
 });
