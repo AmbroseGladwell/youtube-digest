@@ -1,6 +1,7 @@
 import { tidyIngredient, type HiddenRecipe, type Recipe, type RecipeStep } from "@overview/domain";
 import { isObject, linkedData, nameOf, typesOf, type JsonObject } from "./linkedData.js";
 import { markupRecipe } from "./markupRecipe.js";
+import { microdata } from "./microdata.js";
 
 const inertBody = (document: Document, html: string): HTMLElement => {
   const { body } = document.implementation.createHTMLDocument("");
@@ -12,10 +13,18 @@ const tidied = (text: string | null): string => (text ?? "").replace(/\s+/g, " "
 
 const plainText = (document: Document, value: string): string => tidied(inertBody(document, value).textContent);
 
+const BLANK_LINE = /(?:<br\s*\/?>\s*){2,}/i;
+const LINE_BREAK = /<br\s*\/?>/gi;
+
+const linesOf = (document: Document, element: Element): string[] =>
+  element.innerHTML.split(BLANK_LINE).map((part) => inertBody(document, part.replace(LINE_BREAK, " ")).textContent ?? "");
+
 const stepsWritten = (document: Document, written: string): string[] => {
   const body = inertBody(document, written);
-  const blocks = [...body.querySelectorAll("li, p")].map(({ textContent }) => textContent);
-  return (blocks.length > 0 ? blocks : (body.textContent ?? "").split(/\n+/)).map(tidied).filter((step) => step !== "");
+  const blocks = [...body.querySelectorAll("li, p")].flatMap((block) => linesOf(document, block));
+  return (blocks.length > 0 ? blocks : linesOf(document, body).flatMap((text) => text.split(/\n+/)))
+    .map(tidied)
+    .filter((step) => step !== "");
 };
 
 const methodSteps = (document: Document, value: unknown, group: string | null): RecipeStep[] => {
@@ -59,6 +68,7 @@ const minutesIn = (value: unknown): number | null => {
 
 const yieldOf = (document: Document, value: unknown): string | null => {
   const stated = (Array.isArray(value) ? value : [value])
+    .map((entry) => (isObject(entry) ? entry.value : entry))
     .filter((entry): entry is string | number => typeof entry === "string" || typeof entry === "number")
     .map((entry) => plainText(document, String(entry)))
     .filter((entry) => entry !== "");
@@ -79,6 +89,11 @@ const recipeFrom = (document: Document, node: JsonObject): Recipe | null => {
     totalMinutes: minutesIn(node.totalTime),
     yield: yieldOf(document, node.recipeYield),
   };
+};
+
+const textNameOf = (document: Document, value: unknown): string | null => {
+  const name = nameOf(value);
+  return name === null ? null : plainText(document, name) || null;
 };
 
 const isHidden = ({ isAccessibleForFree: free }: JsonObject): boolean =>
@@ -137,17 +152,23 @@ const hiddenRecipeOf = (chosen: Candidate | null, isAnyWithheld: boolean): Hidde
 };
 
 // Several is a round-up, read as an article: docs/features/recipe-notes.md, "What counts as a recipe page".
-export const pageRecipe = (document: Document): PageRecipeRead => {
-  const declared = linkedData(document)
+const recipesIn = (nodes: JsonObject[]): JsonObject[] =>
+  nodes
     .flatMap((node) => [node, ...(isObject(node.mainEntity) ? [node.mainEntity] : [])])
     .filter((node) => typesOf(node).includes("Recipe"));
+
+export const pageRecipe = (document: Document): PageRecipeRead => {
+  const linked = recipesIn(linkedData(document));
+  const declared = linked.length > 0 ? linked : recipesIn(microdata(document));
   if (declared.length === 0) {
     const recipe = markupRecipe(document);
     return { found: recipe === null ? null : { recipe, name: null, author: null }, hiddenRecipe: null };
   }
   const candidates = declared.flatMap((node): Candidate[] => {
     const recipe = recipeFrom(document, node);
-    return recipe === null ? [] : [{ recipe, name: nameOf(node.name), author: nameOf(node.author), isHidden: isHidden(node) }];
+    return recipe === null
+      ? []
+      : [{ recipe, name: textNameOf(document, node.name), author: textNameOf(document, node.author), isHidden: isHidden(node) }];
   });
   const text = candidates.some(({ isHidden }) => isHidden) ? pageText(document) : "";
   const usable = candidates.filter(({ isHidden, recipe }) => !isHidden || isShownOn(text, recipe));

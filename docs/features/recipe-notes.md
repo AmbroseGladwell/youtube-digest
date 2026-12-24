@@ -9,7 +9,7 @@ A recipe video gets the same note with the video's tabs (OV-122, "Recipe videos"
 | The decision | Where it lives |
 |---|---|
 | The recipe's shape | `Recipe`, `RecipeStep` in `packages/domain` |
-| Reading it from a page | `packages/articles/src/pageRecipe.ts`, `linkedData.ts` |
+| Reading it from a page | `packages/articles/src/pageRecipe.ts`, `linkedData.ts`, `microdata.ts` |
 | Carrying it to generation | `ExtractedArticle.recipe` |
 | The note | `RecipeNote`, `Overview.recipe`, schema version 12 |
 | Writing the summary | `packages/generation/src/recipe/` |
@@ -37,8 +37,9 @@ a step is.
 ## Code reads the recipe, never a model
 
 The ingredients, steps, times and yield come from the page's schema.org `Recipe` JSON-LD
-(`docs/prototype/constraints.md`), and code copies them onto the note. A page that declares no
-`Recipe` at all is read from its markup instead ("Read from the page itself", below).
+(`docs/prototype/constraints.md`), or its microdata when the JSON-LD declares none ("Declared in
+microdata", below), and code copies them onto the note. A page that declares no `Recipe` at all is
+read from its markup instead ("Read from the page itself", below).
 
 - **An ingredient is one string, as the page wrote it.** It is stored that way, and parsed only on
   screen when the reader adjusts it.
@@ -47,9 +48,12 @@ The ingredients, steps, times and yield come from the page's schema.org `Recipe`
   the page didn't give is never worked out from the other two, on the note or in the library: the
   time row says "As the recipe gives them", and prep plus cook leaves out marinating, proving and
   resting.
-- **Yield** prefers the form with words: `["4", "4 servings"]` gives "4 servings".
+- **Yield** prefers the form with words: `["4", "4 servings"]` gives "4 servings". A
+  `QuantitativeValue` gives its `value`.
 - **The method** arrives as a string, a list of strings, HTML, `HowToStep`s or `HowToSection`s. A
   section's name becomes the step's `group`. `HowToTip`s are left out, because they aren't steps.
+  In HTML, a blank line (two `<br>`s) inside a paragraph starts a new step, and a single `<br>` is
+  a space.
 
 ## What counts as a recipe page
 
@@ -59,6 +63,7 @@ guess (design 144v):
 
 | The page | What happens |
 |---|---|
+| A `Recipe` in microdata and none in JSON-LD | Read as if it were JSON-LD, every row below included |
 | No `Recipe` in its structured data | Read from the page itself, below; an article if that finds none |
 | A `Recipe` in its structured data | Taken at its word: its markup is never read, whatever the rows below decide |
 | A `Recipe` with no method, as some subscription sites publish | An article |
@@ -96,6 +101,25 @@ ingredient lines and at least half its steps are in the page's text. Code checks
 A recipe page skips the word-count floor, because a recipe with one line of introduction is a
 complete page. With no prose at all, the steps stand in as the article's text, so `sections` and
 `wordCount` stay valid.
+
+## Declared in microdata
+
+Some sites declare their recipe as schema.org microdata, `itemscope itemtype="…/Recipe"` with an
+`itemprop` on each part, and no JSON-LD (OV-451). Delia Online does, and its recipes read as
+articles with the method but no ingredients: its Method heading comes before Ingredients (they're
+tabs) and its ingredients aren't list items, so the markup reader below finds nothing either.
+
+`microdata.ts` turns each `[itemscope][itemtype]` into the object JSON-LD would have given, so
+everything above applies unchanged:
+
+- **Only when the JSON-LD declares no `Recipe`.** A page declaring both is read from its JSON-LD,
+  so the two never meet as a round-up.
+- **Values as the HTML spec gives them:** a `meta`'s `content`, a link's `href`, a `time`'s
+  `datetime`, an image's `src`. Any other element gives its HTML, so a method's paragraphs stay
+  steps and an ingredient's link is only its text.
+- **A nested item is its own object.** An `author` `Person` or a `recipeYield`
+  `QuantitativeValue` keeps its `name` and `value` to itself, never the recipe's.
+- **Only schema.org types** are recognised. The name and author are read as text, without markup.
 
 ## Read from the page itself
 
