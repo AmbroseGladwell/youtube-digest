@@ -156,3 +156,27 @@ export const SUBSCRIBER_RECIPE_PAGE = subscriberPage(`<h2>Ingredients</h2><p>Yie
 <li><p>Step 3</p><p>Fry the onion in the ghee until golden, then stir it through.</p></li></ol>`);
 
 export const SUBSCRIBER_TEASER_PAGE = subscriberPage(`<p>Red lentils, ghee and a fried onion make this. Subscribe to see the recipe.</p>`);
+
+export const microdataRecipePage = (declared?: unknown) =>
+  `<!doctype html><html><head><title>Traditional Braised Red Cabbage with Apples | Delia Online</title>
+${declared === undefined ? "" : `<script type="application/ld+json">${JSON.stringify(declared)}</script>`}
+</head><body><article class="node-recipe" itemscope="" itemtype="http://schema.org/Recipe">
+<meta itemprop="url" content="https://www.deliaonline.com/recipes/traditional-braised-red-cabbage-with-apples">
+<div class="element-hidden" itemprop="author" itemscope itemtype="https://schema.org/Person"><meta itemprop="name" content="Delia Smith"></div>
+<meta itemprop="cookTime" content="PT2H30M">
+<div class="element-hidden" itemprop="recipeYield" itemscope itemtype="https://schema.org/QuantitativeValue"><meta itemprop="value" content="12 servings"></div>
+<h1 itemprop="name">Traditional Braised Red Cabbage with Apples</h1>
+<div class="description" itemprop="description"><p>This is a recipe I have been cooking for years.</p></div>
+<ul><li><a href="/recipes/sides"><span itemprop="recipeCategory">Sides</span></a></li></ul>
+<ul class="tabs"><li><button data-tab="method">Method</button></li><li><button data-tab="ingredients">Ingredients</button></li></ul>
+<div id="method"><h2 class="field-label">Method</h2><div class="field-items" itemprop="recipeInstructions"><div class="field-item even">
+<p>First discard the tough outer leaves of the cabbage, cut it into quarters and remove the hard stalk.</p>
+<p>Then shred the rest of the cabbage finely, using your sharpest knife.<br />
+	<br />
+	Put a tight lid on the casserole and let it cook very slowly in the oven for 2-2½ hours.</p></div></div></div>
+<div id="ingredients"><h2 class="field-label">Ingredients</h2>
+<div class="content" itemprop="recipeIngredient"> <a href="/ingredient/cabbage">2 lb (1 kg) red cabbage</a> </div>
+<div class="content" itemprop="recipeIngredient"> <a href="/ingredient/onions">1 lb (450 g) onions, chopped small</a> </div>
+<div class="content" itemprop="recipeIngredient"> <a href="/ingredient/butter">½ oz (15 g) butter</a> </div></div>
+<div class="recipe-key-ingredients"><h2>Ingredients</h2><article itemscope itemtype="https://schema.org/Thing"><a href="/ingredient/cabbage" itemprop="name">Cabbage</a></article></div>
+</article></body></html>`;
